@@ -41,6 +41,7 @@ function syncDemoEdition(){
   document.documentElement.dataset.demoEdition=demoBasic?'basic':'plus';
   $('language').hidden=demoBasic;
   $('fullscreen').hidden=demoBasic;
+  const rest=$('demo-rest-launch');if(rest){rest.hidden=demoBasic;rest.textContent=tr('Ruhemodus','Rest mode');rest.setAttribute('aria-label',tr('Ruhemodus manuell starten','Start rest mode manually'));}
   $('weather-head').disabled=demoBasic;
   $('nav').hidden=demoBasic;
   const control=$('demo-edition');if(control){control.value=demoBasic?'basic':'plus';control.setAttribute('aria-label',tr('Demo-Paket auswählen','Choose demo edition'));}
@@ -1448,7 +1449,7 @@ function renderNightClock(now=Date.now()){
   $('night-clock').textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Berlin'}).format(date);
   $('night-date').textContent=new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Berlin'}).format(date);
   $('night-hint').textContent=tr('Bildschirm berühren zum Aufwecken','Touch the screen to wake');
-  const next=restSchedule(now).next;
+  const next=pilot?restSchedule(now).next:null;
   const nextText=next===null?'':new Intl.DateTimeFormat(locale,{timeZone:'Europe/Berlin',...(restDateKey(next)===restDateKey(now)?{}:{weekday:'short',day:'numeric',month:'numeric'}),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(next));
   $('night-label').textContent=tr('Ruhemodus','Rest mode')+(nextText?' · '+tr('wieder aktiv ab ','active again at ')+nextText+(lang==='de'?' Uhr':''):'');
   const shift=Math.floor(minute/10)%5; $('night-content').style.setProperty('--shift-x',((shift-2)*9)+'px');$('night-content').style.setProperty('--shift-y',((shift*3%5-2)*7)+'px');
@@ -1468,8 +1469,19 @@ function leaveNightMode(interactive=false){
   }
   go(interactive?'home':'info');clock();refreshDayData();
 }
+function startDemoRestMode(now=Date.now()){
+  if(pilot||!demoEditionHost||demoBasic||nightActive||premiereActive||adminDialog.open||$('personal-demo-dialog')?.open)return;
+  const logo=$('night-logo'),brand=$('brand-logo');logo.src=brand.src;logo.alt=brand.alt;
+  nightPreserveBooking=false;nightLastMinute=-1;
+  infoPaused=false;infoElapsed=0;infoPauseUntil=0;started=now;
+  nightActive=true;document.body.classList.add('night-mode');$('night-screen').hidden=false;
+  for(const el of document.querySelectorAll('body>header,body>main,body>nav,body>footer'))el.inert=true;
+  renderNightClock(now);$('night-screen').focus({preventScroll:true});
+}
 function syncNightMode(now=Date.now(),initial=false){
-  if(!pilot||premiereActive||(typeof nuscoreDemoActive!=='undefined'&&nuscoreDemoActive()))return false;
+  // The public demo never enters or leaves rest mode based on time or inactivity.
+  if(!pilot){if(nightActive)renderNightClock(now);return nightActive;}
+  if(premiereActive||(typeof nuscoreDemoActive!=='undefined'&&nuscoreDemoActive()))return false;
   if(nightActive){if(!nightWindow(now)){leaveNightMode();return false;}renderNightClock(now);return true;}
   const modal=adminDialog.open||$('personal-demo-dialog')?.open||(typeof matchReportActive==='function'&&matchReportActive());
   if(!nightShouldSleep(now,nightLastInput,initial,modal))return false;
@@ -1517,6 +1529,7 @@ $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Dat
 function go(next){if(demoBasic)next='info';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts'){courtMode='outdoor';terminalStatus=null;checkTerminal();}if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
 document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['outdoor','widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;if(next==='outdoor'){terminalStatus=null;checkTerminal();}render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){checkTerminal();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
+$('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
 $('night-screen').addEventListener('click',e=>{e.stopPropagation();leaveNightMode(true);});
 // Moving focus into the embedded booking frame counts as real interaction, not an indefinite exemption.
 window.addEventListener('blur',()=>{if(pilot&&!nightActive)setTimeout(()=>{if(view==='courts'&&document.activeElement?.matches('iframe.booking-frame'))nightLastInput=Date.now();},0);});

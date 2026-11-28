@@ -402,3 +402,7 @@ Fiktive Begegnungen zur nächsten Viertelstunde: Herren 30 auf 1–3, Damen 40 a
 
 ## 0.5.23 – Mannschaftsbegrüßungen ohne Wiederholung
 NTC und TENNILO PLUS nutzen dieselbe Regel: je aktiver Begegnung genau eine Mannschaftsbegrüßung pro vollständigem Infomodus-Umlauf, auch bei vier parallelen Spielen und doppelten Eingangsdaten. Die frühere zusätzliche TENNILO-Prioritätsfolie nach den Vereinsmeldungen entfällt. Veranstaltungsbegrüßungen und Spieltagsprioritäten bleiben unverändert. BASIC weiterhin ohne Mannschaftsbegrüßung.
+
+
+## 0.5.24 – Manueller Ruhemodus in der TENNILO-PLUS-Demo
+Die öffentliche PLUS-Demo erhält die Schaltfläche „Ruhemodus“ im Header. Schwarze Ruheansicht mit gedimmtem TENNILO- bzw. Vorschau-Vereinslogo, Berliner Uhrzeit und Datum, Aufwecken per Berührung/Klick oder Enter/Leertaste. Keine automatische Aktivierung, kein automatisches Aufwecken und keine NTC-Gastro-/Kalenderzeiten in der Demo. Nach Aufwecken Rückkehr ins Menü; nach Neuladen normaler Betrieb. BASIC ohne Schaltfläche. Automatischer NTC-Ruhemodus und Buchungssitzungsschutz bleiben unverändert. Browserregression für Start, Inaktivität, manuelles Aufwecken und BASIC-Abgrenzung.
