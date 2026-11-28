@@ -74,7 +74,9 @@ function demoLeague(){
   const club=typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
   return {status:'ok',fetchedAt:Math.floor(Date.now()/1000),matches:[
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Beispielpark I',league:'H30 VL',isHome:true,score:null,courts:[1,2,3]},
-    {date:new Date(demoStart+86400000).toISOString(),home:club+' I',away:'TC Musterstadt I',league:'D30 BL',isHome:true,score:null,courts:[4,5,6]},
+    {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Musterstadt I',league:'D40 BL',isHome:true,score:null,courts:[4,5]},
+    {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Sonnenpark I',league:'H50 VL',isHome:true,score:null,courts:[6,7]},
+    {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Grünwald I',league:'H60 BL',isHome:true,score:null,courts:['H1','H2'],venue:tr('Tennishalle','Indoor hall')},
     {date:new Date(demoStart+172800000).toISOString(),home:'TC Beispielpark II',away:club+' II',league:'H40 BL',isHome:false,score:null},
     {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3',result_first_seen:new Date(demoStart-18*3600000).toISOString()},
     {date:new Date(demoStart-10*3600000).toISOString(),home:club+' III',away:'TC Beispielpark III',league:'H40 VL',isHome:true,score:null}
@@ -83,12 +85,16 @@ function demoLeague(){
 function demoOccupancy(hours,now=Date.now()){
   const labels={outdoor:[[tr('Demo-Spieler A / B','Demo players A / B'),null,null],[tr('Jugend U14','Juniors U14'),null,null],[null,null,null],[tr('Damen 30','Women 30'),null,tr('Demo-Spieler C / D','Demo players C / D')],[null,tr('Jugendtraining','Junior training'),tr('Jugendtraining','Junior training')],[tr('Platzpflege','Court maintenance'),null,null],[tr('Mixed-Training','Mixed training'),null,tr('Vereinstraining','Club training')]],indoor:[[tr('Damen 50','Women 50'),tr('Damen 50','Women 50'),null],[tr('Demo-Spieler E / F','Demo players E / F'),null,tr('Herren 40','Men 40')]]};
   const slots=[];
+  // All simulated bookings and greetings share the same four fixtures and court groups.
+  const fixtures=demoLeague().matches.filter(m=>m.isHome&&!m.score&&Date.parse(m.date)===demoStart);
   for(const area of Object.keys(labels))labels[area].forEach((row,ci)=>hours.forEach((hour,i)=>{
     let label=row[i],category=ci===4?'junior':ci===5?'blocked':ci===6||ci===1&&area==='outdoor'?'training':'regular',status=label?'occupied':'free',from=Date.parse(hour.start),to=Date.parse(hour.end);
-    if(area==='outdoor'&&ci<3&&from<demoStart+7200000&&to>demoStart){
-      label=tr('Herren 30 · Heimspiel (Demo)','Men 30 · home match (demo)');category='match';from=Math.max(from,demoStart);to=Math.min(to,demoStart+7200000);status=from===Date.parse(hour.start)&&to===Date.parse(hour.end)?'occupied':'partial';
-    }
-    if(area==='outdoor'&&ci===5&&i===0)status='blocked';
+    const id=area==='indoor'?'H'+(ci+1):String(ci+1);
+    const match=fixtures.find(m=>m.courts?.some(n=>String(n)===id));
+    if(match&&from<demoStart+6*3600000&&to>demoStart){
+      const team={'H30 VL':tr('Herren 30','Men 30'),'D40 BL':tr('Damen 40','Women 40'),'H50 VL':tr('Herren 50','Men 50'),'H60 BL':tr('Herren 60','Men 60')}[match.league]||match.league;
+      label=team+' · '+tr('Heimspiel (Demo)','home match (demo)');category='match';from=Math.max(from,demoStart);to=Math.min(to,demoStart+6*3600000);status=from===Date.parse(hour.start)&&to===Date.parse(hour.end)?'occupied':'partial';
+    }else if(area==='outdoor'&&ci===5&&i===0)status='blocked';
     slots.push({area,court:ci+1,...hour,status,bookings:label?[{displayLabel:label,category,start:new Date(from).toISOString(),end:new Date(to).toISOString()}]:[]});
   }));
   return {status:'ok',fetchedAt:Math.floor(now/1000),slots};
@@ -428,10 +434,10 @@ function fixtureAssignedCourts(m){
 }
 function fixtureCourtLabel(n){return String(n).startsWith('H')?tr('Halle ','Indoor court ')+String(n).slice(1):tr('Platz ','Court ')+n;}
 // NTC schematic, viewed from the clubhouse towards court 3. No assumed walking paths.
-function ntcCourtMap(courts,now=Date.now()){
+function ntcCourtMap(courts,now=Date.now(),showFullDemoSite=false){
   const active=new Set(courts.map(String).filter(n=>/^(?:[1-7]|H[12])$/.test(n)));
   const hallActive=[...active].filter(n=>/^H[12]$/.test(n));
-  const showHall=smartSeason(now)==='winter'||hallActive.length>0;
+  const showHall=showFullDemoSite||smartSeason(now)==='winter'||hallActive.length>0;
   const hallY=506;
   const positions=[8,70,120,230,280,395,445];
   const court=(y,i)=>{
@@ -466,7 +472,7 @@ function matchGreetingMarkup(m,courts){
   if(!siteMap)return greeting;
   const labels=courts.map(n=>'<span>'+esc(fixtureCourtLabel(n))+'</span>').join('');
   const summary='<div class="greeting-court-summary">'+labels+'</div>';
-  return '<div class="ntc-greeting-layout">'+greeting.replace(courtList,summary)+'<aside class="ntc-greeting-map"><h2>'+(pilot?tr('Eure Plätze auf der Anlage','Your courts on site'):tr('Lageplan · Beispielanlage','Site map · Sample club'))+'</h2>'+ntcCourtMap(courts,Date.parse(m.date))+'<p>'+(pilot?tr('Schematische Orientierung','Schematic orientation'):tr('Fiktive Platzzuordnung · individuelle Vereinspläne möglich','Fictional court assignment · custom club maps possible'))+'</p></aside></div>';
+  return '<div class="ntc-greeting-layout">'+greeting.replace(courtList,summary)+'<aside class="ntc-greeting-map"><h2>'+(pilot?tr('Eure Plätze auf der Anlage','Your courts on site'):tr('Lageplan · Beispielanlage','Site map · Sample club'))+'</h2>'+ntcCourtMap(courts,Date.parse(m.date),!pilot)+'<p>'+(pilot?tr('Schematische Orientierung','Schematic orientation'):tr('Fiktive Platzzuordnung · individuelle Vereinspläne möglich','Fictional court assignment · custom club maps possible'))+'</p></aside></div>';
 }
 function teamAndLeague(m){
   const full=String(m.league??'').trim();
@@ -488,6 +494,7 @@ function fixtureCourtNumbers(raw){
   const numbers=[];
   for(const item of parts){
     const value=String(item).trim().replace(/^(?:Platz|Court)\s+/i,'');
+    if(/^H[12]$/i.test(value)){numbers.push(value.toUpperCase());continue;}
     if(/^\d{1,3}$/.test(value)){numbers.push(value);continue;}
     const range=value.match(/^(\d{1,3})\s*[-–]\s*(\d{1,3})$/);
     if(range&&Number(range[2])>=Number(range[1])&&Number(range[2])-Number(range[1])<=20){

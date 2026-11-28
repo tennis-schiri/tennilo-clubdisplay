@@ -7,6 +7,9 @@ const ctx=vm.createContext({Date:Clock,Intl,tr:(de,en)=>de,esc:s=>String(s).repl
 vm.runInContext(source.slice(a,b),ctx);const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('demoLeague().matches[0].date'),'2026-11-25T14:30:00.000Z');
 assert.equal(run('demoLeague().matches[0].courts.length'),3);
+assert.equal(run('demoLeague().matches.filter(m=>m.isHome&&!m.score&&m.date===new Date(demoStart).toISOString()).length'),4);
+assert.equal(run('demoLeague().matches.filter(m=>m.isHome&&!m.score&&m.date===new Date(demoStart).toISOString()).flatMap(m=>m.courts).map(String).sort().join(",")'),'1,2,3,4,5,6,7,H1,H2');
+assert.equal(run('demoLeague().matches.find(m=>m.league==="H60 BL").courts.join(",")'),'H1,H2');
 assert.equal(run('demoNews().posts.length'),3);
 assert.ok(run('demoNews().posts.every(p=>p.complete&&p.article.includes("Beispielartikel")&&p.image.startsWith("data:image/svg+xml"))'));
 assert.equal(run('demoSponsorCards().match(/<figure/g).length'),15);
@@ -16,6 +19,10 @@ assert.equal(run('demoOccupancy(hours).slots.length'),27);
 assert.equal(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===1).status'),'partial');
 assert.ok(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===1).bookings[0].displayLabel.includes("Heimspiel")'));
 assert.equal(run('demoOccupancy(hours).slots.filter(s=>s.area==="indoor").length'),6);
+assert.equal(run('demoOccupancy(hours).slots.filter(s=>s.start===hours[1].start&&s.bookings[0]?.category==="match").length'),9);
+assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="indoor"&&s.court===1&&s.start===hours[1].start).bookings[0].displayLabel'),/Herren 60/);
+assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===4&&s.start===hours[1].start).bookings[0].displayLabel'),/Damen 40/);
+assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===7&&s.start===hours[1].start).bookings[0].displayLabel'),/Herren 50/);
 console.log('TENNILO demo tests OK');
 
 // Kiosk visitors must never be able to open the administration portal from the display footer.

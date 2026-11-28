@@ -53,6 +53,14 @@ assert.ok(run('matchGreetingView(matchGreetingKey(home)).includes("Lageplan · B
 ctx.demoBasic=true;
 assert.ok(!run('matchGreetingView(matchGreetingKey(home)).includes("ntc-site-map")'));
 ctx.demoBasic=false;
+// Use the real court-number parser for the hall demo fixture, not the VM test stub.
+vm.runInContext(source.slice(source.indexOf('function fixtureCourtNumbers(raw){'),source.indexOf('function matchView(){')),ctx);
+assert.equal(run('fixtureCourtNumbers(["H1","h2",1]).join(",")'),'H1,H2,1');
+const hallGreeting=run('matchGreetingMarkup({...home,league:"H60 BL"},fixtureAssignedCourts({...home,courts:["H1","H2"]}))');
+assert.match(hallGreeting,/Lageplan · Beispielanlage/);
+assert.equal((hallGreeting.match(/site-court-active/g)||[]).length,2);
+assert.match(hallGreeting,/data-arrow-to="hall"/);
+assert.equal((run('ntcCourtMap(["2","3"],start,true)').match(/data-court=/g)||[]).length,9);
 console.log('Match greeting tests OK');
 
 const event={title:'Regel-Workshop <Test>',start:'2027-05-09T10:00:00+02:00',end:'2027-05-09T12:00:00+02:00',venue:'Clubhaus'};
