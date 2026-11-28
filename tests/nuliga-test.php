@@ -23,3 +23,13 @@ $labeled=str_replace('<th>Spielort</th>','',str_replace('<td><a>Neuenhagen</a> <
 $labeled=str_replace('<td>Neuenhagener Tennisclub 93 II</td>','<td><a>Neuenhagener Tennisclub 93 II</a><br>Spielort: Neuenhagen</td>',$labeled);
 check(parseMeetings($labeled)['matches'][0]['venue']==='Neuenhagen','Inline venue');
 echo "nuLiga parser tests OK\n";
+
+$reportLink=meetingReportLink('/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?championship=TVBB+Winter+2026%2F2027&federation=TVBB&meeting=13006055');
+check($reportLink['id']==='13006055','Report link ID');
+check(meetingReportLink('https://evil.example/meetingReport?meeting=1&championship=TVBB')===null,'Reject external host');
+$linked=str_replace('<td>anzeigen</td>','<td><a href="meetingReport?championship=TVBB+Winter+2026%2F2027&amp;federation=TVBB&amp;meeting=13006055">anzeigen</a></td>',$html);
+check(parseMeetings($linked)['matches'][1]['report']['id']==='13006055','Score report association');
+$reportHtml='<h2>Einzelspiele</h2><table><tr><th colspan="2">Heim</th><th colspan="2">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>1</td><td><a>Spieler A</a></td><td>1</td><td><a>Spieler B</a></td><td>6:4</td><td>4:6</td><td>10:8</td><td>1:0</td><td>2:1</td><td>11:11</td></tr><tr><td colspan="7">Einzel</td><td>1:0</td></tr></table><h2>Doppelspiele</h2><table><tr><th colspan="3">Heim</th><th colspan="3">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>1</td><td>3</td><td><a>Spieler A</a><br><a>Spieler C</a></td><td>2</td><td>5</td><td><a>Spieler B</a><br><a>Spieler D</a></td><td>6:2</td><td>6:3</td><td></td><td>1:0</td><td>2:0</td><td>12:5</td></tr></table>';
+$details=parseMeetingReport($reportHtml);
+check(count($details['singles'])===1 && $details['singles'][0]['sets'][2]==='10:8','Singles and match tiebreak');
+check(count($details['doubles'])===1 && count($details['doubles'][0]['home'])===2,'Doubles players');

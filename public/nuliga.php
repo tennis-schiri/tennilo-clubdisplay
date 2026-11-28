@@ -7,6 +7,57 @@ const NULIGA_RETRY = 300;
 function cleanText(string $s): string {
     return trim(preg_replace('/\s+/u', ' ', str_replace("\u{00a0}", ' ', $s)) ?? '');
 }
+// Only accept public TVBB meeting-report links from the club's own schedule.
+function meetingReportLink(string $href): ?array {
+    $parts=parse_url($href);
+    if ($parts===false || isset($parts['user'],$parts['pass']) || (isset($parts['host']) && strtolower($parts['host'])!=='tvbb.liga.nu') || (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']),['https','http'],true))) return null;
+    if (basename($parts['path']??'')!=='meetingReport') return null;
+    parse_str($parts['query']??'', $q);
+    if (!is_string($q['meeting']??null) || !preg_match('/^\d{1,12}$/D',$q['meeting']) || !is_string($q['championship']??null) || strlen($q['championship'])>120 || ($q['federation']??'TVBB')!=='TVBB') return null;
+    return ['id'=>$q['meeting'],'url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?'.http_build_query(['championship'=>$q['championship'],'federation'=>'TVBB','meeting'=>$q['meeting']])];
+}
+function parseMeetingReport(string $html): array {
+    $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
+    try { if (!$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING)) throw new RuntimeException('Invalid report'); }
+    finally {libxml_clear_errors();libxml_use_internal_errors($old);}
+    $xp=new DOMXPath($dom);$result=['singles'=>[],'doubles'=>[]];
+    foreach($xp->query('//table') as $table){
+        $kind=null;$setStart=null;
+        foreach($xp->query('./tr|./thead/tr|./tbody/tr|./tfoot/tr',$table) as $row){
+            $cells=[];$positions=[];$col=0;
+            foreach($xp->query('./th|./td',$row) as $cell){
+                $cells[]=$cell;$positions[]=$col;$col+=min(20,max(1,(int)$cell->getAttribute('colspan')));
+            }
+            if(!$cells)continue;
+            $values=array_map(fn($cell)=>cleanText($cell->textContent),$cells);
+            foreach($values as $i=>$value)if(preg_match('/^1\s*\.\s*Satz$/iu',$value)){
+                $setStart=$positions[$i];
+                $heading=$xp->query('preceding::*[self::h2 or self::h3 or self::h4][1]',$table)->item(0);
+                $label=cleanText($heading?->textContent??'');
+                $kind=preg_match('/Doppel/i',$label)?'doubles':(preg_match('/Einzel/i',$label)?'singles':null);
+                break;
+            }
+            if($setStart===null||$kind===null||!preg_match('/^\d+(?:\s+\d+)*$/D',$values[0]))continue;
+            $names=[];$scores=[];
+            foreach($cells as $i=>$cell){
+                if($positions[$i]<$setStart){
+                    $players=[];
+                    foreach($xp->query('.//a',$cell) as $link){$name=cleanText($link->textContent);if($name!=='')$players[]=$name;}
+                    if(!$players && preg_match('/[\p{L}]/u',$values[$i]) && !preg_match('/^(Einzel|Doppel|Gesamt)$/iu',$values[$i])){
+                        $players=array_values(array_filter(array_map('cleanText',preg_split('/\R/u',str_replace(['<br>','<br/>','<br />'],"\n",strip_tags($dom->saveHTML($cell),'<br>')))?:[])));
+                    }
+                    if($players)$names[]=$players;
+                }else{
+                    $scores[$positions[$i]-$setStart]=$values[$i];
+                }
+            }
+            if(count($names)!==2)continue;
+            $sets=[];for($i=0;$i<3;$i++)$sets[]=substr($scores[$i]??'',0,24);
+            $result[$kind][]=['home'=>$names[0],'away'=>$names[1],'sets'=>$sets,'points'=>substr($scores[3]??'',0,24)];
+        }
+    }
+    return $result;
+}
 function parseMeetings(string $html): array {
     if (!class_exists('DOMDocument')) throw new RuntimeException('DOM extension unavailable');
     $dom = new DOMDocument();
@@ -39,19 +90,20 @@ function parseMeetings(string $html): array {
             ksort($cells);
             if (!$cells) continue;
             $texts = array_map(fn($c) => cleanText($c->textContent), $cells);
-            $homeCol = $awayCol = $leagueCol = $scoreCol = $venueCol = null;
+            $homeCol = $awayCol = $leagueCol = $scoreCol = $venueCol = $reportCol = null;
             foreach ($texts as $i=>$s) {
                 if ($s === 'Heimmannschaft') $homeCol = $i;
                 if ($s === 'Gastmannschaft') $awayCol = $i;
                 if ($s === 'Liga') $leagueCol = $i;
                 if ($s === 'Matchpunkte') $scoreCol = $i;
+                if ($s === 'Spielbericht') $reportCol = $i;
                 if (preg_match('/^(Spielort|Platzanlage|Spielstätte|Halle|Tennishalle|Austragungsort)$/iu', $s)) $venueCol = $i;
             }
             if ($homeCol !== null && $awayCol !== null && $leagueCol !== null) {
-                $columns = [$leagueCol,$homeCol,$awayCol,$scoreCol,$venueCol]; $found = true; continue;
+                $columns = [$leagueCol,$homeCol,$awayCol,$scoreCol,$venueCol,$reportCol]; $found = true; continue;
             }
             if ($columns === null) continue;
-            [$li,$hi,$ai,$si,$vi] = $columns;
+            [$li,$hi,$ai,$si,$vi,$ri] = $columns;
             // Blank date cells and rowspans repeat the last time.
             $dateCells = implode(' ', array_slice($texts,0,$li));
             if (preg_match('/(\d{2}\.\d{2}\.\d{4})\s+(\d{1,2}:\d{2})/u', $dateCells, $m)) {
@@ -93,8 +145,12 @@ function parseMeetings(string $html): array {
             }
             $venue = cleanText(preg_replace('/\s*\[Routenplan(?:er)?\]\s*/iu', '', $venue) ?? '');
             if ($venue === '' || in_array($venue,['-','–','—'],true)) $venue = null;
+            $report=null;
+            if($score!==null && $ri!==null && isset($cells[$ri]))foreach($xp->query('.//a[@href]',$cells[$ri]) as $link){
+                $report=meetingReportLink($link->getAttribute('href'));if($report!==null)break;
+            }
             $key = $lastDate.'|'.$league.'|'.$home.'|'.$away;
-            $matches[$key] = ['date'=>$lastDate,'league'=>$league,'home'=>$home,'away'=>$away,'isHome'=>$ownHome,'score'=>$score,'venue'=>$venue];
+            $matches[$key] = ['date'=>$lastDate,'league'=>$league,'home'=>$home,'away'=>$away,'isHome'=>$ownHome,'score'=>$score,'venue'=>$venue,'report'=>$report];
         }
     }
     if (!$found) throw new RuntimeException('nuLiga match table not found');
@@ -102,9 +158,9 @@ function parseMeetings(string $html): array {
     usort($matches, fn($a,$b)=>strcmp($a['date'],$b['date']));
     return ['matches'=>$matches,'range'=>$range];
 }
-function fetchSource(): string {
+function fetchSource(string $url=NULIGA_URL): string {
     if (!function_exists('curl_init')) throw new RuntimeException('cURL extension unavailable');
-    $curl = curl_init(NULIGA_URL);
+    $curl = curl_init($url);
     $body = '';
     curl_setopt_array($curl, [
         CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,
@@ -128,15 +184,15 @@ function getMeetings(): array {
     if (!$lock) throw new RuntimeException('Cache unavailable');
     try {
         if (!flock($lock,LOCK_EX)) throw new RuntimeException('Cache unavailable');
-        $cache = is_file($dir.'/meetings-v2.json') ? json_decode((string)file_get_contents($dir.'/meetings-v2.json'),true) : null;
+        $cache = is_file($dir.'/meetings-v3.json') ? json_decode((string)file_get_contents($dir.'/meetings-v3.json'),true) : null;
         $now = time();
         if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return $cache+['status'=>'ok'];
-        if (!is_file($dir.'/retry-v2') || $now-(int)file_get_contents($dir.'/retry-v2')>=NULIGA_RETRY) {
-            file_put_contents($dir.'/retry-v2',(string)$now,LOCK_EX);
+        if (!is_file($dir.'/retry-v3') || $now-(int)file_get_contents($dir.'/retry-v3')>=NULIGA_RETRY) {
+            file_put_contents($dir.'/retry-v3',(string)$now,LOCK_EX);
             try {
                 $data = parseMeetings(fetchSource());
                 $data['fetchedAt'] = $now;
-                if (file_put_contents($dir.'/meetings-v2.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v2.tmp',$dir.'/meetings-v2.json')) throw new RuntimeException('Cache write failed');
+                if (file_put_contents($dir.'/meetings-v3.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v3.tmp',$dir.'/meetings-v3.json')) throw new RuntimeException('Cache write failed');
                 return $data+['status'=>'ok'];
             } catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); }
         }
@@ -150,4 +206,22 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 try { $data = getMeetings(); }
 catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); $data=['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null]; }
+if(isset($_GET['report'])){
+    $id=$_GET['report'];$report=null;
+    if(is_string($id)&&preg_match('/^\d{1,12}$/D',$id))foreach($data['matches']??[] as $match){
+        if(($match['report']['id']??null)===$id && !empty($match['score'])){$report=$match['report'];break;}
+    }
+    if(!$report){http_response_code(404);echo json_encode(['status'=>'unavailable']);exit;}
+    try{
+        $cache=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__).'/report-'.$id.'.json';
+        $cached=is_file($cache)?json_decode((string)file_get_contents($cache),true):null;
+        if(is_array($cached)&&time()-($cached['fetchedAt']??0)<1800){echo json_encode($cached,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);exit;}
+        $parsed=parseMeetingReport(fetchSource($report['url']));
+        if(!$parsed['singles']&&!$parsed['doubles'])throw new RuntimeException('No match rows');
+        $parsed+=['status'=>'ok','fetchedAt'=>time()];
+        @file_put_contents($cache,json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE),LOCK_EX);
+        echo json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);
+    }catch(Throwable $e){error_log('ClubDisplay report: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}
+    exit;
+}
 echo json_encode($data+['source'=>NULIGA_URL],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
