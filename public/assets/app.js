@@ -426,14 +426,36 @@ function fixtureAssignedCourts(m){
   return [...new Set(rows.map(b=>b.area==='indoor'?'H'+b.court:String(b.court)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 }
 function fixtureCourtLabel(n){return String(n).startsWith('H')?tr('Halle ','Indoor court ')+String(n).slice(1):tr('Platz ','Court ')+n;}
+// NTC schematic, viewed from the clubhouse towards court 3. No assumed walking paths.
+function ntcCourtMap(courts){
+  const active=new Set(courts.map(String).filter(n=>/^[1-7]$/.test(n)));
+  const positions=[8,70,120,230,280,395,445];
+  const court=(y,i)=>{
+    const n=String(i+1),selected=active.has(n);
+    return '<g class="site-court'+(selected?' site-court-active':'')+'" data-court="'+n+'"><title>'+esc(fixtureCourtLabel(n))+(selected?' · '+tr('Euer Platz','Your court'):'')+'</title><rect class="site-court-fill" x="12" y="'+y+'" width="184" height="44" rx="4"/><g class="site-court-lines" fill="none" stroke-width="1"><rect x="20" y="'+(y+6)+'" width="168" height="32"/><path d="M20 '+(y+11)+'h168M20 '+(y+33)+'h168M60 '+(y+11)+'v22M148 '+(y+11)+'v22M60 '+(y+22)+'h88M104 '+(y+3)+'v38"/></g><rect class="site-number-bg" x="89" y="'+(y+9)+'" width="30" height="26" rx="4"/><text class="site-court-number" x="104" y="'+(y+23)+'" text-anchor="middle" dominant-baseline="middle">'+n+'</text></g>';
+  };
+  const above=[...active].filter(n=>Number(n)<=3),below=[...active].filter(n=>Number(n)>=4);
+  const routes=(list,direction)=>{
+    if(!list.length)return '';
+    const ys=list.map(n=>positions[Number(n)-1]+22);
+    const far=direction==='up'?Math.min(...ys):Math.max(...ys);
+    return '<g class="site-route" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M230 201 H250 V'+far+'"/>'+ys.map(y=>'<path data-arrow-to="'+(positions.indexOf(y-22)+1)+'" d="M250 '+y+'H204" marker-end="url(#ntc-site-arrow)"/>').join('')+'<path d="M268 '+(direction==='up'?183:219)+'v'+(direction==='up'?-25:25)+'" marker-end="url(#ntc-site-arrow)"/></g>';
+  };
+  return '<svg class="ntc-site-map" viewBox="0 0 282 497" role="img" aria-label="'+esc(tr('Schematischer Lageplan. ClubDisplay blickt zu Platz 3. Eure Plätze: ','Schematic site plan. Display faces court 3. Your courts: ')+[...active].join(', '))+'"><defs><marker id="ntc-site-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#d2ed46"/></marker></defs>'+positions.map(court).join('')+'<rect class="site-clubhouse" x="12" y="170" width="184" height="54" rx="5"/><text class="site-label" x="104" y="189" text-anchor="middle">'+tr('Clubhaus','Clubhouse')+'</text><rect x="22" y="196" width="15" height="10" rx="1" fill="#d2ed46"/><path d="M29.5 196v-12m-5 5 5-5 5 5" stroke="#d2ed46" fill="none" stroke-width="1.8"/><text class="site-here" x="42" y="205">'+tr('Ihr seid hier','You are here')+'</text><rect class="site-lawn" x="12" y="332" width="184" height="55" rx="4"/><text class="site-label" x="104" y="354" text-anchor="middle">'+tr('Ballwand','Practice wall')+'</text><text class="site-label" x="104" y="372" text-anchor="middle">'+tr('Pavillon','Pavilion')+'</text>'+routes(above,'up')+routes(below,'down')+'</svg>';
+}
 function matchGreetingView(key){
   const m=greetingMatches.get(key);
   if(!m)return '';
   const identity=teamAndLeague(m);
   const time=new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(m.date));
   const courts=fixtureAssignedCourts(m);
+  const outdoorMap=pilot&&courts.some(n=>/^[1-7]$/.test(String(n)));
   const courtList=courts.length?'<div class="greeting-courts">'+courts.map(n=>'<div class="greeting-court"><svg viewBox="0 0 120 68" aria-hidden="true"><rect x="1" y="1" width="118" height="66" rx="8" fill="#96603e"/><g fill="none" stroke="#fff" stroke-width="1.4"><rect x="8" y="8" width="104" height="52"/><path d="M8 16h104M8 52h104M32 16v36M88 16v36M32 34h56M60 4v60"/></g><circle cx="60" cy="34" r="18" fill="#073538"/><text x="60" y="35" dominant-baseline="middle" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">'+esc(n)+'</text></svg><strong>'+esc(fixtureCourtLabel(n))+'</strong></div>').join('')+'</div>':'<p class="greeting-unassigned">'+tr('Platzzuordnung noch nicht verfügbar','Court assignment not yet available')+'</p>';
-  return '<div class="greeting-hero"><div class="greeting-kicker"><span>'+tr('HEIMSPIEL','HOME MATCH')+'</span><span>'+esc(time)+(lang==='de'?' Uhr':'')+'</span></div><div class="greeting-welcome">'+(pilot?tr('Herzlich willkommen beim NTC 93!','Welcome to NTC 93!'):tr('Herzlich willkommen im Demo-Club!','Welcome to the demo club!'))+'</div><div class="greeting-category">'+esc(identity.team)+(identity.league?' · '+esc(identity.league):'')+'</div><div class="greeting-pair"><div class="greeting-home"><small>'+tr('Heim','Home')+'</small><strong>'+esc(shortClub(m.home))+'</strong></div><div class="greeting-versus">–</div><div class="greeting-away"><small>'+tr('Gast','Away')+'</small><strong>'+esc(shortClub(m.away))+'</strong></div></div><div class="greeting-assignment"><h2>'+tr('Eure Plätze','Your courts')+'</h2>'+courtList+'</div><p class="greeting-farewell">'+tr('Wir wünschen euch ein schönes und faires Match!','Have a great and fair match!')+'</p></div>';
+  const greeting='<div class="greeting-hero"><div class="greeting-kicker"><span>'+tr('HEIMSPIEL','HOME MATCH')+'</span><span>'+esc(time)+(lang==='de'?' Uhr':'')+'</span></div><div class="greeting-welcome">'+(pilot?tr('Herzlich willkommen beim NTC 93!','Welcome to NTC 93!'):tr('Herzlich willkommen im Demo-Club!','Welcome to the demo club!'))+'</div><div class="greeting-category">'+esc(identity.team)+(identity.league?' · '+esc(identity.league):'')+'</div><div class="greeting-pair"><div class="greeting-home"><small>'+tr('Heim','Home')+'</small><strong>'+esc(shortClub(m.home))+'</strong></div><div class="greeting-versus">–</div><div class="greeting-away"><small>'+tr('Gast','Away')+'</small><strong>'+esc(shortClub(m.away))+'</strong></div></div><div class="greeting-assignment"><h2>'+tr('Eure Plätze','Your courts')+'</h2>'+courtList+'</div><p class="greeting-farewell">'+tr('Wir wünschen euch ein schönes und faires Match!','Have a great and fair match!')+'</p></div>';
+  if(!outdoorMap)return greeting;
+  const labels=courts.map(n=>'<span>'+esc(fixtureCourtLabel(n))+'</span>').join('');
+  const summary='<div class="greeting-court-summary">'+labels+'</div>';
+  return '<div class="ntc-greeting-layout">'+greeting.replace(courtList,summary)+'<aside class="ntc-greeting-map"><h2>'+tr('Eure Plätze auf der Anlage','Your courts on site')+'</h2>'+ntcCourtMap(courts)+'<p>'+tr('Schematische Orientierung','Schematic orientation')+'</p></aside></div>';
 }
 function teamAndLeague(m){
   const full=String(m.league??'').trim();

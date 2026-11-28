@@ -21,6 +21,14 @@ assert.equal(ctx.screens[ctx.slide],'weather');
 assert.ok(run('matchGreetingView(matchGreetingKey(home)).includes("Platzzuordnung noch nicht verfügbar")'));
 run('home.courts=["1","2","3"];syncMatchGreetings(start)');
 assert.ok(run('matchGreetingView(matchGreetingKey(home)).includes("Platz 3")'));
+const mapMarkup=run('ntcCourtMap(["2","5","7","H1"])');
+assert.equal((mapMarkup.match(/data-court=/g)||[]).length,7);
+assert.equal((mapMarkup.match(/site-court-active/g)||[]).length,3);
+assert.deepEqual([...mapMarkup.matchAll(/data-arrow-to="(\d)"/g)].map(m=>m[1]).sort(),['2','5','7']);
+assert.ok(mapMarkup.includes('Ballwand')&&mapMarkup.includes('Pavillon')&&mapMarkup.includes('Ihr seid hier'));
+assert.equal((run('ntcCourtMap(["H1"])').match(/data-arrow-to=/g)||[]).length,0);
+assert.ok(run('matchGreetingView(matchGreetingKey(home)).includes("ntc-greeting-layout")'));
+
 run('slide=screens.indexOf(matchGreetingKey(home));infoPaused=true;syncMatchGreetings(start+1800000)');
 assert.equal(ctx.screens.length,3);
 assert.equal(ctx.screens[ctx.slide],'welcome');
