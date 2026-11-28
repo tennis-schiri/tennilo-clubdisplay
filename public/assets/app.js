@@ -446,7 +446,7 @@ function ntcCourtMap(courts,now=Date.now()){
   };
   // The hall is slightly to the right behind court 7. The two labels are schematic, not a surveyed indoor layout.
   const hall=showHall?'<g class="site-hall"><rect class="site-hall-building" x="48" y="'+hallY+'" width="184" height="114" rx="5"/><text class="site-label" x="140" y="'+(hallY+16)+'" text-anchor="middle">'+tr('Tennishalle','Indoor hall')+'</text>'+[1,2].map(n=>{
-    const id='H'+n,x=70+(n-1)*86,selected=active.has(id);
+    const id='H'+n,x=70+(2-n)*86,selected=active.has(id);
     return '<g class="site-court site-indoor-court'+(selected?' site-court-active':'')+'" data-court="'+id+'"><title>'+esc(fixtureCourtLabel(id))+'</title><rect class="site-court-fill" x="'+x+'" y="'+(hallY+24)+'" width="52" height="82" rx="3"/><g class="site-court-lines" fill="none" stroke-width="1"><rect x="'+(x+6)+'" y="'+(hallY+29)+'" width="40" height="72"/><path d="M'+(x+12)+' '+(hallY+29)+'v72M'+(x+40)+' '+(hallY+29)+'v72M'+(x+12)+' '+(hallY+47)+'h28M'+(x+12)+' '+(hallY+83)+'h28M'+(x+26)+' '+(hallY+47)+'v36M'+(x+3)+' '+(hallY+65)+'h46"/></g><rect class="site-number-bg" x="'+(x+8)+'" y="'+(hallY+53)+'" width="36" height="24" rx="4"/><text class="site-court-number" x="'+(x+26)+'" y="'+(hallY+66)+'" text-anchor="middle" dominant-baseline="middle">'+id+'</text></g>';
   }).join('')+'</g>':'';
   const hallRoute=hallActive.length?'<g class="site-route" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M230 201H250V'+(hallY+65)+'H236" marker-end="url(#ntc-site-arrow)" data-arrow-to="hall"/>'+(!below.length?'<path d="M268 219v25" marker-end="url(#ntc-site-arrow)"/>':'')+'</g>':'';
