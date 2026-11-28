@@ -3,6 +3,8 @@
 declare(strict_types=1);
 const NULIGA_URL = 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381';
 const NULIGA_TTL = 1800;
+// Same published, score-validated match details used by the NTC website.
+const NTC_MATCHCENTER_URL = 'https://neu.ntc93.de/matches.json';
 const NULIGA_RETRY = 300;
 function cleanText(string $s): string {
     return trim(preg_replace('/\s+/u', ' ', str_replace("\u{00a0}", ' ', $s)) ?? '');
@@ -210,6 +212,51 @@ function getMeetings(): array {
         return ['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null];
     } finally { fclose($lock); }
 }
+function matchcenterReport(array $feed,string $id,array $fixture): ?array {
+    $expected=explode(':',(string)($fixture['score']??''));
+    if(count($expected)!==2 || !ctype_digit($expected[0]) || !ctype_digit($expected[1]))return null;
+    $expected=array_map('intval',$expected);
+    foreach($feed['matches']??[] as $m){
+        if(!is_array($m)||!is_string($m['report']??null))continue;
+        $link=meetingReportLink($m['report']);
+        if(($link['id']??null)!==$id || !is_bool($m['home']??null) || $m['home']!==($fixture['isHome']??null))continue;
+        $home=$m['home'];
+        if(($m['score']??null)!==($home?$expected:array_reverse($expected)))continue;
+        $sections=$m['details']['sections']??null;if(!is_array($sections)||!$sections)continue;
+        $out=['singles'=>[],'doubles'=>[]];$totals=[0,0];$valid=true;
+        foreach($sections as $section){
+            if(!is_array($section)){$valid=false;break;}
+            $kind=['Einzel'=>'singles','Doppel'=>'doubles'][$section['kind']??'']??null;
+            if(!$kind||!is_array($section['games']??null)){$valid=false;break;}
+            foreach($section['games'] as $g){
+                $points=$g['point']??null;
+                if(!in_array($points,[[1,0],[0,1],[0,0]],true)||!is_string($g['ntc']??null)||!is_string($g['opponent']??null)||!is_array($g['sets']??null)||count($g['sets'])>3){$valid=false;break 2;}
+                if(!$home)$points=array_reverse($points);
+                $sets=[];
+                foreach($g['sets'] as $set){
+                    if(!is_string($set)||strlen($set)>80||!preg_match('/^[\d\s:()¹²³⁴⁵⁶⁷⁸⁹⁰+\-\[\]]+$/uD',$set)||substr_count($set,':')!==1){$valid=false;break 3;}
+                    if(!$home){$parts=explode(':',$set,2);$set=trim($parts[1]).':'.trim($parts[0]);}
+                    $sets[]=$set;
+                }
+                $names=static function(string $value):array {return array_values(array_filter(array_map('trim',explode(' / ',$value)),static fn($s)=>$s!==''));};
+                $out[$kind][]=['home'=>$names($home?$g['ntc']:$g['opponent']),'away'=>$names($home?$g['opponent']:$g['ntc']),'sets'=>array_pad($sets,3,''),'points'=>implode(':',$points)];
+                $totals[0]+=$points[0];$totals[1]+=$points[1];
+            }
+        }
+        if($valid&&$totals===$expected&&($out['singles']||$out['doubles']))return $out+['status'=>'ok','source'=>'NTC Matchcenter / nuLiga','fetchedAt'=>time()];
+    }
+    return null;
+}
+function getMatchcenterFeed(): array {
+    $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
+    $file=$dir.'/ntc-matchcenter-v1.json';
+    $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
+    if(is_array($cached)&&time()-($cached['fetchedAt']??0)<300)return $cached['feed'];
+    $feed=json_decode(fetchSource(NTC_MATCHCENTER_URL),true,512,JSON_THROW_ON_ERROR);
+    if(!is_array($feed)||!is_array($feed['matches']??null))throw new RuntimeException('Invalid NTC matchcenter feed');
+    @file_put_contents($file,json_encode(['fetchedAt'=>time(),'feed'=>$feed],JSON_UNESCAPED_UNICODE),LOCK_EX);
+    return $feed;
+}
 if (defined('CLUBDISPLAY_NULIGA_TEST')) return;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -217,19 +264,15 @@ header('X-Content-Type-Options: nosniff');
 try { $data = getMeetings(); }
 catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); $data=['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null]; }
 if(isset($_GET['report'])){
-    $id=$_GET['report'];$report=null;
+    $id=$_GET['report'];$report=null;$fixture=null;
     if(is_string($id)&&preg_match('/^\d{1,12}$/D',$id))foreach($data['matches']??[] as $match){
-        if(($match['report']['id']??null)===$id && !empty($match['score'])){$report=$match['report'];break;}
+        if(($match['report']['id']??null)===$id && !empty($match['score'])){$report=$match['report'];$fixture=$match;break;}
     }
     if(!$report){http_response_code(404);echo json_encode(['status'=>'unavailable']);exit;}
     try{
-        $cache=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__).'/report-v2-'.$id.'.json';
-        $cached=is_file($cache)?json_decode((string)file_get_contents($cache),true):null;
-        if(is_array($cached)&&time()-($cached['fetchedAt']??0)<1800){echo json_encode($cached,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);exit;}
-        $parsed=parseMeetingReport(fetchSource($report['url']));
-        if(!$parsed['singles']&&!$parsed['doubles'])throw new RuntimeException('No match rows');
-        $parsed+=['status'=>'ok','fetchedAt'=>time()];
-        @file_put_contents($cache,json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE),LOCK_EX);
+        // Do not reparse nuLiga HTML: use the same validated snapshot as the homepage.
+        $parsed=matchcenterReport(getMatchcenterFeed(),$id,$fixture);
+        if($parsed===null)throw new RuntimeException('No matching validated NTC matchcenter report');
         echo json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);
     }catch(Throwable $e){error_log('ClubDisplay report: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}
     exit;

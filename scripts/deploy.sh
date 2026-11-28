@@ -63,6 +63,20 @@ upload public/nuliga.php nuliga.php
 # Dynamic PHP must be executed, never served as source.
 curl --fail --silent --show-error --max-time 40 --output "$tmp/feed" "https://${DOMAIN}/nuliga.php?release=${RELEASE_ID}"
 php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||!isset($v["status"],$v["matches"])||!is_array($v["matches"])) exit(1); echo "nuLiga feed: ".$v["status"]." / ".count($v["matches"])." matches\n";' "$tmp/feed"
+# Smoke-test a real public match report against the same source as the NTC homepage.
+if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
+  if curl --fail --silent --show-error --max-time 25 "https://neu.ntc93.de/matches.json" -o "$tmp/ntc-matchcenter"; then
+    report_id=$(php -r '$club=json_decode(file_get_contents($argv[1]),true);$web=json_decode(file_get_contents($argv[2]),true);$valid=[];foreach($web["matches"]??[] as $m){if(empty($m["details"]["sections"]))continue;parse_str(parse_url($m["report"]??"",PHP_URL_QUERY)??"",$q);if(isset($q["meeting"]))$valid[$q["meeting"]]=true;}foreach(array_reverse($club["matches"]??[]) as $m){$id=$m["report"]["id"]??"";if(!empty($m["score"])&&isset($valid[$id])&&preg_match("/^\\d{1,12}$/D",$id)){echo $id;break;}}' "$tmp/feed" "$tmp/ntc-matchcenter")
+    if [[ -n "$report_id" ]]; then
+      curl --fail --silent --show-error --max-time 40 "https://${DOMAIN}/nuliga.php?report=$report_id" -o "$tmp/ntc-report"
+      php -r '$v=json_decode(file_get_contents($argv[1]),true);if(($v["status"]??null)!=="ok"||(!count($v["singles"]??[])&&!count($v["doubles"]??[])))exit(1);echo "Live NTC report verified: ".count($v["singles"])." singles / ".count($v["doubles"])." doubles\n";' "$tmp/ntc-report"
+    else
+      echo "::warning::No shared scored match with published details for live smoke test"
+    fi
+  else
+    echo "::warning::NTC matchcenter snapshot currently unavailable"
+  fi
+fi
 upload public/events.php events.php
 curl --fail --silent --show-error --max-time 50 --output "$tmp/events" "https://${DOMAIN}/events.php?release=${RELEASE_ID}"
 php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||!isset($v["status"],$v["events"])||!is_array($v["events"])) exit(1); echo "Calendar feed: ".$v["status"]." / ".count($v["events"])." events / ".($v["from"]??"?")." to ".($v["to"]??"?")." / ".($v["method"]??"?")."\n"; foreach($v["events"] as $e) echo "Calendar event: ".json_encode(array_intersect_key($e,array_flip(["title","start","end","allDay"])),JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE)."\n";' "$tmp/events"

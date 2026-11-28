@@ -37,3 +37,15 @@ check(count($details['doubles'])===1 && count($details['doubles'][0]['home'])===
 check(str_contains($reportLink['url'],'2026/2027'),'Canonical season URL uses literal slash');
 $walkover='<h2>Einzelspiele</h2><table><tr><th colspan="2">Heim</th><th colspan="2">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>4</td><td><a>Spieler A</a></td><td>-</td><td><a>Spieler/in nicht anwesend (w.o.)</a></td><td></td><td></td><td></td><td>1:0</td><td>2:0</td><td>12:0</td></tr></table><h2>Doppelspiele</h2><table><tr><th colspan="3">Heim</th><th colspan="3">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>3<br>4</td><td>7</td><td><a>Spieler A</a><br><a>Spieler C</a></td><td>-<br>-</td><td>-</td><td><a>Spieler/in nicht anwesend (w.o.)</a><br><a>Spieler/in nicht anwesend</a></td><td></td><td></td><td></td><td>1:0</td><td>2:0</td><td>12:0</td></tr></table>';
 $wo=parseMeetingReport($walkover);check(count($wo['singles'])===1 && $wo['singles'][0]['points']==='1:0','Walkover singles');check(count($wo['doubles'])===1 && $wo['doubles'][0]['points']==='1:0','Walkover doubles');
+
+// The website publishes club-oriented scores; the display uses home/away order.
+$homepage=['matches'=>[['report'=>$reportLink['url'],'home'=>true,'score'=>[1,1],'details'=>['sections'=>[['kind'=>'Einzel','games'=>[['ntc'=>'Spieler A','opponent'=>'Spieler B','sets'=>['6:4','4:6','10:8'],'point'=>[1,0]]]],['kind'=>'Doppel','games'=>[['ntc'=>'Spieler A / Spieler C','opponent'=>'Spieler B / Spieler D','sets'=>['3:6','4:6'],'point'=>[0,1]]]]]]]]];
+$homeReport=matchcenterReport($homepage,'13006055',['isHome'=>true,'score'=>'1:1']);
+check($homeReport['singles'][0]['sets'][2]==='10:8'&&$homeReport['doubles'][0]['home']===['Spieler A','Spieler C'],'Website home report mapping');
+$homepage['matches'][0]['home']=false;
+$awayReport=matchcenterReport($homepage,'13006055',['isHome'=>false,'score'=>'1:1']);
+check($awayReport['singles'][0]['home']===['Spieler B']&&$awayReport['singles'][0]['sets'][2]==='8:10'&&$awayReport['singles'][0]['points']==='0:1','Website away report mapping');
+check(matchcenterReport($homepage,'13006055',['isHome'=>false,'score'=>'2:0'])===null,'Reject wrong overall score');
+check(matchcenterReport($homepage,'999',['isHome'=>false,'score'=>'1:1'])===null,'Reject wrong meeting ID');
+$homepage['matches'][0]['details']['sections'][1]['games'][0]['point']=[1,0];
+check(matchcenterReport($homepage,'13006055',['isHome'=>false,'score'=>'1:1'])===null,'Reject partial or inconsistent details');
