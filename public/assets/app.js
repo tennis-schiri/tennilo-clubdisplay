@@ -238,7 +238,7 @@ function smartRotation(base,matches,events,matchKeys,eventKeys,now=Date.now()){
   const matchDay=matches?.status!=='unavailable'&&(matches?.matches||[]).some(m=>m.isHome===true&&!m.cancelled&&!m.score&&smartDate(m.date)===today);
   const eventDay=events?.status!=='unavailable'&&(events?.events||[]).some(e=>e&&!e.cancelled&&String(e.status||'').toLowerCase()!=='cancelled'&&Number.isFinite(Date.parse(e.start))&&Date.parse(e.end)>Math.max(now,Date.parse(e.start))&&smartDate(e.start)<=today&&smartDate(e.end)>=today);
   const holiday=smartHoliday(now);
-  const greetings=[...matchKeys,...eventKeys];
+  const greetings=[...new Set([...matchKeys,...eventKeys])];
   const birthday=pilot&&ntcBirthdayAge(now)!==null;
   const out=[base[0],...greetings,...(birthday?['holiday:ntc-birthday']:[]),...(holiday?[holiday]:[])];
   if(base.includes('calendar')&&base.includes('teams')&&base.includes('news')){
@@ -251,8 +251,9 @@ function smartRotation(base,matches,events,matchKeys,eventKeys,now=Date.now()){
     if(key==='news'){
       if(matchDay&&base.includes('teams'))out.push('priority:teams');
       if(eventDay&&base.includes('calendar'))out.push('priority:calendar');
-      // Repeat current welcomes once, while retaining every ordinary slide.
-      out.push(...greetings.map(k=>'priority:'+k));
+      // NTC: show each match welcome only once per cycle; event and demo priorities stay unchanged.
+      const repeatedGreetings=pilot?greetings.filter(k=>!matchKeys.includes(k)):greetings;
+      out.push(...repeatedGreetings.map(k=>'priority:'+k));
     }
   }
   return out;

@@ -72,6 +72,12 @@ assert.equal(run('smartScreenKey("priority:greeting:test")'),'greeting:test');
 assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:test"],[],testNow).filter(k=>smartScreenKey(k)==="teams").length'),2);
 assert.equal(run('smartRotation(fullBase,data,eventDayData,[],[],testNow).filter(k=>smartScreenKey(k)==="calendar").length'),2);
 assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:test"],[],testNow).includes("priority:greeting:test")'),true);
+// NTC match welcomes must appear exactly once per cycle, including parallel matches.
+run('pilot=true');
+assert.equal(run('smartRotation(fullBase,data,eventDayData,[matchGreetingKey(home),matchGreetingKey(second),matchGreetingKey(home)],["event-greeting:test"],start).filter(k=>smartScreenKey(k)===matchGreetingKey(home)).length'),1);
+assert.equal(run('smartRotation(fullBase,data,eventDayData,[matchGreetingKey(home),matchGreetingKey(second)],["event-greeting:test"],start).filter(k=>smartScreenKey(k)===matchGreetingKey(second)).length'),1);
+assert.equal(run('smartRotation(fullBase,data,eventDayData,[matchGreetingKey(home)],["event-greeting:test"],start).includes("priority:event-greeting:test")'),true);
+run('pilot=false');
 assert.equal(run('smartRotation(fullBase,{status:"unavailable"},null,[],[],testNow).length'),6);
 assert.equal(run('smartRotation(fullBase,null,eventDayData,[],[],testNow+9*3600000).includes("priority:calendar")'),false);
 assert.equal(run('smartRotation(fullBase,null,null,[],[],Date.parse("2027-12-25T12:00:00+01:00")).includes("holiday:christmas")'),true);
