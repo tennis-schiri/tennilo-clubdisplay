@@ -1017,4 +1017,4 @@ html[data-club="ntc"] .court-screen .court-switch button{font-size:clamp(.72rem,
 @media(max-width:700px){.ntc-greeting-layout{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:.25rem;min-height:0}.ntc-greeting-layout .greeting-hero{padding:.35rem;gap:.35rem}.ntc-greeting-layout .greeting-pair{grid-template-columns:1fr;gap:.2rem}.ntc-greeting-layout .greeting-versus{display:none}.ntc-greeting-layout .greeting-pair strong{font-size:clamp(.72rem,2.7vw,1.1rem)}.ntc-greeting-map{padding:.3rem}.ntc-site-map{height:auto;flex:1 1 auto;max-height:58dvh}.ntc-greeting-layout .greeting-welcome{font-size:clamp(.9rem,3.8vw,1.6rem)}}
 
 /* Seasonal hall, shown behind outdoor court 7; active hall bookings use the same lime highlight. */
-.site-hall-building{fill:#294654;stroke:#8daeb9;stroke-width:1.5}.site-indoor-court:not(.site-court-active) .site-court-fill{fill:#41667b;stroke:#8daeb9}.site-indoor-court:not(.site-court-active) .site-court-lines{stroke:#dbe9ef}.site-indoor-court .site-court-number{font-size:15px}
+.site-hall-building{fill:#294654;stroke:#8daeb9;stroke-width:1.5}.site-indoor-court .site-court-number{font-size:15px}
