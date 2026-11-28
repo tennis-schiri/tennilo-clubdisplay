@@ -454,10 +454,11 @@ function ntcCourtMap(courts,now=Date.now()){
 }
 function matchGreetingView(key){
   const m=greetingMatches.get(key);
-  if(!m)return '';
+  return m?matchGreetingMarkup(m,fixtureAssignedCourts(m)):'';
+}
+function matchGreetingMarkup(m,courts){
   const identity=teamAndLeague(m);
   const time=new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(m.date));
-  const courts=fixtureAssignedCourts(m);
   const siteMap=(pilot||typeof demoBasic==='undefined'||!demoBasic)&&courts.some(n=>/^(?:[1-7]|H[12])$/.test(String(n)));
   const courtList=courts.length?'<div class="greeting-courts">'+courts.map(n=>'<div class="greeting-court"><svg viewBox="0 0 120 68" aria-hidden="true"><rect x="1" y="1" width="118" height="66" rx="8" fill="#96603e"/><g fill="none" stroke="#fff" stroke-width="1.4"><rect x="8" y="8" width="104" height="52"/><path d="M8 16h104M8 52h104M32 16v36M88 16v36M32 34h56M60 4v60"/></g><circle cx="60" cy="34" r="18" fill="#073538"/><text x="60" y="35" dominant-baseline="middle" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">'+esc(n)+'</text></svg><strong>'+esc(fixtureCourtLabel(n))+'</strong></div>').join('')+'</div>':'<p class="greeting-unassigned">'+tr('Platzzuordnung noch nicht verfügbar','Court assignment not yet available')+'</p>';
   const greeting='<div class="greeting-hero"><div class="greeting-kicker"><span>'+tr('HEIMSPIEL','HOME MATCH')+'</span><span>'+esc(time)+(lang==='de'?' Uhr':'')+'</span></div><div class="greeting-welcome">'+(pilot?tr('Herzlich willkommen beim NTC 93!','Welcome to NTC 93!'):tr('Herzlich willkommen im Demo-Club!','Welcome to the demo club!'))+'</div><div class="greeting-category">'+esc(identity.team)+(identity.league?' · '+esc(identity.league):'')+'</div><div class="greeting-pair"><div class="greeting-home"><small>'+tr('Heim','Home')+'</small><strong>'+esc(shortClub(m.home))+'</strong></div><div class="greeting-versus">–</div><div class="greeting-away"><small>'+tr('Gast','Away')+'</small><strong>'+esc(shortClub(m.away))+'</strong></div></div><div class="greeting-assignment"><h2>'+tr('Eure Plätze','Your courts')+'</h2>'+courtList+'</div><p class="greeting-farewell">'+tr('Wir wünschen euch ein schönes und faires Match!','Have a great and fair match!')+'</p></div>';
@@ -1305,6 +1306,8 @@ function premierePages(){
     ['touch',tr('Einfach antippen','Simply tap'),tr('1 · Vom Infomodus zum Menü','1 · From info mode to menu'),tr('Berührt den Bildschirm und entdeckt die verschiedenen Bereiche.','Touch the screen to discover the different sections.')],
     ['courts',tr('Plätze im Blick','Courts at a glance'),tr('2 · Platzbelegung und Buchung','2 · Availability and booking'),tr('Im Vereinsnetz die Außenplätze buchen und die Belegung der Plätze ansehen.','Book outdoor courts and see court availability on the club network.')],
     ['teams',tr('Immer informiert','Stay informed'),tr('3 · Das Vereinsleben auf einen Blick','3 · Club life at a glance'),tr('Punktspiele, Termine, Meldungen, Wetter, Gastronomie und Spielpartnerbörse.','League matches, events, news, weather, restaurant and playing partners.')],
+    ['greeting-summer',tr('Mannschaftsbegrüßung · Sommer','Team welcome · Summer'),tr('Automatische Platzorientierung','Automatic court directions'),tr('Beispiel mit Außenplätzen','Example with outdoor courts')],
+    ['greeting-winter',tr('Mannschaftsbegrüßung · Winter','Team welcome · Winter'),tr('Automatische Platzorientierung','Automatic court directions'),tr('Beispiel mit Hallenplätzen','Example with indoor courts')],
     ['info',tr('Zurück zum Infomodus','Back to information mode'),tr('Automatische Anzeige','Automatic display'),tr('Über die Navigation oder nach einer kurzen Pause wechselt ClubDisplay zurück in den Infomodus.','Use the navigation or wait a short while to return to information mode.')],
     ['feedback',tr('Eure Meinung zählt','Your opinion matters'),tr('Helft uns, ClubDisplay weiterzuentwickeln.','Help us improve ClubDisplay.'),tr('QR-Code scannen und Ideen oder Anregungen senden. Ohne Namen und E-Mail-Adresse.','Scan the QR code and send ideas or suggestions. No name or email required.')],
     ['end',tr('Viel Spaß beim Entdecken!','Enjoy exploring!'),tr('Ein Display. Unser Verein.','One display. Our club.'),tr('Entwickelt für den NTC – mit TENNILO ClubDisplay.','Developed for NTC – with TENNILO ClubDisplay.')]
@@ -1316,7 +1319,13 @@ function premiereRender(){
   const [kind,title,sub,copy]=p;
   const icons={welcome:'home',touch:'home',courts:'courts',teams:'teams',info:'info',end:'home'};
   const art=kind==='birthday'?'<div class="premiere-confetti" aria-hidden="true">'+Array.from({length:36},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--delay:-'+(i%9*.6)+'s;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="premiere-logo" src="assets/ntc93-logo.png" alt="NTC 93">':kind==='feedback'?'<div class="premiere-qr">'+partnerQrSvg(feedbackUrl,tr('QR-Code zum Feedback','Feedback QR code'))+'</div>':'<div class="premiere-icon">'+sectionIcon(icons[kind]||'home')+'</div>';
-  $('premiere-content').innerHTML='<article class="premiere-page premiere-'+kind+'">'+art+'<div class="premiere-copy"><p class="premiere-kicker">'+(premiereMode==='full'?tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'):premiereMode==='intro'?tr('NTC CLUBDISPLAY · KURZANLEITUNG','NTC CLUBDISPLAY · QUICK GUIDE'):tr('NTC CLUBDISPLAY · FEEDBACK','NTC CLUBDISPLAY · FEEDBACK'))+'</p><h1>'+esc(title)+'</h1><h2>'+esc(sub)+'</h2><p>'+esc(copy)+'</p>'+(kind==='feedback'?'<a href="'+feedbackUrl+'" target="_blank" rel="noopener noreferrer">clubdisplay.ntc93.de/feedback.php</a>':'')+'</div></article>';
+  if(kind==='greeting-summer'||kind==='greeting-winter'){
+    // Isolated presentation examples: no change to fixtures, occupancy, or live rotation.
+    const winter=kind==='greeting-winter';
+    const sample={date:winter?'2026-12-06T14:00:00+01:00':'2027-06-06T10:00:00+02:00',home:'Neuenhagener Tennisclub 93',away:tr('TC Beispielverein','Sample tennis club'),league:'H30 VL',isHome:true,score:null};
+    const assigned=winter?['H1','H2']:['2','3','4'];
+    $('premiere-content').innerHTML='<article class="premiere-page premiere-wayfinding"><div class="premiere-wayfinding-heading"><span>'+esc(tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'))+'</span><h1>'+esc(title)+'</h1><p>'+esc(tr('DEMONSTRATION · Fiktives Heimspiel und Beispiel-Platzzuordnung','DEMONSTRATION · Fictional home match and sample court assignment'))+'</p></div>'+matchGreetingMarkup(sample,assigned)+'</article>';
+  }else $('premiere-content').innerHTML='<article class="premiere-page premiere-'+kind+'">'+art+'<div class="premiere-copy"><p class="premiere-kicker">'+(premiereMode==='full'?tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'):premiereMode==='intro'?tr('NTC CLUBDISPLAY · KURZANLEITUNG','NTC CLUBDISPLAY · QUICK GUIDE'):tr('NTC CLUBDISPLAY · FEEDBACK','NTC CLUBDISPLAY · FEEDBACK'))+'</p><h1>'+esc(title)+'</h1><h2>'+esc(sub)+'</h2><p>'+esc(copy)+'</p>'+(kind==='feedback'?'<a href="'+feedbackUrl+'" target="_blank" rel="noopener noreferrer">clubdisplay.ntc93.de/feedback.php</a>':'')+'</div></article>';
   $('premiere-position').textContent=(premiereIndex+1)+' / '+pages.length;
   $('premiere-prev').disabled=premiereIndex===0;
   $('premiere-pause').textContent=premierePaused?tr('Fortsetzen','Resume'):tr('Pause','Pause');
@@ -1325,7 +1334,7 @@ function premiereRender(){
 }
 function startPremiere(mode='full'){
   if(!pilot||nightActive||premiereActive||adminDialog.open||(mode==='full'&&!premiereAvailable())||(view==='courts'&&interactiveCourtMode()))return;
-  const pages=premierePages();premiereSelection=mode==='intro'?pages.slice(2,6):mode==='feedback'?[pages[6]]:pages;
+  const pages=premierePages();premiereSelection=mode==='intro'?pages.filter(p=>['touch','courts','teams','info'].includes(p[0])):mode==='feedback'?pages.filter(p=>p[0]==='feedback'):pages;
   premiereIndex=0;premiereActive=true;premiereMode=mode;premiereLastInput=Date.now();premierePaused=mode==='feedback';premiereRemaining=premiereDwell;premiereDeadline=Date.now()+premiereDwell;
   $('premiere-overlay').hidden=false;document.body.classList.add('premiere-active');
   for(const el of document.querySelectorAll('body>header,body>main,body>nav,body>footer'))el.inert=true;
