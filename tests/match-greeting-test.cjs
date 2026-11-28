@@ -104,7 +104,17 @@ assert.equal(run('smartScreenKey("priority:teams")'),'teams');
 assert.equal(run('smartScreenKey("priority:greeting:test")'),'greeting:test');
 assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:test"],[],testNow).filter(k=>smartScreenKey(k)==="teams").length'),2);
 assert.equal(run('smartRotation(fullBase,data,eventDayData,[],[],testNow).filter(k=>smartScreenKey(k)==="calendar").length'),2);
-assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:test"],[],testNow).includes("priority:greeting:test")'),true);
+assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:test"],[],testNow).includes("priority:greeting:test")'),false);
+// Four parallel fixtures: both systems must have one greeting per distinct fixture.
+for(const isPilot of [true,false]){
+  ctx.pilot=isPilot;
+  assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:a","greeting:b","greeting:c","greeting:d","greeting:a"],["event-greeting:test"],start).filter(k=>smartScreenKey(k).startsWith("greeting:")).length'),4);
+  for(const key of ["a","b","c","d"]){
+    ctx.expectedGreeting="greeting:"+key;
+    assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:a","greeting:b","greeting:c","greeting:d","greeting:a"],["event-greeting:test"],start).filter(k=>smartScreenKey(k)===expectedGreeting).length'),1);
+  }
+  assert.equal(run('smartRotation(fullBase,data,eventDayData,["greeting:a"],["event-greeting:test"],start).includes("priority:event-greeting:test")'),true);
+}
 // NTC match welcomes must appear exactly once per cycle, including parallel matches.
 run('pilot=true');
 assert.equal(run('smartRotation(fullBase,data,eventDayData,[matchGreetingKey(home),matchGreetingKey(second),matchGreetingKey(home)],["event-greeting:test"],start).filter(k=>smartScreenKey(k)===matchGreetingKey(home)).length'),1);

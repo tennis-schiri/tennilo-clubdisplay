@@ -258,8 +258,9 @@ function smartRotation(base,matches,events,matchKeys,eventKeys,now=Date.now()){
     if(key==='news'){
       if(matchDay&&base.includes('teams'))out.push('priority:teams');
       if(eventDay&&base.includes('calendar'))out.push('priority:calendar');
-      // NTC: show each match welcome only once per cycle; event and demo priorities stay unchanged.
-      const repeatedGreetings=pilot?greetings.filter(k=>!matchKeys.includes(k)):greetings;
+      // Both NTC and TENNILO: each team welcome appears exactly once per cycle.
+      // Event welcomes retain their independent priority repeat.
+      const repeatedGreetings=greetings.filter(k=>!matchKeys.includes(k));
       out.push(...repeatedGreetings.map(k=>'priority:'+k));
     }
   }

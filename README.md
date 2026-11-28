@@ -398,3 +398,7 @@ Ab geplantem Beginn sechs Stunden als laufend, auch über Mitternacht. Ein vorha
 
 ## 0.5.22 – PLUS-Demo: vier parallele Verbandsspiele
 Fiktive Begegnungen zur nächsten Viertelstunde: Herren 30 auf 1–3, Damen 40 auf 4–5, Herren 50 auf 6–7, Herren 60 in H1/H2. Alle vier erscheinen gleichzeitig unter Heimspiele; je Mannschaft eigene automatische Begrüßungsfolie mit identischem Beispiel-Lageplan, ausschließlich ihren zugewiesenen Plätzen und Richtungspfeilen. Die vollständige Beispielanlage einschließlich Halle bleibt in allen vier PLUS-Begrüßungen sichtbar, auch im Sommer. Fiktive Platzbelegung nutzt dieselben Zuordnungen für sechs Stunden. BASIC bleibt ohne Begrüßungs-/Lageplanfunktion, NTC-Live-Daten und saisonale NTC-Lageplanlogik unverändert. Tests für neun überschneidungsfreie Plätze, Hallenkennungen, Belegungsdaten und Hallenwegweisung.
+
+
+## 0.5.23 – Mannschaftsbegrüßungen ohne Wiederholung
+NTC und TENNILO PLUS nutzen dieselbe Regel: je aktiver Begegnung genau eine Mannschaftsbegrüßung pro vollständigem Infomodus-Umlauf, auch bei vier parallelen Spielen und doppelten Eingangsdaten. Die frühere zusätzliche TENNILO-Prioritätsfolie nach den Vereinsmeldungen entfällt. Veranstaltungsbegrüßungen und Spieltagsprioritäten bleiben unverändert. BASIC weiterhin ohne Mannschaftsbegrüßung.
