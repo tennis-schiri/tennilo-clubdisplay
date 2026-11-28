@@ -390,3 +390,7 @@ NTC-Pilot: schematische Draufsicht mit Außenplätzen 1–7, Clubhaus (ClubDispl
 
 ## 0.5.20 – Vereinspremiere am 06.12.2026
 Die NTC-Vollpräsentation enthält zwei zusätzliche Folien der tatsächlichen Mannschaftsbegrüßung mit dynamischem Lageplan: Sommer (Beispielplätze 2–4) und Winter (H1/H2, Eingang oben rechts). Beide ausdrücklich als fiktive Demonstration markiert; keine Änderung an Live-Begegnungen oder Buchungen. Insgesamt zehn Folien; Kurzanleitung bleibt vier Folien, Feedback bleibt separat. Premiere am 06.12. über die vorhandene Schaltfläche, Vorschau vorher per ?premiere=1. Browserregression für beide Saisonfolien, automatischen Ablauf und unveränderte Navigation.
+
+
+## 0.5.21 – Punktspielstatus und neue Ergebnisse
+Ab geplantem Beginn sechs Stunden als laufend, auch über Mitternacht. Ein vorhandenes Mannschaftsergebnis hat Vorrang und verschiebt die Begegnung sofort bei Datenaktualisierung in Ergebnisse. Nach sechs Stunden ohne Ergebnis: Beendet / Ergebnis offen, ausschließlich in Ergebnisse. NEU für 48 Stunden ab erstmals serverseitig beobachtetem Resultat, Zeitstempel im bestehenden nuLiga-Cache; historische Ergebnisse ohne bekannten Erfassungszeitpunkt konservativ ab Spielbeginn. Kein erneutes NEU bei Aktualisierung/Korrektur. Server-Cache fünf Minuten, Browserabruf jede Minute; Anzeige-Zeitgrenzen alle zehn Sekunden. Ergebnisfolie auch im PLUS-Infomodus. Demo mit fiktivem neuem und offenem Ergebnis. Kein tatsächlicher Live-Matchstatus von nuLiga angenommen.

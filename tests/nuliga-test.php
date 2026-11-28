@@ -49,3 +49,15 @@ check(matchcenterReport($homepage,'13006055',['isHome'=>false,'score'=>'2:0'])==
 check(matchcenterReport($homepage,'999',['isHome'=>false,'score'=>'1:1'])===null,'Reject wrong meeting ID');
 $homepage['matches'][0]['details']['sections'][1]['games'][0]['point']=[1,0];
 check(matchcenterReport($homepage,'13006055',['isHome'=>false,'score'=>'1:1'])===null,'Reject partial or inconsistent details');
+
+// The result timestamp survives refreshes and score corrections; old results are not all marked new on deployment.
+$start=strtotime('2026-11-28T10:00:00+01:00');$now=$start+7200;
+$fixture=['date'=>gmdate(DATE_ATOM,$start),'league'=>'H30','home'=>'NTC','away'=>'Test','score'=>null];
+$before=['fetchedAt'=>$start,'matches'=>[$fixture]];
+$scored=$fixture;$scored['score']='4:2';
+$first=stampFixtureResults(['matches'=>[$scored]],$before,$now);
+check(strtotime($first['matches'][0]['result_first_seen'])===$now,'First result observed now');
+$scored['score']='5:1';$later=stampFixtureResults(['matches'=>[$scored]],$first,$now+3600);
+check($later['matches'][0]['result_first_seen']===$first['matches'][0]['result_first_seen'],'Keep first result timestamp on correction');
+$legacy=stampFixtureResults(['matches'=>[$scored]],null,$now+10*86400);
+check(strtotime($legacy['matches'][0]['result_first_seen'])===$start,'Conservative timestamp on legacy result');

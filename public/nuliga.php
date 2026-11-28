@@ -2,7 +2,7 @@
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO | Alle Rechte vorbehalten.
 declare(strict_types=1);
 const NULIGA_URL = 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/clubMeetings?club=36381';
-const NULIGA_TTL = 1800;
+const NULIGA_TTL = 300;
 // Same published, score-validated match details used by the NTC website.
 const NTC_MATCHCENTER_URL = 'https://neu.ntc93.de/matches.json';
 const NULIGA_RETRY = 300;
@@ -133,6 +133,7 @@ function parseMeetings(string $html): array {
             if ($home === '' || $away === '' || $league === '') continue;
             $score = $si !== null ? ($texts[$si] ?? '') : '';
             $score = preg_match('/^\d+\s*:\s*\d+$/', $score) ? preg_replace('/\s+/', '', $score) : null;
+            if($score==='0:0')$score=null; // nuLiga placeholder, not a played result.
             $venue = $vi !== null ? ($texts[$vi] ?? '') : '';
             // Some nuLiga layouts put a labeled venue inside the fixture cells.
             if ($venue === '') {
@@ -188,6 +189,30 @@ function fetchSource(string $url=NULIGA_URL, int $redirects=0): string {
     if (!$ok || $status !== 200 || $body === '') throw new RuntimeException('nuLiga request failed');
     return $body;
 }
+function resultIdentity(array $match): string {
+    return implode('|',[$match['date']??'',$match['league']??'',$match['home']??'',$match['away']??'']);
+}
+function stampFixtureResults(array $data,?array $previous,int $now): array {
+    $old=[];$byId=[];
+    foreach($previous['matches']??[] as $m){
+        $old[resultIdentity($m)]=$m;
+        if(!empty($m['report']['id']))$byId[$m['report']['id']]=$m;
+    }
+    foreach($data['matches'] as &$match){
+        if(empty($match['score'])){$match['result_first_seen']=null;continue;}
+        $prior=$byId[$match['report']['id']??'']??$old[resultIdentity($match)]??null;
+        $first=is_array($prior)&&is_string($prior['result_first_seen']??null)?strtotime($prior['result_first_seen']):false;
+        $start=strtotime($match['date']??'');
+        if($first===false||$first>$now){
+            if($prior!==null&&empty($prior['score']))$first=$now;
+            elseif($prior===null&&$start!==false&&$start>=($previous['fetchedAt']??PHP_INT_MAX))$first=$now;
+            else $first=$start!==false?min($now,$start):null;
+        }
+        $match['result_first_seen']=$first!==null?gmdate(DATE_ATOM,$first):null;
+    }
+    unset($match);
+    return $data;
+}
 function getMeetings(): array {
     // Cache outside web root, separate per deployed domain/directory.
     $dir = sys_get_temp_dir().'/tennilo-cd-'.hash('sha256', __DIR__);
@@ -198,17 +223,17 @@ function getMeetings(): array {
         if (!flock($lock,LOCK_EX)) throw new RuntimeException('Cache unavailable');
         $cache = is_file($dir.'/meetings-v3.json') ? json_decode((string)file_get_contents($dir.'/meetings-v3.json'),true) : null;
         $now = time();
-        if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return $cache+['status'=>'ok'];
+        if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return stampFixtureResults($cache,$cache,$now)+['status'=>'ok'];
         if (!is_file($dir.'/retry-v3') || $now-(int)file_get_contents($dir.'/retry-v3')>=NULIGA_RETRY) {
             file_put_contents($dir.'/retry-v3',(string)$now,LOCK_EX);
             try {
-                $data = parseMeetings(fetchSource());
+                $data = stampFixtureResults(parseMeetings(fetchSource()),is_array($cache)?$cache:null,$now);
                 $data['fetchedAt'] = $now;
                 if (file_put_contents($dir.'/meetings-v3.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v3.tmp',$dir.'/meetings-v3.json')) throw new RuntimeException('Cache write failed');
                 return $data+['status'=>'ok'];
             } catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); }
         }
-        if (is_array($cache) && $now-($cache['fetchedAt']??0)<=7*86400) return $cache+['status'=>'stale'];
+        if (is_array($cache) && $now-($cache['fetchedAt']??0)<=7*86400) return stampFixtureResults($cache,$cache,$now)+['status'=>'stale'];
         return ['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null];
     } finally { fclose($lock); }
 }

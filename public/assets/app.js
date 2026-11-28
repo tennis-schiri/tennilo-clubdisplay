@@ -60,7 +60,7 @@ de:{club:pilot?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Entwicklungsdemo',
 en:{club:pilot?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Development demo',info:'Information mode',demo:'PROTOTYPE · SAMPLE DATA',notice:'No real bookings or club data.',welcome:'Welcome to the clubhouse',intro:'Everything you need to know about your tennis club. Touch the screen to explore.',start:'Open touch menu',today:'Today at the club',courts:'Courts',calendar:'Events',teams:'League matches',news:'News',home:'Home',back:'Info mode',available:'Available',busy:'Occupied',court:'Court',booking:'Court booking',select:'Select a court',slot:'Example time: 15:00–16:00',confirm:'Simulate booking',success:'Simulation successful. Nothing was actually booked or stored.',upcoming:'Upcoming events',events:['Club training','Team match day','Club tournament'],eventTimes:['Today · 17:00','Saturday · 10:00','Sunday · 11:00'],matches:'League matches',matchNames:['Men 30','Women','Junior U14'],matchDetails:['Home · Saturday','Away · Sunday','Training · Wednesday'],announcements:'Club updates',newsItems:['Welcome to the new season','Current court information','Club event information'],newsText:'Example club announcement. Future content will be managed centrally.',partner:'Partners & sponsors',partnerText:'Reserved for approved club advertising.',reset:'Back to selection'}
 };
 const t=()=>dictionary[lang];
-const baseScreens=['welcome','weather','calendar','teams','news','restaurant','partner'];
+const baseScreens=['welcome','weather','calendar','teams','results','news','restaurant','partner'];
 const screens=[...baseScreens];
 let greetingMatches=new Map(),greetingEvents=new Map();
 let leagueData=null, matchFilter='home', matchPage=0, fetching=false;
@@ -76,7 +76,8 @@ function demoLeague(){
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Beispielpark I',league:'H30 VL',isHome:true,score:null,courts:[1,2,3]},
     {date:new Date(demoStart+86400000).toISOString(),home:club+' I',away:'TC Musterstadt I',league:'D30 BL',isHome:true,score:null,courts:[4,5,6]},
     {date:new Date(demoStart+172800000).toISOString(),home:'TC Beispielpark II',away:club+' II',league:'H40 BL',isHome:false,score:null},
-    {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3'}
+    {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3',result_first_seen:new Date(demoStart-18*3600000).toISOString()},
+    {date:new Date(demoStart-10*3600000).toISOString(),home:club+' III',away:'TC Beispielpark III',league:'H40 VL',isHome:true,score:null}
   ]};
 }
 function demoOccupancy(hours,now=Date.now()){
@@ -505,12 +506,9 @@ function matchView(){
   const source='<p class="match-source">'+(pilot?tr('Quelle: nuLiga · TVBB','Source: nuLiga · TVBB'):tr('Fiktive Begegnungen · TENNILO-Demo','Fictional fixtures · TENNILO demo'))+(d.fetchedAt?' · '+tr('Stand ','Updated ')+esc(new Date(d.fetchedAt*1000).toLocaleString(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'})):'')+''+'</p>';
   if(d.status==='unavailable')return title+'<div class="panel"><p>'+tr('nuLiga momentan nicht verfügbar.','nuLiga currently unavailable.')+'</p></div>'+source;
   const warning=d.status==='stale'?'<p class="message">'+tr('Zwischengespeicherte Daten – Aktualisierung fehlgeschlagen.','Cached data – refresh failed.')+'</p>':'';
-  const dateParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-  const part=k=>dateParts.find(p=>p.type===k)?.value;
-  const day=part('year')+'-'+part('month')+'-'+part('day');
-  const future=m=>Number.isFinite(Date.parse(m.date))&&fixtureCalendarDay(Date.parse(m.date))>=fixtureCalendarDay(new Date());
-  let rows=d.matches.filter(m=>filter==='results'?!!m.score:future(m)&&!m.score&&(filter==='all'||(filter==='home'?m.isHome:!m.isHome)));
-  if(filter==='results')rows=rows.slice().reverse();
+  const now=+new Date();
+  let rows=d.matches.filter(m=>fixtureInFilter(m,filter,now));
+  if(filter==='results')rows.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   if(!rows.length)return title+warning+'<div class="panel"><p>'+tr('Keine passenden Begegnungen im von nuLiga gelieferten Zeitraum.','No matching fixtures in the period supplied by nuLiga.')+'</p>'+(d.range?'<p>'+esc(d.range.from)+' – '+esc(d.range.to)+'</p>':'')+'</div>'+source;
   const cards=rows.map(m=>fixtureMatchCard(m)).join('');
   const pagination='<div class="actions match-pages"><button data-action="match-prev" aria-label="'+tr('Vorherige Seite','Previous page')+'">‹</button><span class="match-page-number"></span><button data-action="match-next" aria-label="'+tr('Nächste Seite','Next page')+'">›</button></div>';
@@ -534,14 +532,24 @@ function fixtureCalendarDay(value){
   const get=k=>Number(parts.find(p=>p.type===k)?.value);
   return Date.UTC(get('year'),get('month')-1,get('day'))/86400000;
 }
+function fixtureInFilter(m,filter,now=Date.now()){
+  const start=Date.parse(m.date);
+  if(!Number.isFinite(start)||m.cancelled===true||m.cancelled==='true'||String(m.status||'').toLowerCase()==='cancelled')return false;
+  const finished=!!m.score||now>=start+6*3600000;
+  return filter==='results'?finished:!finished&&(filter==='all'||(filter==='home'?m.isHome:!m.isHome));
+}
+function fixtureNewResult(m,now=Date.now()){
+  const first=Date.parse(m.result_first_seen??'');
+  return !!m.score&&Number.isFinite(first)&&first<=now&&now-first<48*3600000;
+}
 function fixtureStatus(start,now=Date.now()){
   const when=Date.parse(start);
   if(!Number.isFinite(when))return {kind:'pending',label:tr('Spielbeginn','Start'),value:tr('Unbekannt','Unknown')};
   const days=fixtureCalendarDay(when)-fixtureCalendarDay(now);
   const remaining=when-now;
   if(remaining<=0){
-    if(days===0)return {kind:'running',label:tr('Nach Zeitplan','Scheduled status'),value:tr('Läuft gerade','In progress')};
-    return {kind:'pending',label:tr('Status','Status'),value:tr('Ergebnis ausstehend','Result pending')};
+    if(now<when+6*3600000)return {kind:'running',label:tr('Nach Zeitplan','Scheduled status'),value:tr('Läuft gerade','In progress')};
+    return {kind:'pending',label:tr('Beendet','Finished'),value:tr('Ergebnis offen','Result pending')};
   }
   if(remaining<=3600000){
     const min=Math.ceil(remaining/60000);
@@ -551,14 +559,24 @@ function fixtureStatus(start,now=Date.now()){
 }
 function fixtureStatusMarkup(m){
   if(m.score){
+    const fresh=fixtureNewResult(m,+new Date());
+    const badge=fresh?'<small class="fixture-new" data-result-first-seen="'+esc(m.result_first_seen)+'">'+tr('NEU','NEW')+'</small>':'';
     const detail=typeof pilot!=='undefined'&&pilot&&typeof view!=='undefined'&&view==='teams'&&m.report&&/^\d{1,12}$/.test(m.report.id);
-    return detail?'<button type="button" class="fixture-result fixture-report-button" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong><small>'+tr('Matches ↗','Matches ↗')+'</small></button>':'<div class="fixture-result"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong></div>';
+    return detail?'<button type="button" class="fixture-result fixture-report-button" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong>'+badge+'<small>'+tr('Matches ↗','Matches ↗')+'</small></button>':'<div class="fixture-result"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong>'+badge+'</div>';
   }
-  const status=fixtureStatus(m.date);
+  const status=fixtureStatus(m.date,+new Date());
   return '<div class="fixture-result fixture-status fixture-status-'+status.kind+'" data-match-start="'+esc(m.date)+'"><span>'+esc(status.label)+'</span><strong>'+esc(status.value)+'</strong></div>';
 }
 function refreshFixtureStatuses(now=Date.now()){
-  if(view!=='teams'&&!(view==='info'&&(smartScreenKey(screens[slide])==='teams'||smartScreenKey(screens[slide]).startsWith('weekend:'))))return;
+  const active=view==='info'?smartScreenKey(screens[slide]):view;
+  if(active!=='teams'&&active!=='results'&&!active.startsWith('weekend:'))return;
+  const filter=active==='results'?'results':active==='teams'?(view==='info'?'home':matchFilter):null;
+  if(filter){
+    const expected=(leagueData?.matches||[]).filter(m=>fixtureInFilter(m,filter,now));
+    const rendered=document.querySelectorAll('#screen .fixture-list .fixture-card');
+    if(expected.length!==rendered.length||[...rendered].some(el=>{const start=el.querySelector('[data-match-start]');return start&&((filter==='results')!==(fixtureStatus(start.dataset.matchStart,now).kind==='pending'));})){render();return;}
+  }
+  for(const badge of document.querySelectorAll('[data-result-first-seen]'))if(!fixtureNewResult({score:true,result_first_seen:badge.dataset.resultFirstSeen},now))badge.remove();
   for(const el of document.querySelectorAll('[data-match-start]')){
     const status=fixtureStatus(el.dataset.matchStart,now);
     const label=el.querySelector('span'),value=el.querySelector('strong');
@@ -570,7 +588,7 @@ function refreshFixtureStatuses(now=Date.now()){
   }
 }
 async function refreshLeague(){
-  if(!pilot){leagueData=demoLeague();syncMatchGreetings();if(view==='teams'||(view==='info'&&(smartScreenKey(screens[slide])==='teams'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;}
+  if(!pilot){leagueData=demoLeague();syncMatchGreetings();if(view==='teams'||(view==='info'&&(['teams','results'].includes(smartScreenKey(screens[slide]))||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;}
   if(fetching)return;fetching=true;
   try{
     const response=await fetch('nuliga.php',{cache:'no-store',signal:AbortSignal.timeout(25000)});
@@ -579,9 +597,9 @@ async function refreshLeague(){
     if(!Array.isArray(data.matches)||!['ok','stale','unavailable'].includes(data.status))throw Error('invalid feed');
     leagueData=data;
   }catch{leagueData=leagueData&&leagueData.status!=='unavailable'?{...leagueData,status:'stale'}:{status:'unavailable',matches:[]};}
-  finally{fetching=false;syncMatchGreetings();if(view==='teams'||(view==='info'&&(smartScreenKey(screens[slide])==='teams'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();}
+  finally{fetching=false;syncMatchGreetings();if(view==='teams'||(view==='info'&&(['teams','results'].includes(smartScreenKey(screens[slide]))||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();}
 }
-setInterval(()=>{if(!nightActive)refreshLeague();},300000);
+setInterval(()=>{if(!nightActive)refreshLeague();},60000);
 setInterval(()=>{if(!nightActive)refreshFixtureStatuses();},10000);
 let eventData=null,eventPage=0,eventFetching=false;
 function eventView(){
