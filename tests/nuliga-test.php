@@ -33,3 +33,7 @@ $reportHtml='<h2>Einzelspiele</h2><table><tr><th colspan="2">Heim</th><th colspa
 $details=parseMeetingReport($reportHtml);
 check(count($details['singles'])===1 && $details['singles'][0]['sets'][2]==='10:8','Singles and match tiebreak');
 check(count($details['doubles'])===1 && count($details['doubles'][0]['home'])===2,'Doubles players');
+
+check(str_contains($reportLink['url'],'2026/2027'),'Canonical season URL uses literal slash');
+$walkover='<h2>Einzelspiele</h2><table><tr><th colspan="2">Heim</th><th colspan="2">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>4</td><td><a>Spieler A</a></td><td>-</td><td><a>Spieler/in nicht anwesend (w.o.)</a></td><td></td><td></td><td></td><td>1:0</td><td>2:0</td><td>12:0</td></tr></table><h2>Doppelspiele</h2><table><tr><th colspan="3">Heim</th><th colspan="3">Gast</th><th>1.Satz</th><th>2.Satz</th><th>3.Satz</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th></tr><tr><td>3<br>4</td><td>7</td><td><a>Spieler A</a><br><a>Spieler C</a></td><td>-<br>-</td><td>-</td><td><a>Spieler/in nicht anwesend (w.o.)</a><br><a>Spieler/in nicht anwesend</a></td><td></td><td></td><td></td><td>1:0</td><td>2:0</td><td>12:0</td></tr></table>';
+$wo=parseMeetingReport($walkover);check(count($wo['singles'])===1 && $wo['singles'][0]['points']==='1:0','Walkover singles');check(count($wo['doubles'])===1 && $wo['doubles'][0]['points']==='1:0','Walkover doubles');

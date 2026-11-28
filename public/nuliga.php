@@ -10,19 +10,19 @@ function cleanText(string $s): string {
 // Only accept public TVBB meeting-report links from the club's own schedule.
 function meetingReportLink(string $href): ?array {
     $parts=parse_url($href);
-    if ($parts===false || isset($parts['user'],$parts['pass']) || (isset($parts['host']) && strtolower($parts['host'])!=='tvbb.liga.nu') || (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']),['https','http'],true))) return null;
+    if ($parts===false || (isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) || (isset($parts['host']) && strtolower($parts['host'])!=='tvbb.liga.nu') || (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']),['https','http'],true))) return null;
     if (basename($parts['path']??'')!=='meetingReport') return null;
     parse_str($parts['query']??'', $q);
     if (!is_string($q['meeting']??null) || !preg_match('/^\d{1,12}$/D',$q['meeting']) || !is_string($q['championship']??null) || strlen($q['championship'])>120 || ($q['federation']??'TVBB')!=='TVBB') return null;
-    return ['id'=>$q['meeting'],'url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?'.http_build_query(['championship'=>$q['championship'],'federation'=>'TVBB','meeting'=>$q['meeting']])];
+    return ['id'=>$q['meeting'],'url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?'.str_replace('%2F','/',http_build_query(['championship'=>$q['championship'],'federation'=>'TVBB','meeting'=>$q['meeting']]))];
 }
 function parseMeetingReport(string $html): array {
     $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
     try { if (!$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING)) throw new RuntimeException('Invalid report'); }
     finally {libxml_clear_errors();libxml_use_internal_errors($old);}
-    $xp=new DOMXPath($dom);$result=['singles'=>[],'doubles'=>[]];
+    $xp=new DOMXPath($dom);$result=['singles'=>[],'doubles'=>[]];$reportTables=0;
     foreach($xp->query('//table') as $table){
-        $kind=null;$setStart=null;
+        $kind=null;$setStart=null;$pointsStart=null;
         foreach($xp->query('./tr|./thead/tr|./tbody/tr|./tfoot/tr',$table) as $row){
             $cells=[];$positions=[];$col=0;
             foreach($xp->query('./th|./td',$row) as $cell){
@@ -34,11 +34,13 @@ function parseMeetingReport(string $html): array {
                 $setStart=$positions[$i];
                 $heading=$xp->query('preceding::*[self::h2 or self::h3 or self::h4][1]',$table)->item(0);
                 $label=cleanText($heading?->textContent??'');
-                $kind=preg_match('/Doppel/i',$label)?'doubles':(preg_match('/Einzel/i',$label)?'singles':null);
+                $kind=preg_match('/Doppel/i',$label)?'doubles':(preg_match('/Einzel/i',$label)?'singles':($reportTables===0?'singles':'doubles'));
+                $reportTables++;
+                foreach($values as $hi=>$hv)if(preg_match('/^Matchpunkte$/iu',$hv))$pointsStart=$positions[$hi];
                 break;
             }
-            if($setStart===null||$kind===null||!preg_match('/^\d+(?:\s+\d+)*$/D',$values[0]))continue;
-            $names=[];$scores=[];
+            if($setStart===null||$kind===null||!preg_match('/^[\d\s–—-]+$/uD',$values[0]))continue;
+            $names=[];$scores=[];$pointValue='';
             foreach($cells as $i=>$cell){
                 if($positions[$i]<$setStart){
                     $players=[];
@@ -49,11 +51,12 @@ function parseMeetingReport(string $html): array {
                     if($players)$names[]=$players;
                 }else{
                     $scores[$positions[$i]-$setStart]=$values[$i];
+                    if($positions[$i]===$pointsStart)$pointValue=$values[$i];
                 }
             }
             if(count($names)!==2)continue;
             $sets=[];for($i=0;$i<3;$i++)$sets[]=substr($scores[$i]??'',0,24);
-            $result[$kind][]=['home'=>$names[0],'away'=>$names[1],'sets'=>$sets,'points'=>substr($scores[3]??'',0,24)];
+            $result[$kind][]=['home'=>$names[0],'away'=>$names[1],'sets'=>$sets,'points'=>substr($pointValue!==''?$pointValue:($scores[3]??''),0,24)];
         }
     }
     return $result;
@@ -158,7 +161,7 @@ function parseMeetings(string $html): array {
     usort($matches, fn($a,$b)=>strcmp($a['date'],$b['date']));
     return ['matches'=>$matches,'range'=>$range];
 }
-function fetchSource(string $url=NULIGA_URL): string {
+function fetchSource(string $url=NULIGA_URL, int $redirects=0): string {
     if (!function_exists('curl_init')) throw new RuntimeException('cURL extension unavailable');
     $curl = curl_init($url);
     $body = '';
@@ -172,7 +175,14 @@ function fetchSource(string $url=NULIGA_URL): string {
         }
     ]);
     $ok = curl_exec($curl); $status = curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+    $redirect = curl_getinfo($curl,CURLINFO_REDIRECT_URL);
     curl_close($curl);
+    // nuLiga canonicalizes report URLs and may redirect into a numbered WebObjects session.
+    // Follow only HTTPS redirects to the same fixed TVBB report, never a user-supplied host.
+    if($ok && $status>=300 && $status<400 && $redirects<3 && is_string($redirect) && $redirect!==''){
+        $parts=parse_url($redirect);$original=meetingReportLink($url);$target=meetingReportLink($redirect);
+        if($original && $target && $original['id']===$target['id'] && ($parts['scheme']??'')==='https' && strtolower($parts['host']??'')==='tvbb.liga.nu' && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port']) && preg_match('~^/cgi-bin/WebObjects/nuLigaTENDE\\.woa/(?:[0-9]+/)?wa/meetingReport$~D',$parts['path']??''))return fetchSource($redirect,$redirects+1);
+    }
     if (!$ok || $status !== 200 || $body === '') throw new RuntimeException('nuLiga request failed');
     return $body;
 }
@@ -213,7 +223,7 @@ if(isset($_GET['report'])){
     }
     if(!$report){http_response_code(404);echo json_encode(['status'=>'unavailable']);exit;}
     try{
-        $cache=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__).'/report-'.$id.'.json';
+        $cache=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__).'/report-v2-'.$id.'.json';
         $cached=is_file($cache)?json_decode((string)file_get_contents($cache),true):null;
         if(is_array($cached)&&time()-($cached['fetchedAt']??0)<1800){echo json_encode($cached,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);exit;}
         $parsed=parseMeetingReport(fetchSource($report['url']));
