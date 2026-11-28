@@ -406,3 +406,7 @@ NTC und TENNILO PLUS nutzen dieselbe Regel: je aktiver Begegnung genau eine Mann
 
 ## 0.5.24 – Manueller Ruhemodus in der TENNILO-PLUS-Demo
 Die öffentliche PLUS-Demo erhält die Schaltfläche „Ruhemodus“ im Header. Schwarze Ruheansicht mit gedimmtem TENNILO- bzw. Vorschau-Vereinslogo, Berliner Uhrzeit und Datum, Aufwecken per Berührung/Klick oder Enter/Leertaste. Keine automatische Aktivierung, kein automatisches Aufwecken und keine NTC-Gastro-/Kalenderzeiten in der Demo. Nach Aufwecken Rückkehr ins Menü; nach Neuladen normaler Betrieb. BASIC ohne Schaltfläche. Automatischer NTC-Ruhemodus und Buchungssitzungsschutz bleiben unverändert. Browserregression für Start, Inaktivität, manuelles Aufwecken und BASIC-Abgrenzung.
+
+
+## 0.5.25 – Einheitliche Ortskacheln für Termine
+NTC und TENNILO: Termine in Kalender und Wochenendübersicht erhalten unmittelbar nach der Datumskachel eine gleich breite Ortsgrafik wie die Platzspalte der Punktspiele. Eigene gedämpfte Markenfarbe (NTC warmes Gelb/Oliv, TENNILO Petrol). Automatische SVG-Ortssymbole für Clubhaus, Anlage/Außenplätze, Halle, Gastronomie und sonstigen Ort aus dem vorhandenen Kalender-Ortsfeld (venue bzw. LOCATION). Bei fehlendem Ort neutrales Kalendersymbol, keine erfundene Ortsangabe. Bestehende Orts- und Zeitinformationen bleiben erhalten. Demo-Termine enthalten klar fiktive Ortsangaben. Gleiches Spaltenraster auch mobil; Tests für beide Systeme, Ortstypen und gemischte Wochenendkarten.

@@ -625,6 +625,28 @@ function eventView(){
   const paging='<div class="actions match-pages"><button data-action="event-prev" aria-label="'+tr('Vorherige Seite','Previous page')+'">‹</button><span class="match-page-number"></span><button data-action="event-next" aria-label="'+tr('Nächste Seite','Next page')+'">›</button></div>';
   return title+warning+'<div class="fixture-list">'+cards+'</div>'+paging+source;
 }
+function eventVenueKind(venue){
+  const v=String(venue||'').trim().toLowerCase();
+  if(/restaurant|trattoria|due\s+fratelli|gastronom|gastro|bistro|café|cafe|gaststätte/.test(v))return 'gastro';
+  if(/halle|indoor|sporthall/.test(v))return 'hall';
+  if(/clubhaus|klubhaus|vereinsheim|clubhouse|club haus|klub haus/.test(v))return 'clubhouse';
+  if(/anlage|außenpl|aussenpl|freipl|tennispl|sportpl|tennisclub|tennis club|tennis courts|outdoor|court|(?:^|\s)platz(?:\s|$)/.test(v))return 'court';
+  return v?'other':'unknown';
+}
+function eventVenueTile(venue){
+  const kind=eventVenueKind(venue);
+  const icons={
+    clubhouse:'<path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7"/>',
+    court:'<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M2.5 8h19m-19 8h19M8 8v8m8-8v8M8 12h8M12 5v14"/>',
+    hall:'<path d="M2 9 12 3l10 6M4 8v13h16V8M8 21V12h8v9M8 15h8M8 18h8"/>',
+    gastro:'<path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 7-3 10h4M18 3v18"/>',
+    other:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    unknown:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M9 15h6"/>'
+  };
+  const labels={clubhouse:tr('Clubhaus','Clubhouse'),court:tr('Tennisanlage','Tennis courts'),hall:tr('Tennishalle','Indoor hall'),gastro:tr('Gastronomie','Restaurant'),other:tr('Veranstaltungsort','Event venue'),unknown:tr('Ort nicht angegeben','Venue not specified')};
+  const label=String(venue||'').trim()||labels[kind];
+  return '<div class="fixture-venue-tile" data-venue-kind="'+kind+'" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[kind]+'</svg></div>';
+}
 function fixtureEventCard(e,info){
   const locale=lang==='de'?'de-DE':'en-GB', fmt=(s,options)=>new Date(s).toLocaleString(locale,{timeZone:'Europe/Berlin',...options});
   const dayKey=s=>fmt(s,{year:'numeric',month:'2-digit',day:'2-digit'});
@@ -639,13 +661,13 @@ function fixtureEventCard(e,info){
   const period=e.allDay?tr('Ganztägig','All day'):fmt(e.start,{hour:'2-digit',minute:'2-digit'})+' – '+endTime+(lang==='de'?' Uhr':'');
   const periodLabel=tr('Zeitraum','Time');
   const cell=(label,value)=>'<div class="event-meta-cell"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
-  return '<article class="fixture-card event-card'+(link?' event-card-linked':'')+'"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time><div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong></div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),e.venue||'–')+'</div>'+link+'</article>';
+  return '<article class="fixture-card event-card'+(link?' event-card-linked':'')+'"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time>'+eventVenueTile(e.venue)+'<div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong></div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),e.venue||'–')+'</div>'+link+'</article>';
 }
 async function refreshEvents(){
   if(!pilot){
     const d=new Date();d.setHours(17,0,0,0);
-    const event=(title,offset,hours)=>({title,start:new Date(d.getTime()+offset*86400000).toISOString(),end:new Date(d.getTime()+offset*86400000+hours*3600000).toISOString()});
-    eventData={status:'ok',events:[event('Clubabend (Demo)',0,3),event('Clubturnier (Demo)',2,4),{...event('DEMO OPEN',75,8),demo:true}]};
+    const event=(title,offset,hours,venue)=>({title,venue,start:new Date(d.getTime()+offset*86400000).toISOString(),end:new Date(d.getTime()+offset*86400000+hours*3600000).toISOString()});
+    eventData={status:'ok',events:[event('Clubabend (Demo)',0,3,tr('Clubhaus','Clubhouse')),event('Clubturnier (Demo)',2,4,tr('Tennisanlage','Tennis courts')),{...event('DEMO OPEN',75,8,tr('Tennisanlage','Tennis courts')),demo:true}]};
     syncMatchGreetings();if(view==='calendar'||(view==='info'&&(smartScreenKey(screens[slide])==='calendar'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;
   }
   if(eventFetching)return;eventFetching=true;

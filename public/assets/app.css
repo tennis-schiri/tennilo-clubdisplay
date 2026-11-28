@@ -1030,3 +1030,11 @@ html[data-club="ntc"] .court-screen .court-switch button{font-size:clamp(.72rem,
 
 /* Demo-only manual rest mode control. */
 #demo-rest-launch[hidden]{display:none!important}#demo-rest-launch{font-size:.8rem;padding:.3rem .6rem;white-space:nowrap}html[data-demo-edition] #night-content img{width:clamp(90px,12vw,180px);max-height:12vh;object-fit:contain}@media(max-width:700px){#demo-rest-launch{font-size:.7rem;padding:.25rem .4rem}}
+
+/* Calendar and weekend rows share the match date and secondary icon columns. */
+:is(.event-screen,.weekend-screen) .event-card{grid-template-columns:clamp(112px,14vw,190px) clamp(46px,5.1vw,76px) minmax(0,1fr) minmax(0,40%)}
+:is(.event-screen,.weekend-screen) .event-card-linked{grid-template-columns:clamp(112px,14vw,190px) clamp(46px,5.1vw,76px) minmax(0,1fr) minmax(0,36%) auto}
+.fixture-venue-tile{display:grid;place-items:center;min-width:0;padding:4px;background:#43949f;color:#052b35;border-left:1px solid #0002}
+html[data-club="ntc"] .fixture-venue-tile{background:#a99b48;color:#073538}
+.fixture-venue-tile svg{display:block;width:clamp(23px,2.7vw,39px);height:auto;max-width:100%}
+@media(max-width:699px){:is(.event-screen,.weekend-screen) .event-card,:is(.event-screen,.weekend-screen) .event-card-linked{grid-template-columns:clamp(62px,18vw,100px) 31px minmax(0,1fr) minmax(0,40%)}.fixture-venue-tile{padding:2px}.fixture-venue-tile svg{width:23px}.event-card>.event-link{grid-column:3/-1}}

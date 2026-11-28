@@ -188,6 +188,15 @@ assert.ok(weekendHtml.includes(vm.runInContext('fixtureMatchCard(weekendMatch)',
 assert.ok(weekendHtml.includes(vm.runInContext('fixtureEventCard(weekendEvent,true)',dateCtx)));
 assert.match(weekendHtml,/fixture-date-range/);
 assert.match(weekendHtml,/Clubhaus/);
+assert.match(weekendHtml,/<\/time><div class="fixture-venue-tile" data-venue-kind="clubhouse"/);
+for(const [venue,kind] of [['Clubhaus NTC 93','clubhouse'],['Tennisanlage','court'],['Außenplätze','court'],['Tennishalle','hall'],['Due Fratelli','gastro'],['Berlin','other'],['','unknown'],['Indoor hall','hall'],['Tennis courts','court'],['Clubhouse','clubhouse']]){
+  dateCtx.testVenue=venue;
+  assert.equal(vm.runInContext('eventVenueKind(testVenue)',dateCtx),kind);
+  assert.match(vm.runInContext('eventVenueTile(testVenue)',dateCtx),new RegExp('data-venue-kind="'+kind+'"'));
+}
+dateCtx.pilot=false;
+assert.match(vm.runInContext('fixtureEventCard(weekendEvent,true)',dateCtx),/data-venue-kind="clubhouse"/);
+dateCtx.pilot=true;
 assert.doesNotMatch(weekendHtml,/smart-weekend-row/);
 dateCtx.lang='en';assert.match(vm.runInContext('smartWeekendView("weekend:0")',dateCtx),/This weekend/);
 console.log('Weekend shares match and calendar card rendering in DE/EN');
