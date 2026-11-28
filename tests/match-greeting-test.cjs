@@ -29,6 +29,8 @@ assert.ok(summerMap.includes('Ballwand')&&summerMap.includes('Pavillon')&&summer
 assert.ok(!summerMap.includes('site-hall-building'));
 const winterMap=run('ntcCourtMap(["H1","H2"],Date.parse("2026-12-01T10:00:00+01:00"))');
 assert.equal((winterMap.match(/data-court=/g)||[]).length,9);
+assert.equal((winterMap.match(/width="52" height="82"/g)||[]).length,2);
+assert.ok(winterMap.includes('viewBox="0 0 282 628"'));
 assert.equal((winterMap.match(/site-court-active/g)||[]).length,2);
 assert.ok(winterMap.includes('data-arrow-to="hall"')&&winterMap.includes('Tennishalle'));
 assert.ok(run('ntcCourtMap(["H1"],Date.parse("2026-07-01T10:00:00+02:00"))').includes('data-arrow-to="hall"'));
