@@ -81,7 +81,13 @@ function demoLeague(){
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Grünwald I',league:'H60 BL',isHome:true,score:null,courts:['H1','H2'],venue:tr('Tennishalle','Indoor hall')},
     {date:new Date(demoStart+172800000).toISOString(),home:'TC Beispielpark II',away:club+' II',league:'H40 BL',isHome:false,score:null},
     {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3',result_first_seen:new Date(demoStart-18*3600000).toISOString()},
-    {date:new Date(demoStart-10*3600000).toISOString(),home:club+' III',away:'TC Beispielpark III',league:'H40 VL',isHome:true,score:null}
+    {date:new Date(demoStart-10*3600000).toISOString(),home:club+' III',away:'TC Beispielpark III',league:'H40 VL',isHome:true,score:null},
+    {date:new Date(demoStart-2*86400000).toISOString(),home:club+' II',away:'TC Demo-Nord',league:'D30 VL',isHome:true,score:null,status:'interrupted',interim_score:'2:1',rescheduled_at:new Date(demoStart+7*86400000).toISOString(),report:{id:'90000000001'},demoDetails:{singles:[
+      {home:['Demo A'],away:['Demo E'],sets:['6:3','6:2',''],points:'1:0'},
+      {home:['Demo B'],away:['Demo F'],sets:['4:6','3:6',''],points:'0:1'},
+      {home:['Demo C'],away:['Demo G'],sets:['6:1','6:4',''],points:'1:0'},
+      {home:['Demo D'],away:['Demo H'],sets:['4:3','',''],points:''}
+    ],doubles:[]}}
   ]};
 }
 function demoOccupancy(hours,now=Date.now()){
@@ -125,7 +131,7 @@ function activeMatchGreetings(data,now=Date.now()){
   if(!data||data.status==='unavailable'||!Array.isArray(data.matches))return [];
   const unique=new Map();
   for(const m of data.matches){
-    if(m.isHome!==true||m.score||m.cancelled===true||m.cancelled==='true'||typeof m.home!=='string'||typeof m.away!=='string'||!m.home.trim()||!m.away.trim())continue;
+    if(m.isHome!==true||m.score||m.status==='interrupted'||m.status==='in_progress'||m.cancelled===true||m.cancelled==='true'||typeof m.home!=='string'||typeof m.away!=='string'||!m.home.trim()||!m.away.trim())continue;
     const start=Date.parse(m.date);
     if(!Number.isFinite(start)||now<start-1800000||now>=start+1800000)continue;
     unique.set(matchGreetingKey(m),m);
@@ -244,7 +250,7 @@ function smartCountdownView(){
 }
 function productMatchActive(data,now=Date.now()){
   return data?.status==='ok'&&Array.isArray(data.matches)&&data.matches.some(m=>{
-    if(!m||m.isHome!==true||m.score||m.cancelled===true||m.cancelled==='true'||/^(cancelled|abgesagt)$/i.test(String(m.status||'')))return false;
+    if(!m||m.isHome!==true||m.score||m.status==='interrupted'||m.cancelled===true||m.cancelled==='true'||/^(cancelled|abgesagt)$/i.test(String(m.status||'')))return false;
     const start=Date.parse(m.date);
     return Number.isFinite(start)&&now>=start-1800000&&now<start+21600000;
   });
@@ -551,7 +557,7 @@ function fixtureMatchCard(m){
   const courtStrip='<div class="fixture-court-strip'+(!m.isHome?' fixture-away-strip':'')+'" aria-label="'+(m.isHome?tr('Plätze','Courts'):tr('Auswärtsspiel','Away match'))+'">'+(!m.isHome?'<span class="fixture-away-label">'+tr('Auswärts','Away')+'</span>':courtNumbers.length?courtNumbers.map(n=>'<span class="fixture-court-icon" aria-label="'+esc(fixtureCourtLabel(n))+'"><svg viewBox="0 0 36 22" aria-hidden="true"><rect x="1" y="1" width="34" height="20" rx="3" fill="currentColor"/><path d="M5 4H31V18H5Z M18 4V18 M5 7H31 M5 15H31 M11 7V15 M25 7V15" fill="none" stroke="var(--court-icon-ink)" stroke-width=".8"/><rect x="10" y="3" width="16" height="16" rx="2" fill="currentColor"/><text x="18" y="15" text-anchor="middle" font-size="'+(n.length>2?'8':'13')+'" font-weight="800" fill="var(--court-icon-ink)">'+esc(n)+'</text></svg></span>').join(''):'<span class="fixture-court-unknown">'+tr('Plätze','Courts')+'<strong>–</strong></span>')+'</div>';
   const showVenue=venueLabel&&(!m.isHome||venueLabel.toLocaleLowerCase('de-DE')!=='neuenhagen');
   const meta=showVenue?'<div class="fixture-venue"><span>'+tr('Halle','Indoor venue')+'</span><strong>'+esc(venueLabel)+'</strong></div>':'';
-  return '<article class="fixture-card"><time class="fixture-date-block" datetime="'+esc(m.date)+'"><span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(dayLabel)+'</strong><span class="fixture-time">'+esc(timeLabel)+(lang==='de'?' Uhr':'')+'</span></time>'+courtStrip+'<div class="fixture-content fixture-match-content"><div class="fixture-match-main"><span class="fixture-identity">'+esc(identity.team)+'</span><div class="fixture-pair"><strong class="fixture-team '+(m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.home))+'</strong><span class="fixture-versus">–</span><strong class="fixture-team '+(!m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.away))+'</strong></div></div><div class="fixture-match-meta">'+(identity.league?'<span class="fixture-league">'+esc(identity.league)+'</span>':'')+meta+'</div></div>'+fixtureStatusMarkup(m)+'</article>';
+  return '<article class="fixture-card"><time class="fixture-date-block" datetime="'+esc(m.date)+'"><span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(dayLabel)+'</strong><span class="fixture-time">'+esc(timeLabel)+(lang==='de'?' Uhr':'')+'</span></time>'+courtStrip+'<div class="fixture-content fixture-match-content"><div class="fixture-match-main"><span class="fixture-identity">'+esc(identity.team)+'</span><div class="fixture-pair"><strong class="fixture-team '+(m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.home))+'</strong><span class="fixture-versus">–</span><strong class="fixture-team '+(!m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.away))+'</strong></div></div><div class="fixture-match-meta">'+(identity.league?'<span class="fixture-league">'+esc(identity.league)+'</span>':'')+meta+(m.status==='interrupted'?'<div class="fixture-continuation"><span>'+tr('Nachholtermin','Continuation')+'</span><strong>'+esc(fixtureContinuation(m)||tr('Noch offen','Not yet scheduled'))+'</strong></div>':'')+'</div></div>'+fixtureStatusMarkup(m)+'</article>';
 }
 function fixtureCalendarDay(value){
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
@@ -561,8 +567,22 @@ function fixtureCalendarDay(value){
 function fixtureInFilter(m,filter,now=Date.now()){
   const start=Date.parse(m.date);
   if(!Number.isFinite(start)||m.cancelled===true||m.cancelled==='true'||String(m.status||'').toLowerCase()==='cancelled')return false;
+  const partial=fixturePartial(m);
+  if(partial){
+    if(filter==='results')return true;
+    const next=Date.parse(m.rescheduled_at??'');
+    return Number.isFinite(next)&&next+6*3600000>now&&(filter==='all'||(filter==='home'?m.isHome:!m.isHome));
+  }
   const finished=!!m.score||now>=start+6*3600000;
   return filter==='results'?finished:!finished&&(filter==='all'||(filter==='home'?m.isHome:!m.isHome));
+}
+function fixturePartial(m){return ['interrupted','in_progress'].includes(m.status);}
+function fixtureContinuation(m){
+  const at=Date.parse(m.rescheduled_at??'');
+  const locale=lang==='de'?'de-DE':'en-GB',timeZone='Europe/Berlin';
+  if(Number.isFinite(at))return new Date(at).toLocaleString(locale,{timeZone,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+(lang==='de'?' Uhr':'');
+  if(typeof m.rescheduled_date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(m.rescheduled_date))return new Date(m.rescheduled_date+'T12:00:00Z').toLocaleDateString(locale,{timeZone,day:'2-digit',month:'2-digit',year:'numeric'});
+  return '';
 }
 function fixtureNewResult(m,now=Date.now()){
   const first=Date.parse(m.result_first_seen??'');
@@ -584,11 +604,15 @@ function fixtureStatus(start,now=Date.now()){
   return {kind:'upcoming',label:tr('Spielbeginn','Start'),value:days===0?tr('Heute','Today'):days===1?tr('Morgen','Tomorrow'):tr('In '+days+' Tagen','In '+days+' days')};
 }
 function fixtureStatusMarkup(m){
-  if(m.score){
-    const fresh=fixtureNewResult(m,+new Date());
+  if(m.score||fixturePartial(m)){
+    const partial=fixturePartial(m),score=partial?(m.interim_score??'–'):m.score;
+    const label=partial?tr('Zwischenstand','Interim score'):tr('Ergebnis','Result');
+    const state=partial?'<small class="fixture-interim-label">'+(m.status==='interrupted'?tr('Unterbrochen','Interrupted'):tr('Noch nicht beendet','Not finished'))+'</small>':'';
+    const fresh=!partial&&fixtureNewResult(m,+new Date());
     const badge=fresh?'<small class="fixture-new" data-result-first-seen="'+esc(m.result_first_seen)+'">'+tr('NEU','NEW')+'</small>':'';
-    const detail=typeof pilot!=='undefined'&&pilot&&typeof view!=='undefined'&&view==='teams'&&m.report&&/^\d{1,12}$/.test(m.report.id);
-    return detail?'<button type="button" class="fixture-result fixture-report-button" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong>'+badge+'<small>'+tr('Matches ↗','Matches ↗')+'</small></button>':'<div class="fixture-result"><span>'+tr('Ergebnis','Result')+'</span><strong class="fixture-result-value">'+esc(m.score)+'</strong>'+badge+'</div>';
+    const detail=typeof pilot!=='undefined'&&(pilot||!!m.demoDetails)&&typeof view!=='undefined'&&view==='teams'&&m.report&&/^\d{1,12}$/.test(m.report.id);
+    const contents='<span>'+label+'</span><strong class="fixture-result-value">'+esc(score)+'</strong>'+state+badge;
+    return detail?'<button type="button" class="fixture-result fixture-report-button'+(partial?' fixture-interim':'')+'" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'">'+contents+'<small>Matches ↗</small></button>':'<div class="fixture-result'+(partial?' fixture-interim':'')+'">'+contents+'</div>';
   }
   const status=fixtureStatus(m.date,+new Date());
   return '<div class="fixture-result fixture-status fixture-status-'+status.kind+'" data-match-start="'+esc(m.date)+'"><span>'+esc(status.label)+'</span><strong>'+esc(status.value)+'</strong></div>';
@@ -1613,26 +1637,31 @@ function reportRows(rows){
     const score=String(r.points||'').match(/^(\d+)\s*:\s*(\d+)$/);
     const winner=score&&Number(score[1])!==Number(score[2])?(Number(score[1])>Number(score[2])?'home':'away'):'';
     const names=(list,side)=>'<td class="report-player '+(winner===side?'report-winner':'')+'">'+(Array.isArray(list)?list.map(esc).join('<br>'):'')+'</td>';
-    return '<tr><td class="report-number">'+(i+1)+'</td>'+names(r.home,'home')+names(r.away,'away')+[0,1,2].map(n=>'<td>'+esc(r.sets?.[n]||'–')+'</td>').join('')+'<td class="report-points">'+esc(r.points||'–')+'</td></tr>';
+    return '<tr><td class="report-number">'+(i+1)+'</td>'+names(r.home,'home')+names(r.away,'away')+[0,1,2].map(n=>'<td>'+esc(r.sets?.[n]||'–')+'</td>').join('')+'<td class="report-points">'+esc(!r.points||r.points==='0:0'?tr('Offen','Pending'):r.points)+'</td></tr>';
   }).join('');
 }
 async function openMatchReport(id){
-  if(!pilot||view!=='teams'||!/^\d{1,12}$/.test(id))return;
-  const match=leagueData?.matches?.find(m=>m.report?.id===id&&m.score);
+  if(view!=='teams'||!/^\d{1,12}$/.test(id))return;
+  const match=leagueData?.matches?.find(m=>m.report?.id===id&&(m.score||fixturePartial(m))&&(pilot||m.demoDetails));
   const dialog=$('match-report-dialog'),content=$('match-report-content');if(!match||!dialog)return;
   const token=++reportRequest;
   $('match-report-title').textContent=tr('Spielbericht','Match report')+' · '+teamAndLeague(match).team;
-  $('match-report-summary').textContent=shortClub(match.home)+' – '+shortClub(match.away)+'  |  '+match.score;
+  $('match-report-summary').textContent=shortClub(match.home)+' – '+shortClub(match.away)+'  |  '+(fixturePartial(match)?tr('Zwischenstand ','Interim score ')+(match.interim_score??'–'):match.score)+(match.status==='interrupted'?' · '+tr('Nachholtermin: ','Continuation: ')+(fixtureContinuation(match)||tr('Noch offen','Not yet scheduled')):'');
   $('match-report-close').textContent=tr('Schließen','Close');
   content.innerHTML='<p role="status">'+tr('Einzel und Doppel werden geladen …','Loading singles and doubles …')+'</p>';
   if(!dialog.open)dialog.showModal();
   try{
-    const response=await fetch('nuliga.php?report='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(22000)});
-    if(!response.ok)throw Error('HTTP');
-    const data=await response.json();if(data.status!=='ok')throw Error('report unavailable');
+    let data;
+    if(!pilot)data={status:'ok',...match.demoDetails};
+    else{
+      const response=await fetch('nuliga.php?report='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(35000)});
+      if(!response.ok)throw Error('HTTP');
+      data=await response.json();
+    }
+    if(data.status!=='ok')throw Error('report unavailable');
     if(token!==reportRequest||!dialog.open)return;
     const table=(title,rows)=>'<section><h3>'+title+'</h3>'+(Array.isArray(rows)&&rows.length?'<div class="report-table-scroll"><table><thead><tr><th>#</th><th>'+esc(shortClub(match.home))+'</th><th>'+esc(shortClub(match.away))+'</th><th>1.</th><th>2.</th><th>3.</th><th>'+tr('MP','MP')+'</th></tr></thead><tbody>'+reportRows(rows)+'</tbody></table></div>':'<p>'+tr('Keine veröffentlichten Matches.','No published matches.')+'</p>')+'</section>';
-    content.innerHTML=table(tr('Einzel','Singles'),data.singles)+table(tr('Doppel','Doubles'),data.doubles)+'<p class="match-source">'+tr('Quelle: offizieller nuLiga-Spielbericht · TVBB','Source: official nuLiga match report · TVBB')+'</p>';
+    content.innerHTML=table(tr('Einzel','Singles'),data.singles)+table(tr('Doppel','Doubles'),data.doubles)+'<p class="match-source">'+(pilot?tr('Quelle: offizieller nuLiga-Spielbericht · TVBB','Source: official nuLiga match report · TVBB'):tr('Fiktive Matches · TENNILO-Demo','Fictional matches · TENNILO demo'))+'</p>';
   }catch{if(token===reportRequest&&dialog.open)content.innerHTML='<p role="status">'+tr('Spielbericht derzeit nicht verfügbar. Bitte später erneut versuchen.','Match report currently unavailable. Please try again later.')+'</p>';}
 }
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());

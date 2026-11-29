@@ -61,3 +61,24 @@ $scored['score']='5:1';$later=stampFixtureResults(['matches'=>[$scored]],$first,
 check($later['matches'][0]['result_first_seen']===$first['matches'][0]['result_first_seen'],'Keep first result timestamp on correction');
 $legacy=stampFixtureResults(['matches'=>[$scored]],null,$now+10*86400);
 check(strtotime($legacy['matches'][0]['result_first_seen'])===$start,'Conservative timestamp on legacy result');
+
+
+// Actual nuLiga schedule shape: current date is the continuation, original is in the report cell.
+$interrupted=str_replace('>anzeigen</a>','>unterbrochen am 12.12. 10:00</a>',$linked);
+$f=parseMeetings($interrupted)['matches'][1];
+check($f['status']==='interrupted'&&$f['score']===null&&$f['interim_score']==='3:3','Interim result is not final');
+check($f['original_date']==='2026-12-12'&&$f['rescheduled_at']===$f['date'],'Continuation date from schedule');
+$zero=parseMeetings(str_replace('3 : 3','0:0',$interrupted))['matches'][1];
+check($zero['interim_score']==='0:0'&&$zero['score']===null,'Explicit 0:0 interim score');
+check((fixtureScheduleStatus('unterbrochen am 19.12. 10:00',$f['date'],'3:3')['rescheduled_at']??null)===null,'No invented continuation');
+$homepage['matches'][0]['details']['sections'][1]['games'][0]['point']=[0,0];
+$homepage['matches'][0]['score']=null;
+$homepage['matches'][0]['interim_score']=[1,0];
+$partial=matchcenterReport($homepage,'13006055',['isHome'=>false,'status'=>'interrupted','interim_score'=>'0:1']);
+check($partial!==null&&$partial['partial']&&$partial['doubles'][0]['points']==='0:0','Incomplete detail and away orientation');
+$missing=$f;$missing['report']=null;
+$feed=['matches'=>[['date'=>'2026-12-19','time'=>'10:00','home'=>false,'league'=>'H30 VL','opponent'=>'Testverein','report'=>$reportLink['url'],'status'=>'interrupted','interim_score'=>[3,3]]]];
+check(enrichFixtureProgress(['matches'=>[$missing]],$feed)['matches'][0]['report']['id']==='13006055','Unambiguous missing report recovered from club feed');
+$feed['matches'][]=$feed['matches'][0];
+check(enrichFixtureProgress(['matches'=>[$missing]],$feed)['matches'][0]['report']===null,'Ambiguous reports rejected');
+echo "Interrupted fixture and partial report tests OK\n";

@@ -15,8 +15,8 @@ function meetingReportLink(string $href): ?array {
     if ($parts===false || (isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) || (isset($parts['host']) && strtolower($parts['host'])!=='tvbb.liga.nu') || (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']),['https','http'],true))) return null;
     if (basename($parts['path']??'')!=='meetingReport') return null;
     parse_str($parts['query']??'', $q);
-    if (!is_string($q['meeting']??null) || !preg_match('/^\d{1,12}$/D',$q['meeting']) || !is_string($q['championship']??null) || strlen($q['championship'])>120 || ($q['federation']??'TVBB')!=='TVBB') return null;
-    return ['id'=>$q['meeting'],'url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?'.str_replace('%2F','/',http_build_query(['championship'=>$q['championship'],'federation'=>'TVBB','meeting'=>$q['meeting']]))];
+    if (!is_string($q['meeting']??null) || !preg_match('/^\d{1,12}$/D',$q['meeting']) || (isset($q['championship'])&&!is_string($q['championship'])) || strlen($q['championship']??'')>150 || ($q['federation']??'TVBB')!=='TVBB') return null;
+    return ['id'=>$q['meeting'],'url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/meetingReport?'.str_replace('%2F','/',http_build_query((isset($q['championship'])?['championship'=>$q['championship']]:[])+['federation'=>'TVBB','meeting'=>$q['meeting']]))];
 }
 function parseMeetingReport(string $html): array {
     $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
@@ -62,6 +62,38 @@ function parseMeetingReport(string $html): array {
         }
     }
     return $result;
+}
+// Explicit public schedule status; the table date is the continuation date if it differs.
+function fixtureScheduleStatus(string $label,string $date,?string $score): array {
+    $out=[];
+    if(preg_match('/\bunterbrochen\b/iu',$label))$out=['status'=>'interrupted','interim_score'=>$score];
+    elseif(preg_match('/\b(?:abgesagt|annulliert)\b/iu',$label))$out=['status'=>'cancelled','cancelled'=>true];
+    elseif(preg_match('/\b(?:verschoben|verlegt|ursprünglich am)\b/iu',$label))$out=['status'=>'postponed'];
+    elseif(preg_match('/\b(?:Zwischenergebnis|läuft|in Bearbeitung)\b/iu',$label))$out=['status'=>'in_progress','interim_score'=>$score];
+    if(!$out)return [];
+    $zone=new DateTimeZone('Europe/Berlin');$current=new DateTimeImmutable($date,$zone);
+    if(preg_match('/(?:unterbrochen|ursprünglich)\s+am\s+(\d{1,2})\.(\d{1,2})\.(?:(20\d{2})\b)?(?:\s+(\d{1,2}:\d{2}))?/iu',$label,$m)){
+        $y=isset($m[3])&&$m[3]!==''?(int)$m[3]:(int)$current->format('Y');
+        $day=(int)$m[1];$month=(int)$m[2];
+        if(checkdate($month,$day,$y)){
+            $old=sprintf('%04d-%02d-%02d',$y,$month,$day);
+            if(empty($m[3])&&$old>$current->format('Y-m-d')&&checkdate($month,$day,$y-1))$old=sprintf('%04d-%02d-%02d',$y-1,$month,$day);
+            $out['original_date']=$old;
+            if(!empty($m[4]))$out['original_time']=str_pad($m[4],5,'0',STR_PAD_LEFT);
+            if($old!==$current->format('Y-m-d')||(!empty($m[4])&&$out['original_time']!==$current->format('H:i')))$out['rescheduled_at']=$date;
+        }
+    }
+    if(preg_match('/(?:verschoben|verlegt)\s+auf\s+(\d{1,2}\.\d{1,2}\.20\d{2})(?:\s+(\d{1,2}:\d{2}))?/iu',$label,$m)){
+        $dt=DateTimeImmutable::createFromFormat('!d.m.Y',$m[1],$zone);
+        if($dt&&$dt->format('j.n.Y')===implode('.',array_map('intval',explode('.',$m[1])))){
+            $out['rescheduled_date']=$dt->format('Y-m-d');
+            if(!empty($m[2])&&preg_match('/^(?:[01]?\d|2[0-3]):[0-5]\d$/D',$m[2])){
+                [$hour,$minute]=array_map('intval',explode(':',$m[2]));
+                $out['rescheduled_at']=$dt->setTime($hour,$minute)->format(DATE_ATOM);
+            }
+        }
+    }
+    return $out;
 }
 function parseMeetings(string $html): array {
     if (!class_exists('DOMDocument')) throw new RuntimeException('DOM extension unavailable');
@@ -133,7 +165,9 @@ function parseMeetings(string $html): array {
             if ($home === '' || $away === '' || $league === '') continue;
             $score = $si !== null ? ($texts[$si] ?? '') : '';
             $score = preg_match('/^\d+\s*:\s*\d+$/', $score) ? preg_replace('/\s+/', '', $score) : null;
-            if($score==='0:0')$score=null; // nuLiga placeholder, not a played result.
+            $reportLabel=$ri!==null?($texts[$ri]??''):'';
+            $status=fixtureScheduleStatus($reportLabel,$lastDate,$score);
+            if(in_array($status['status']??'',['interrupted','in_progress','postponed','cancelled'],true)||$score==='0:0')$score=null; // 0:0 is valid only as an explicit interim result.
             $venue = $vi !== null ? ($texts[$vi] ?? '') : '';
             // Some nuLiga layouts put a labeled venue inside the fixture cells.
             if ($venue === '') {
@@ -152,11 +186,11 @@ function parseMeetings(string $html): array {
             $venue = cleanText(preg_replace('/\s*\[Routenplan(?:er)?\]\s*/iu', '', $venue) ?? '');
             if ($venue === '' || in_array($venue,['-','–','—'],true)) $venue = null;
             $report=null;
-            if($score!==null && $ri!==null && isset($cells[$ri]))foreach($xp->query('.//a[@href]',$cells[$ri]) as $link){
+            if($ri!==null && isset($cells[$ri]))foreach($xp->query('.//a[@href]',$cells[$ri]) as $link){
                 $report=meetingReportLink($link->getAttribute('href'));if($report!==null)break;
             }
             $key = $lastDate.'|'.$league.'|'.$home.'|'.$away;
-            $matches[$key] = ['date'=>$lastDate,'league'=>$league,'home'=>$home,'away'=>$away,'isHome'=>$ownHome,'score'=>$score,'venue'=>$venue,'report'=>$report];
+            $matches[$key] = ['date'=>$lastDate,'league'=>$league,'home'=>$home,'away'=>$away,'isHome'=>$ownHome,'score'=>$score,'venue'=>$venue,'report'=>$report]+$status;
         }
     }
     if (!$found) throw new RuntimeException('nuLiga match table not found');
@@ -221,15 +255,24 @@ function getMeetings(): array {
     if (!$lock) throw new RuntimeException('Cache unavailable');
     try {
         if (!flock($lock,LOCK_EX)) throw new RuntimeException('Cache unavailable');
-        $cache = is_file($dir.'/meetings-v3.json') ? json_decode((string)file_get_contents($dir.'/meetings-v3.json'),true) : null;
+        $legacy = is_file($dir.'/meetings-v3.json') ? json_decode((string)file_get_contents($dir.'/meetings-v3.json'),true) : null;
+        $cache = is_file($dir.'/meetings-v4.json') ? json_decode((string)file_get_contents($dir.'/meetings-v4.json'),true) : null;
         $now = time();
         if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return stampFixtureResults($cache,$cache,$now)+['status'=>'ok'];
-        if (!is_file($dir.'/retry-v3') || $now-(int)file_get_contents($dir.'/retry-v3')>=NULIGA_RETRY) {
-            file_put_contents($dir.'/retry-v3',(string)$now,LOCK_EX);
+        if (!is_file($dir.'/retry-v4') || $now-(int)file_get_contents($dir.'/retry-v4')>=NULIGA_RETRY) {
+            file_put_contents($dir.'/retry-v4',(string)$now,LOCK_EX);
             try {
-                $data = stampFixtureResults(parseMeetings(fetchSource()),is_array($cache)?$cache:null,$now);
+                $data = stampFixtureResults(parseMeetings(fetchSource()),is_array($cache)?$cache:(is_array($legacy)?$legacy:null),$now);
                 $data['fetchedAt'] = $now;
-                if (file_put_contents($dir.'/meetings-v3.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v3.tmp',$dir.'/meetings-v3.json')) throw new RuntimeException('Cache write failed');
+                // Enrich only when an explicitly interrupted or recent open fixture needs details.
+                foreach($data['matches'] as $fixture){
+                    $start=strtotime($fixture['date']);
+                    if(empty($fixture['score'])&&(($fixture['status']??'')==='interrupted'||($start!==false&&$start<=$now&&$start>=$now-2*86400))){
+                        try{$data=enrichFixtureProgress($data,getMatchcenterFeed());}catch(Throwable $e){error_log('ClubDisplay progress feed unavailable');}
+                        break;
+                    }
+                }
+                if (file_put_contents($dir.'/meetings-v4.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v4.tmp',$dir.'/meetings-v4.json')) throw new RuntimeException('Cache write failed');
                 return $data+['status'=>'ok'];
             } catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); }
         }
@@ -237,8 +280,47 @@ function getMeetings(): array {
         return ['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null];
     } finally { fclose($lock); }
 }
+// Match missing report links only against an unambiguous corresponding NTC matchcenter row.
+function enrichFixtureProgress(array $data,array $feed): array {
+    $compact=static fn($s)=>strtolower(preg_replace('/[^\p{L}\d]+/u','', (string)$s)??'');
+    foreach($data['matches'] as &$f){
+        if(!empty($f['score'])||!empty($f['cancelled']))continue;
+        $date=new DateTimeImmutable($f['date']);$day=$date->format('Y-m-d');$time=$date->format('H:i');
+        $opponent=$compact($f['isHome']?$f['away']:$f['home']);
+        $id=$f['report']['id']??null;$hits=[];
+        foreach($feed['matches']??[] as $m){
+            if(!is_array($m)||($m['home']??null)!==$f['isHome'])continue;
+            $link=is_string($m['report']??null)?meetingReportLink($m['report']):null;
+            if($id){if(($link['id']??null)!==$id)continue;}
+            elseif($opponent!==$compact($m['opponent']??'')||$compact($f['league'])!==$compact($m['league']??'')||($m['date']??'')!==$day||($m['time']??'')!==$time)continue;
+            $hits[]=[$m,$link];
+        }
+        if(count($hits)!==1)continue;
+        [$m,$link]=$hits[0];$state=$m['status']??'';
+        if(!in_array($state,['interrupted','in_progress','postponed'],true))continue;
+        // Never replace a newer explicit schedule status or score with an older snapshot.
+        if(empty($f['status']))$f['status']=$state;
+        if(!in_array($f['status'],['interrupted','in_progress'],true))continue;
+        if(!$f['report']&&$link)$f['report']=$link;
+        $pair=$m['interim_score']??null;
+        if(($f['interim_score']??null)===null&&is_array($pair)&&count($pair)===2&&isset($pair[0],$pair[1])&&is_int($pair[0])&&is_int($pair[1])&&min($pair)>=0)$f['interim_score']=implode(':',$f['isHome']?$pair:array_reverse($pair));
+        $rd=$m['rescheduled_date']??null;$rt=$m['rescheduled_time']??null;
+        if(empty($f['rescheduled_at'])&&is_string($rd)&&preg_match('/^\d{4}-\d{2}-\d{2}$/D',$rd)){
+            $dt=DateTimeImmutable::createFromFormat('!Y-m-d',$rd,new DateTimeZone('Europe/Berlin'));
+            if($dt&&$dt->format('Y-m-d')===$rd){
+                $f['rescheduled_date']=$rd;
+                if(is_string($rt)&&preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$rt)){
+                    [$hr,$min]=array_map('intval',explode(':',$rt));
+                    $f['rescheduled_at']=$dt->setTime($hr,$min)->format(DATE_ATOM);
+                }
+            }
+        }
+    }
+    unset($f);return $data;
+}
 function matchcenterReport(array $feed,string $id,array $fixture): ?array {
-    $expected=explode(':',(string)($fixture['score']??''));
+    $partial=in_array($fixture['status']??'',['interrupted','in_progress'],true);
+    $expected=explode(':',(string)($partial?($fixture['interim_score']??''):($fixture['score']??'')));
     if(count($expected)!==2 || !ctype_digit($expected[0]) || !ctype_digit($expected[1]))return null;
     $expected=array_map('intval',$expected);
     foreach($feed['matches']??[] as $m){
@@ -246,7 +328,7 @@ function matchcenterReport(array $feed,string $id,array $fixture): ?array {
         $link=meetingReportLink($m['report']);
         if(($link['id']??null)!==$id || !is_bool($m['home']??null) || $m['home']!==($fixture['isHome']??null))continue;
         $home=$m['home'];
-        if(($m['score']??null)!==($home?$expected:array_reverse($expected)))continue;
+        if(($partial?($m['interim_score']??null):($m['score']??null))!==($home?$expected:array_reverse($expected)))continue;
         $sections=$m['details']['sections']??null;if(!is_array($sections)||!$sections)continue;
         $out=['singles'=>[],'doubles'=>[]];$totals=[0,0];$valid=true;
         foreach($sections as $section){
@@ -268,7 +350,7 @@ function matchcenterReport(array $feed,string $id,array $fixture): ?array {
                 $totals[0]+=$points[0];$totals[1]+=$points[1];
             }
         }
-        if($valid&&$totals===$expected&&($out['singles']||$out['doubles']))return $out+['status'=>'ok','source'=>'NTC Matchcenter / nuLiga','fetchedAt'=>time()];
+        if($valid&&$totals===$expected&&($out['singles']||$out['doubles']))return $out+['status'=>'ok','source'=>'NTC Matchcenter / nuLiga','fetchedAt'=>time(),'partial'=>$partial];
     }
     return null;
 }
@@ -291,12 +373,27 @@ catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); $data
 if(isset($_GET['report'])){
     $id=$_GET['report'];$report=null;$fixture=null;
     if(is_string($id)&&preg_match('/^\d{1,12}$/D',$id))foreach($data['matches']??[] as $match){
-        if(($match['report']['id']??null)===$id && !empty($match['score'])){$report=$match['report'];$fixture=$match;break;}
+        if(($match['report']['id']??null)===$id && (!empty($match['score'])||in_array($match['status']??'',['interrupted','in_progress'],true))){$report=$match['report'];$fixture=$match;break;}
     }
     if(!$report){http_response_code(404);echo json_encode(['status'=>'unavailable']);exit;}
     try{
-        // Do not reparse nuLiga HTML: use the same validated snapshot as the homepage.
-        $parsed=matchcenterReport(getMatchcenterFeed(),$id,$fixture);
+        $partial=in_array($fixture['status']??'',['interrupted','in_progress'],true);
+        $parsed=null;
+        if($partial){
+            // A partial report can change before the website snapshot updates.
+            try{
+                $raw=parseMeetingReport(fetchSource($report['url']));
+                $totals=[0,0];$valid=true;
+                foreach(array_merge($raw['singles'],$raw['doubles']) as $row){
+                    $points=$row['points'];
+                    if($points===''||$points==='0:0')continue;
+                    if(!preg_match('/^([01])\s*:\s*([01])$/D',$points,$m)||$m[1]===$m[2]){$valid=false;break;}
+                    $totals[0]+=(int)$m[1];$totals[1]+=(int)$m[2];
+                }
+                if($valid&&($raw['singles']||$raw['doubles'])&&implode(':',$totals)===($fixture['interim_score']??null))$parsed=$raw+['status'=>'ok','partial'=>true,'source'=>'nuLiga','fetchedAt'=>time()];
+            }catch(Throwable $e){error_log('ClubDisplay partial report unavailable');}
+        }
+        if($parsed===null)$parsed=matchcenterReport(getMatchcenterFeed(),$id,$fixture);
         if($parsed===null)throw new RuntimeException('No matching validated NTC matchcenter report');
         echo json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);
     }catch(Throwable $e){error_log('ClubDisplay report: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}

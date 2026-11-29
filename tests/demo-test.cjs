@@ -222,3 +222,11 @@ vm.runInContext(source.slice(source.indexOf('function defectStrokeMarkup('),sour
 for(const interactive of [true,false]){const svg=vm.runInContext('defectCourtSvg([[[100,200],[120,210]]],'+interactive+')',sketchCtx);assert.match(svg,/class="defect-benches"/);assert.match(svg,/translate\(378 510\)/);assert.match(svg,/translate\(530 510\)/);assert.ok(svg.indexOf('defect-benches')<svg.indexOf('defect-strokes'));assert.match(svg,/M100 200L120 210/);}
 assert.equal((source.match(/class="defect-benches"/g)||[]).length,1);
 console.log('Defect court: two orientation benches and unchanged drawing coordinates');
+
+dateCtx.lang='de';dateCtx.view='teams';dateCtx.matchFilter='results';
+dateCtx.leagueData.matches=[{...baseFixture,date:'2026-12-31T10:00:00+01:00',score:null,status:'interrupted',interim_score:'2:1',rescheduled_at:'2027-01-03T10:00:00+01:00',report:{id:'123'}}];
+const interimHtml=vm.runInContext('matchView()',dateCtx);
+assert.match(interimHtml,/Zwischenstand/);assert.match(interimHtml,/2:1/);assert.match(interimHtml,/Unterbrochen/);assert.match(interimHtml,/Nachholtermin/);assert.match(interimHtml,/03\.01\.2027/);assert.match(interimHtml,/match-report:123/);
+assert.equal(vm.runInContext("fixtureInFilter(leagueData.matches[0],'home',Date.parse('2027-01-02T10:00:00+01:00'))",dateCtx),true);
+assert.equal(vm.runInContext("fixtureInFilter({...leagueData.matches[0],rescheduled_at:null},'home',Date.parse('2027-01-02T10:00:00+01:00'))",dateCtx),false);
+console.log('Interim fixture score, continuation and report navigation OK');

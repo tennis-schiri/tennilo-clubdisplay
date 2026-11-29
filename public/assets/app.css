@@ -1424,3 +1424,11 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
   html[data-demo-edition] #caretaker-view .cw-booking-card { grid-template-columns:minmax(0,1fr); }
   html[data-demo-edition] #caretaker-view .cw-time-range { white-space:normal; flex-wrap:wrap; }
 }
+
+/* Intermediate scores are deliberately distinct from completed results. */
+.fixture-interim,.fixture-report-button.fixture-interim {background:#66562c;color:#fff4cc;border-color:#cba65b}
+.fixture-interim .fixture-result-value,.fixture-interim .fixture-interim-label {color:#fff4cc}
+.fixture-interim-label {font-size:clamp(.65rem,.85vw,.9rem);line-height:1.15;overflow-wrap:anywhere}
+.fixture-continuation {display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:baseline;color:#f0ce70;font-size:clamp(.68rem,1vw,1.05rem);min-width:0}
+.fixture-continuation strong {overflow-wrap:anywhere}
+@media(max-width:700px){.fixture-continuation{display:grid;gap:.1rem}.fixture-interim-label{font-size:.65rem}}
