@@ -611,8 +611,12 @@ function fixtureStatusMarkup(m){
     const fresh=!partial&&fixtureNewResult(m,+new Date());
     const badge=fresh?'<small class="fixture-new" data-result-first-seen="'+esc(m.result_first_seen)+'">'+tr('NEU','NEW')+'</small>':'';
     const detail=typeof pilot!=='undefined'&&(pilot||!!m.demoDetails)&&typeof view!=='undefined'&&view==='teams'&&m.report&&/^\d{1,12}$/.test(m.report.id);
+    // Scores are published in home/away order; the colour is always club-relative.
+    const pair=!partial&&String(score).match(/^(\d+)\s*:\s*(\d+)$/);
+    const difference=pair&&(m.isHome===true||m.isHome===false)?(Number(pair[1])-Number(pair[2]))*(m.isHome?1:-1):0;
+    const resultClass=partial?' fixture-interim':difference>0?' fixture-result-win':difference<0?' fixture-result-loss':'';
     const contents='<span'+(partial?' class="fixture-interim-heading"':'')+'>'+label+'</span><strong class="fixture-result-value">'+esc(score)+'</strong>'+state+badge;
-    return detail?'<button type="button" class="fixture-result fixture-report-button'+(partial?' fixture-interim':'')+'" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'">'+contents+'<small>Matches ↗</small></button>':'<div class="fixture-result'+(partial?' fixture-interim':'')+'">'+contents+'</div>';
+    return detail?'<button type="button" class="fixture-result fixture-report-button'+resultClass+'" data-action="match-report:'+esc(m.report.id)+'" aria-label="'+esc(tr('Einzel- und Doppelergebnisse öffnen','Open singles and doubles results'))+'">'+contents+'<small>Matches ↗</small></button>':'<div class="fixture-result'+resultClass+'">'+contents+'</div>';
   }
   const status=fixtureStatus(m.date,+new Date());
   return '<div class="fixture-result fixture-status fixture-status-'+status.kind+'" data-match-start="'+esc(m.date)+'"><span>'+esc(status.label)+'</span><strong>'+esc(status.value)+'</strong></div>';

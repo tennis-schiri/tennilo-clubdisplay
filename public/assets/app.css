@@ -1436,3 +1436,9 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
 /* Explicit label in normal and rotating result views, independent of theme. */
 .fixture-interim .fixture-interim-heading {color:#302200;background:#f2ce72;font-weight:850;font-size:clamp(.65rem,1.05vw,1.1rem);padding:.18em .35em;border-radius:4px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
 .fixture-interim .fixture-interim-label {color:#fff4cc;font-weight:700}
+
+/* Subtle club-relative final result tint; leave cards, draws and interim scores unchanged. */
+.fixture-result.fixture-result-win {background:linear-gradient(rgba(63,154,91,.25),rgba(63,154,91,.25)),#0b3439}
+.fixture-result.fixture-result-loss {background:linear-gradient(rgba(178,74,78,.24),rgba(178,74,78,.24)),#0b3439}
+.fixture-result.fixture-result-win .fixture-result-value {color:#bce6c6}
+.fixture-result.fixture-result-loss .fixture-result-value {color:#f3c3c4}

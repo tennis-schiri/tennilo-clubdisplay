@@ -473,3 +473,6 @@ BASIC und PLUS auf kleinen, kurzen und hochformatigen Viewports im normalen vert
 
 ## 0.5.41 – Zwischenstände und Nachholtermine
 Explizit unterbrochene Punktspiele und veröffentlichte Zwischenstände bleiben von Endergebnissen getrennt; auch 0:0 ist bei bestätigter Unterbrechung möglich. Ergebnisansicht zeigt Zwischenstand, Status und bestätigte Fortsetzung, bei fehlendem Termin „Noch offen“. Klick auf Matches lädt veröffentlichte Einzel/Doppel inklusive unvollständiger Sätze und offener Matches; Matchpunkte werden gegen den Mannschaftsstand geprüft. Fehlende Berichtslinks werden ausschließlich über eindeutig zugeordnete NTC-Matchcenter-Daten ergänzt. Keine frei erfundenen Nachholtermine; Demo enthält fiktives Beispiel.
+
+## 0.5.43 – Dezente Ergebnisfarben
+Ausschließlich das Ergebnisfeld abgeschlossener Punktspiele erhält einen zurückhaltenden grünen (Sieg) oder roten (Niederlage) Hintergrund aus Sicht des eigenen Vereins, auch bei Auswärtsspielen. Unentschieden und offene Ergebnisse behalten ihr neutrales Design; Zwischenstände bleiben goldfarben. Gilt für interaktive und automatische Ergebnisansichten in NTC und TENNILO.

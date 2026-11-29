@@ -244,3 +244,20 @@ assert.match(passiveInterim,/class="fixture-interim-heading">Zwischenstand/);
 assert.match(passiveInterim,/3:2/);
 assert.doesNotMatch(passiveInterim,/match-report:13005819/);
 console.log('Official Zwischenstand label in interactive and rotating results OK');
+
+ // Outcome colour must follow the club, not the home side.
+ for(const mode of ['teams','info']){
+   dateCtx.view=mode;
+   for(const [isHome,score,expected] of [[true,'6:3','win'],[false,'3:6','win'],[true,'3:6','loss'],[false,'6:3','loss'],[true,'3:3',null],[false,'3:3',null]]){
+     dateCtx.outcomeFixture={...baseFixture,isHome,score,report:{id:'123'}};
+     const markup=vm.runInContext('fixtureStatusMarkup(outcomeFixture)',dateCtx);
+     if(expected){assert.match(markup,new RegExp('fixture-result-'+expected));assert.doesNotMatch(markup,new RegExp('fixture-result-'+(expected==='win'?'loss':'win')));}
+     else assert.doesNotMatch(markup,/fixture-result-(win|loss)/);
+   }
+   dateCtx.outcomeFixture={...baseFixture,isHome:true,score:null,status:'in_progress',interim_score:'3:2',report:{id:'123'}};
+   const partialMarkup=vm.runInContext('fixtureStatusMarkup(outcomeFixture)',dateCtx);
+   assert.match(partialMarkup,/fixture-interim/);assert.doesNotMatch(partialMarkup,/fixture-result-(win|loss)/);
+   dateCtx.outcomeFixture={...baseFixture,isHome:true,score:null};
+   assert.doesNotMatch(vm.runInContext('fixtureStatusMarkup(outcomeFixture)',dateCtx),/fixture-result-(win|loss)/);
+ }
+ console.log('Final result colours: home and away, win/loss/draw, interim, upcoming, interactive and info');
