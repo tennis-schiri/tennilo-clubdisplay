@@ -153,6 +153,13 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
   php -l public/ntc/caretaker.php
   php tests/caretaker-test.php
   upload public/ntc/caretaker.php caretaker.php
+  php -l public/ntc/defect-book.php
+  php tests/defect-book-test.php
+  upload public/ntc/defect-book.php defect-book.php
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/defect-book.php")"
+  [[ "$code" == 405 ]] || { echo "::error::Defect book read request not rejected"; exit 1; }
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data '{}' "https://$DOMAIN/defect-book.php")"
+  [[ "$code" == 403 ]] || { echo "::error::Defect book cross-origin request not rejected"; exit 1; }
   # The scheduled report is independent of the PIN and uses an existing strong deployment secret.
   php -r '$p=getenv("REPORT_PASSWORD")?: ""; $k=strlen($p)>=16?hash_hmac("sha256","clubdisplay-caretaker-monthly-v1",$p):""; file_put_contents($argv[1],"<?php\nreturn ".var_export(["key"=>$k],true).";\n");' "$tmp/caretaker-report-config.php"
   upload "$tmp/caretaker-report-config.php" devices-private/caretaker-report-config.php

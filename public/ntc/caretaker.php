@@ -7,6 +7,8 @@ function cw_db(string $path):PDO{
     $db->exec('CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, role TEXT NOT NULL, expires INTEGER NOT NULL)');
     $db->exec('CREATE TABLE IF NOT EXISTS attempts (at INTEGER NOT NULL)');
     $db->exec('CREATE TABLE IF NOT EXISTS attendance (id TEXT PRIMARY KEY, area TEXT NOT NULL, court INTEGER NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, label TEXT NOT NULL, category TEXT NOT NULL, absent INTEGER NOT NULL, markedAt INTEGER NOT NULL, role TEXT NOT NULL)');
+    $db->exec('CREATE TABLE IF NOT EXISTS defects (id TEXT PRIMARY KEY, location TEXT NOT NULL, categories TEXT NOT NULL, description TEXT NOT NULL, reporter TEXT NOT NULL, strokes TEXT NOT NULL, created INTEGER NOT NULL, doneAt INTEGER, doneRole TEXT)');
+    $db->exec('CREATE TABLE IF NOT EXISTS defect_attempts (at INTEGER NOT NULL, source TEXT NOT NULL)');
     return $db;
 }
 function cw_auth(PDO $db,string $token,int $now):?array{
@@ -39,6 +41,53 @@ function cw_mark(PDO $db,array $rows,string $id,bool $absent,string $role,int $n
     $q->execute([$id,$b['area'],$b['court'],$b['start'],$b['end'],$b['label'],$b['category'],$absent?1:0,$now,$role]);return true;
 }
 function cw_history(PDO $db):array{return $db->query('SELECT id,area,court,start,end,label,category,absent,markedAt,role FROM attendance ORDER BY markedAt DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);}
+function cw_defect_validate(array $b):array{
+    $id=$b['id']??null;$loc=$b['location']??null;$cats=$b['categories']??null;$description=$b['description']??null;$name=$b['name']??null;$strokes=$b['strokes']??null;
+    $locations=['1','2','3','4','5','6','7','H1','H2','clubhouse','grounds','other'];
+    $allowed=['line','surface','hose','net','fence','other'];
+    if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||!is_string($loc)||!in_array($loc,$locations,true)||!is_array($cats)||count($cats)>count($allowed)||!is_string($description)||strlen($description)>2400||!is_string($name)||strlen($name)>240||!is_array($strokes)||count($strokes)>20)throw new InvalidArgumentException('input');
+    $cats=array_values(array_unique(array_filter($cats,fn($c)=>is_string($c)&&in_array($c,$allowed,true))));
+    if(count($cats)!==count($b['categories']))throw new InvalidArgumentException('category');
+    $description=trim($description);$name=trim($name);
+    if(preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/',$description.$name)||!preg_match('//u',$description.$name)||(!$cats&&$description===''))throw new InvalidArgumentException('description');
+    if($strokes&&!preg_match('/^(?:[1-7]|H[12])$/D',$loc))throw new InvalidArgumentException('location');
+    $total=0;$clean=[];
+    foreach($strokes as $stroke){
+        if(!is_array($stroke)||!array_is_list($stroke)||count($stroke)<1||count($stroke)>200)throw new InvalidArgumentException('stroke');
+        $total+=count($stroke);if($total>1500)throw new InvalidArgumentException('points');
+        $line=[];foreach($stroke as $pt){
+            if(!is_array($pt)||!array_is_list($pt)||count($pt)!==2||!is_int($pt[0])||!is_int($pt[1])||$pt[0]<0||$pt[0]>1000||$pt[1]<0||$pt[1]>560)throw new InvalidArgumentException('point');
+            $line[]=$pt;
+        }$clean[]=$line;
+    }
+    return ['id'=>$id,'location'=>$loc,'categories'=>$cats,'description'=>$description,'name'=>$name,'strokes'=>$clean];
+}
+function cw_defect_add(PDO $db,array $b,string $source,int $now):string{
+    $b=cw_defect_validate($b);
+    $db->exec('BEGIN IMMEDIATE');
+    try{
+        $q=$db->prepare('SELECT 1 FROM defects WHERE id=?');$q->execute([$b['id']]);
+        if($q->fetchColumn()){$db->exec('COMMIT');return 'saved';}
+        $db->prepare('DELETE FROM defect_attempts WHERE at<?')->execute([$now-86400]);
+        $q=$db->prepare('SELECT COUNT(*) FROM defect_attempts WHERE source=? AND at>=?');$q->execute([$source,$now-3600]);
+        if((int)$q->fetchColumn()>=20||(int)$db->query('SELECT COUNT(*) FROM defect_attempts')->fetchColumn()>=150){$db->exec('COMMIT');return 'rate';}
+        if((int)$db->query('SELECT COUNT(*) FROM defects WHERE doneAt IS NULL')->fetchColumn()>=500){$db->exec('COMMIT');return 'full';}
+        $db->prepare('INSERT INTO defects (id,location,categories,description,reporter,strokes,created) VALUES (?,?,?,?,?,?,?)')->execute([$b['id'],$b['location'],json_encode($b['categories']),$b['description'],$b['name'],json_encode($b['strokes']),$now]);
+        $db->prepare('INSERT INTO defect_attempts VALUES (?,?)')->execute([$now,$source]);
+        $db->exec('COMMIT');return 'saved';
+    }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
+}
+function cw_defects(PDO $db,bool $done=false):array{
+    $q=$db->query($done?'SELECT * FROM defects WHERE doneAt IS NOT NULL ORDER BY doneAt DESC LIMIT 100':'SELECT * FROM defects WHERE doneAt IS NULL ORDER BY created,id');
+    $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+    foreach($rows as &$b){$b['categories']=json_decode($b['categories'],true)?:[];$b['strokes']=json_decode($b['strokes'],true)?:[];}
+    unset($b);return $rows;
+}
+function cw_defect_done(PDO $db,string $id,string $role,int $now):bool{
+    if(!preg_match('/^[a-f0-9]{32}$/D',$id))return false;
+    $q=$db->prepare('UPDATE defects SET doneAt=?,doneRole=? WHERE id=? AND doneAt IS NULL');$q->execute([$now,$role,$id]);
+    return $q->rowCount()===1;
+}
 if(PHP_SAPI==='cli'||defined('CW_LIBRARY_ONLY'))return;
 ini_set('display_errors','0');
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex, nofollow');header('Referrer-Policy: no-referrer');
@@ -59,6 +108,8 @@ try{
     $db=cw_db($private.'/caretaker.sqlite');
     $db->prepare('DELETE FROM sessions WHERE expires<=?')->execute([$now]);
     $db->prepare('DELETE FROM attendance WHERE markedAt<?')->execute([$now-90*86400]);
+    // Never delete unresolved issues; completed maintenance records are retained for 90 days.
+    $db->prepare('DELETE FROM defects WHERE doneAt IS NOT NULL AND doneAt<?')->execute([$now-90*86400]);
     if($action==='login'){
         $pin=$body['pin']??null;if(!is_string($pin)||!preg_match('/^\d{6,20}$/D',$pin))cw_reply(400);
         if(!cw_attempt($db,$now))cw_reply(429);
@@ -72,6 +123,10 @@ try{
     }
     $token=$body['token']??'';$auth=is_string($token)?cw_auth($db,$token,$now):null;if(!$auth)cw_reply(401);
     if($action==='logout'){$db->prepare('DELETE FROM sessions WHERE digest=?')->execute([hash('sha256',$token)]);cw_reply(200,['ok'=>true]);}
+    if($action==='defect-done'){
+        if(!is_string($body['id']??null)||!cw_defect_done($db,$body['id'],$auth['role'],$now))cw_reply(409,['error'=>'defect']);
+        cw_reply(200,['ok'=>true,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true)]);
+    }
     if(!in_array($action,['list','mark'],true))cw_reply(400);
     $cache=[];$f=@fopen(__DIR__.'/ebusy-private/cache-v5.lock','r');
     if($f){if(flock($f,LOCK_SH|LOCK_NB)){$cache=json_decode((string)stream_get_contents($f),true)?:[];flock($f,LOCK_UN);}fclose($f);}
@@ -85,5 +140,5 @@ try{
     }
     $history=cw_history($db);$marks=array_column($history,'absent','id');
     $current=[];$next=[];foreach($rows as $b){$b['absent']=!empty($marks[$b['id']]);$key=$b['area'].':'.$b['court'];if(strtotime($b['start'])<=$now)$current[]=$b;elseif(!isset($next[$key]))$next[$key]=$b;}
-    cw_reply(200,['ready'=>$ready,'current'=>$current,'next'=>array_values($next),'history'=>$history,'expires'=>(int)$auth['expires']]);
+    cw_reply(200,['ready'=>$ready,'current'=>$current,'next'=>array_values($next),'history'=>$history,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true),'expires'=>(int)$auth['expires']]);
 }catch(Throwable $e){cw_reply(503,['error'=>'unavailable']);}

@@ -9,7 +9,7 @@ function cw_report_period(int $now):array{
 }
 function cw_report_rows(PDO $db,array $period):array{
     // Store dates as ISO UTC text; compare Unix instants, including DST and year changes.
-    $q=$db->prepare("SELECT area,court,start,end,label,category,markedAt,role FROM attendance WHERE absent=1 AND unixepoch(start)>=? AND unixepoch(start)<? ORDER BY start,area,court");
+    $q=$db->prepare("SELECT area,court,start,end,label,category,markedAt,role FROM attendance WHERE absent=1 AND unixepoch(start)>=CAST(? AS INTEGER) AND unixepoch(start)<CAST(? AS INTEGER) ORDER BY start,area,court");
     $q->execute([$period['start'],$period['end']]);return $q->fetchAll(PDO::FETCH_ASSOC);
 }
 function cw_report_format(array $period,array $rows):array{
