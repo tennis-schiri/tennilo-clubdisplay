@@ -1753,6 +1753,7 @@ async function openStandingReport(id){
     content.innerHTML=table(tr('Einzel','Singles'),data.singles)+table(tr('Doppel','Doubles'),data.doubles)+'<p class="match-source">'+(pilot?tr('Quelle: offizieller nuLiga-Spielbericht','Source: official nuLiga report'):tr('Fiktive Matches · TENNILO-Demo','Fictional matches · TENNILO demo'))+'</p>';
   }catch{if(token===reportRequest&&dialog.open)content.innerHTML='<p>'+tr('Spielbericht nicht verfügbar oder noch nicht veröffentlicht.','Match report unavailable or not yet published.')+'</p>';}
 }
+setInterval(()=>{if(!nightActive&&!matchReportActive())refreshStandings();},60000);
 $('standings-close').addEventListener('click',()=>$('standings-dialog').close());
 $('standings-dialog').addEventListener('close',()=>{standingRequest++;standingGroup=null;last=Date.now();});
 document.addEventListener('change',e=>{if(e.target.id==='standing-season'){standingsSeason=e.target.value;matchPage=0;render();}});

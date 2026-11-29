@@ -99,6 +99,27 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    for(const m of measurements){assert.ok(Math.abs(m.height-measurements[0].height)<=1,'Same card height at '+viewport.width+': '+JSON.stringify(measurements));assert.ok(m.resultFits&&m.metaFits,'All extras fit at '+viewport.width+': '+JSON.stringify(measurements));}
  }
  await page.setViewportSize({width:1440,height:900});
+ // Standings stay in the normal mode; each group and report has its own overlay.
+ await page.locator('#nav button[data-action="teams"]').click();
+ await page.locator('#screen [data-action="match:standings"]').click();
+ await page.locator('#screen .standing-card').first().click();
+ await page.locator('#standings-dialog').waitFor();
+ assert.equal(await page.locator('#standings-content .standing-table').count(),2);
+ assert.equal(await page.locator('#standings-content .standing-table').first().locator('tbody tr').count(),4);
+ assert.equal(await page.locator('#standings-content .standing-table').last().locator('tbody tr').count(),6);
+ assert.ok(await page.locator('#standings-content .standing-own').count()>0);
+ await page.locator('#standings-content [data-action^="standing-report:"]').first().click();
+ await page.locator('#match-report-dialog').waitFor();
+ assert.ok(await page.locator('#standings-dialog').evaluate(e=>e.open));
+ assert.equal(await page.locator('#match-report-content table').count(),2);
+ await page.locator('#match-report-close').click();
+ assert.ok(await page.locator('#match-report-dialog').isHidden());
+ assert.ok(await page.locator('#standings-dialog').isVisible());
+ await page.locator('#standings-close').click();
+ assert.ok(await page.locator('#standings-dialog').isHidden());
+ assert.ok(await page.locator('#screen .standing-card').first().isVisible());
+ assert.equal(await page.evaluate(()=>matchView('results').includes('standing-card')),false);
+ await page.locator('#nav button[data-action="home"]').click();
  // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
  await page.locator('#caretaker-launch').click();
