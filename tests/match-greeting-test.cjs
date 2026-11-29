@@ -227,3 +227,13 @@ assert.match(run('headerSkyMarkup("night","stars",.25)'),/sky-moon/);
 assert.match(run('headerSkyMarkup("day","sun",.25)'),/sky-sun/);
 assert.equal(run('headerSkyMarkup("night","rain",.25)'),'');
 console.log('Sunrise/sunset sky and approximate lunar phase decoration OK');
+
+ctx.adData={status:'ok',matches:[{...home}]};
+assert.equal(run('productMatchActive(adData,start-1800001)'),false);
+assert.equal(run('productMatchActive(adData,start-1800000)'),true);
+assert.equal(run('productMatchActive(adData,start+21599999)'),true);
+assert.equal(run('productMatchActive(adData,start+21600000)'),false);
+assert.equal(run('smartRotation(fullBase,adData,null,[],[],start).filter(k=>k==="product-ad").length'),1);
+assert.equal(run('smartRotation(fullBase,{status:"ok",matches:[home,second]},null,[],[],start).filter(k=>k==="product-ad").length'),1);
+for(const expr of ['{status:"stale",matches:[home]}','{status:"ok",matches:[{...home,isHome:false}]}','{status:"ok",matches:[{...home,score:"6:0"}]}','{status:"ok",matches:[{...home,cancelled:true}]}','null'])assert.equal(run('productMatchActive('+expr+',start)'),false);
+console.log('Product slide: home-match window only, one slide per cycle, scored/cancelled/stale/away excluded');

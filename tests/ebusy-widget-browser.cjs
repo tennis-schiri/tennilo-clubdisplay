@@ -50,6 +50,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
  await page.goto('https://clubdisplay.tennilo.de/');await page.locator('#nav button[data-action="courts"]').click();assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
+ // Product brochure opens from footer without navigating away; same QR and first slide as match-time ad.
+ await page.locator('#footer-product').click();
+ await page.locator('#product-dialog').waitFor();
+ assert.equal(await page.locator('#product-position').textContent(),'1 / 4');
+ assert.equal(await page.locator('#product-content .product-brochure-qr svg').count(),1);
+ assert.equal(await page.locator('#product-content .product-brochure-qr strong').textContent(),'tennilo.de');
+ for(let n=0;n<3;n++)await page.locator('#product-next').click();
+ assert.equal(await page.locator('#product-position').textContent(),'4 / 4');
+ assert.match(await page.locator('#product-content').textContent(),/Platzwart/);
+ await page.locator('#product-close').click();assert.equal(await page.locator('#product-dialog').isHidden(),true);
  // Public booking wayfinding: map right, select and deselect actual booking, no unrelated arrows.
  await page.locator('#nav button[data-action="court-hour-map"]').click();
  const mapArt=page.locator('.hour-map-art'),roster=page.locator('.hour-map-roster');
