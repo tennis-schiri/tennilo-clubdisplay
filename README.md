@@ -476,3 +476,6 @@ Explizit unterbrochene Punktspiele und veröffentlichte Zwischenstände bleiben 
 
 ## 0.5.43 – Dezente Ergebnisfarben
 Ausschließlich das Ergebnisfeld abgeschlossener Punktspiele erhält einen zurückhaltenden grünen (Sieg) oder roten (Niederlage) Hintergrund aus Sicht des eigenen Vereins, auch bei Auswärtsspielen. Unentschieden und offene Ergebnisse behalten ihr neutrales Design; Zwischenstände bleiben goldfarben. Gilt für interaktive und automatische Ergebnisansichten in NTC und TENNILO.
+
+## 0.5.44 – Einheitliche Punktspielkarten
+NEU, Zwischenstand, Matchlink und Nachholtermin werden innerhalb der vorhandenen Kartenhöhe dargestellt. Ergebnis- und Metadatenfelder sind größenbegrenzt; Datum, Mannschaften und Plätze bestimmen die Kartenhöhe. Browsertest vergleicht identische Begegnungen mit und ohne Zusatzangaben auf Desktop, Tablet und Smartphone. Kalender- und Platzwartkarten bleiben unberührt.

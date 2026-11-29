@@ -79,6 +79,26 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const indoorBooking=roster.locator('button[data-action^="hour-route:H1:"]').first();await indoorBooking.click();
  assert.equal(await mapArt.locator('[data-arrow-to="hall"]').count(),1);assert.equal(await mapArt.locator('[data-arrow-to="H1"]').count(),1);
  await page.locator('#nav button[data-action="home"]').click();await page.locator('#nav button[data-action="court-hour-map"]').click();assert.equal(await mapArt.locator('[data-arrow-to]').count(),0);
+ // Added match annotations may not increase a row's height at any viewport.
+ for(const viewport of [{width:1440,height:900},{width:768,height:1024},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   const measurements=await page.evaluate(()=>{
+     const host=document.createElement('div');host.className='fixture-list';host.style.cssText='position:fixed;left:0;right:0;top:0;visibility:hidden;pointer-events:none;z-index:-1';
+     const base={date:'2026-11-26T14:00:00+01:00',home:'TC Demo',away:'TC Beispielpark',league:'H50 VL',isHome:true,score:'3:2',venue:'Beispielhalle',report:{id:'123'},demoDetails:{singles:[],doubles:[]}};
+     const variants=[base,{...base,result_first_seen:new Date().toISOString()},{...base,score:null,status:'in_progress',interim_score:'3:2'},{...base,score:null,status:'interrupted',interim_score:'3:2',rescheduled_at:'2026-12-01T14:00:00+01:00'}];
+     const savedView=view;view='teams';host.innerHTML=variants.map(fixtureMatchCard).join('');view=savedView;document.body.append(host);
+     try{
+       return [...host.children].map(card=>{
+         const result=card.querySelector('.fixture-result'),meta=card.querySelector('.fixture-match-meta');
+         const within=(parent,child)=>{const a=parent.getBoundingClientRect(),b=child.getBoundingClientRect();return b.top>=a.top-1&&b.bottom<=a.bottom+1;};
+         return {height:card.getBoundingClientRect().height,resultFits:[...result.children].every(e=>within(result,e)),metaFits:[...meta.children].every(e=>within(meta,e)),newBadge:!!result.querySelector('.fixture-new'),interim:!!result.querySelector('.fixture-interim-heading')};
+       });
+     }finally{host.remove();}
+   });
+   assert.ok(measurements[1].newBadge&&measurements[2].interim);
+   for(const m of measurements){assert.ok(Math.abs(m.height-measurements[0].height)<=1,'Same card height at '+viewport.width+': '+JSON.stringify(measurements));assert.ok(m.resultFits&&m.metaFits,'All extras fit at '+viewport.width+': '+JSON.stringify(measurements));}
+ }
+ await page.setViewportSize({width:1440,height:900});
  // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
  await page.locator('#caretaker-launch').click();
