@@ -167,14 +167,19 @@ assert.ok(!expandClasses.has('booking-expanded'));assert.equal(expandAttrs['aria
 expandRun("toggleBookingExpansion();view='home';syncBookingExpansion()");
 assert.ok(!expandClasses.has('booking-expanded'));assert.equal(expandRun('bookingExpanded'),false);
 expandRun("view='courts';courtMode='indoor';toggleBookingExpansion()");
-assert.ok(!expandClasses.has('booking-expanded'));assert.doesNotMatch(expandRun('ebusyView()'),/data-action="booking-expand"/);
+assert.ok(expandClasses.has('booking-expanded'));assert.match(expandRun('ebusyView()'),/data-action="booking-expand"/);
+assert.equal(expandAttrs['aria-pressed'],'true');assert.equal(expandLabel.textContent,'Normale Ansicht');
+expandRun("toggleBookingExpansion()");assert.ok(!expandClasses.has('booking-expanded'));
 expandRun("courtMode='widget';terminalStatus=null");
 assert.match(expandRun('ebusyView()'),/src="booking-widget.php\?lang=de"/);
 assert.match(expandRun('ebusyView()'),/data-action="booking-expand"/);
 expandRun('toggleBookingExpansion()');assert.ok(expandClasses.has('booking-expanded'));
-expandRun("courtMode='indoor';syncBookingExpansion()");assert.ok(!expandClasses.has('booking-expanded'));
-assert.match(expandRun('ebusyView()'),/credentialless inert/);
-console.log('Booking terminal and official widget expansion, read-only hall isolation OK');
+expandRun("courtMode='indoor';bookingExpanded=false;syncBookingExpansion()");assert.ok(!expandClasses.has('booking-expanded'));
+assert.match(expandRun('ebusyView()'),/credentialless scrolling="yes"/);
+assert.doesNotMatch(expandRun('ebusyView()'),/hall-input-shield|\binert\b|allow-forms|allow-popups/);
+expandCtx.HTMLIFrameElement=function(){};
+assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts" credentialless/);
+console.log('All three booking views: expansion, scrolling and isolated hall embed OK');
 
  
 // Weekend rotation uses exactly the same fixture and event cards as their own views.
