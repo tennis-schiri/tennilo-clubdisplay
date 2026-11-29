@@ -24,8 +24,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  });
  await page.goto('https://clubdisplay.ntc93.de/');
  await page.locator('#nav button[data-action="courts"]').click();
- await page.locator('iframe[src="terminal.php"]').waitFor();assert.equal(requested,false);
- await page.locator('[data-action="court-mode:widget"]').click();
+ await page.locator('iframe.booking-widget-frame').waitFor();
+ assert.equal(await page.locator('[data-action="court-mode:outdoor"]').count(),0);
+ assert.equal(await page.locator('[data-action="court-mode:widget"]').textContent(),'Außenplätze buchen');
  const widget=page.frameLocator('iframe.booking-widget-frame');
  const input=widget.frameLocator('#booking-container iframe').locator('#example');
  await input.fill('preserved session');
@@ -52,9 +53,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await hallBody.evaluate(e=>e.ownerDocument.defaultView.scrollY)>0,'Hall schedule scrolls');
  await page.locator('#booking-expand').click();assert.ok((await hall.boundingBox()).height>hallNormal,'Hall expands');
  await page.locator('#booking-expand').click();assert.ok(Math.abs((await hall.boundingBox()).height-hallNormal)<=2,'Hall normal height restored');
- await page.locator('[data-action="court-mode:outdoor"]').click();await page.locator('iframe[src="terminal.php"]').waitFor();
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
+ assert.doesNotMatch(await widget.locator('#booking-help').textContent(),/PIN-Terminal/);apiAvailable=true;
  await page.goto('https://clubdisplay.tennilo.de/');await page.locator('#nav button[data-action="courts"]').click();assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
  // Product brochure opens from footer without navigating away; same QR and first slide as match-time ad.
  await page.locator('#footer-product').click();
@@ -112,6 +113,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
  assert.ok((await geometry()).scroll<=(await geometry()).h+2);assert.ok(await page.locator('#caretaker-nav').isVisible());
  await page.locator('#caretaker-nav [data-cw-page="block"]').click();assert.ok(await page.locator('.cw-terminal-demo').isVisible());
+ assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'true');
+ await page.locator('#cw-expand').click();assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'false');
+ await page.locator('#cw-expand').click();assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'true');
  await page.locator('#caretaker-nav [data-cw-page="end"]').click();assert.equal(await page.locator('#caretaker-view').isHidden(),true);assert.equal(await page.locator('#nav').isVisible(),true);
  await page.locator('#caretaker-launch').click();await page.locator('#caretaker-pin').fill('123456');await page.locator('#caretaker-submit').click();await page.clock.fastForward(301000);assert.equal(await page.locator('#caretaker-view').isHidden(),true);
  console.log('Official widget and hall expansion; caretaker fixed navigation, pagination, completion, mobile and timeout OK');

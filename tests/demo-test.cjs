@@ -155,11 +155,12 @@ console.log('Shared START and navigation icon markup OK');
 
 const expandClasses=new Set(),expandAttrs={},expandLabel={textContent:''},expandButton={setAttribute(k,v){expandAttrs[k]=v},querySelector(){return expandLabel}};
 const expandCtx=vm.createContext({pilot:true,view:'courts',lang:'de',tr:(de,en)=>de,esc:s=>String(s),button:()=>'<button>Zurück</button>',$:id=>id==='booking-expand'?expandButton:null,document:{body:{classList:{toggle(k,v){v?expandClasses.add(k):expandClasses.delete(k)}}}}});
-vm.runInContext(source.slice(source.indexOf("let terminalStatus=null"),source.indexOf("function courtList()")),expandCtx);
+vm.runInContext(source.slice(source.indexOf("let courtMode='widget'"),source.indexOf("function courtList()")),expandCtx);
 const expandRun=s=>vm.runInContext(s,expandCtx);
-expandRun("terminalStatus='ready'");
 assert.match(expandRun("ebusyView()"),/data-action="booking-expand".*Volle Höhe/);
-assert.match(expandRun("ebusyView()"),/src="terminal.php"/);
+assert.match(expandRun("ebusyView()"),/src="booking-widget.php\?lang=de"/);
+assert.match(expandRun("ebusyView()"),/Außenplätze buchen/);
+assert.doesNotMatch(expandRun("ebusyView()"),/court-mode:outdoor|terminal\.php|Außenplätze · PIN|Außenplätze · Online/);
 expandRun("toggleBookingExpansion()");
 assert.ok(expandClasses.has('booking-expanded'));assert.equal(expandAttrs['aria-pressed'],'true');assert.equal(expandLabel.textContent,'Normale Ansicht');
 expandRun("toggleBookingExpansion()");
@@ -170,7 +171,7 @@ expandRun("view='courts';courtMode='indoor';toggleBookingExpansion()");
 assert.ok(expandClasses.has('booking-expanded'));assert.match(expandRun('ebusyView()'),/data-action="booking-expand"/);
 assert.equal(expandAttrs['aria-pressed'],'true');assert.equal(expandLabel.textContent,'Normale Ansicht');
 expandRun("toggleBookingExpansion()");assert.ok(!expandClasses.has('booking-expanded'));
-expandRun("courtMode='widget';terminalStatus=null");
+expandRun("courtMode='widget'");
 assert.match(expandRun('ebusyView()'),/src="booking-widget.php\?lang=de"/);
 assert.match(expandRun('ebusyView()'),/data-action="booking-expand"/);
 expandRun('toggleBookingExpansion()');assert.ok(expandClasses.has('booking-expanded'));
@@ -179,7 +180,7 @@ assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts allow-same-origin"
 assert.doesNotMatch(expandRun('ebusyView()'),/hall-input-shield|\binert\b|credentialless|allow-forms|allow-popups|allow-top-navigation/);
 expandCtx.HTMLIFrameElement=function(){};
 assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts allow-same-origin"/);
-console.log('All three booking views: expansion, scrolling and isolated hall embed OK');
+console.log('Outdoor widget and hall: expansion, scrolling and no obsolete PIN tab OK');
 
  
 // Weekend rotation uses exactly the same fixture and event cards as their own views.
