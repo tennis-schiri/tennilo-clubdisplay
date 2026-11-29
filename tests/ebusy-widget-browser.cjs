@@ -9,7 +9,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
   const u=new URL(route.request().url());
   if(u.hostname==='cd-ebusy.ntc93.de'){
    if(u.pathname==='/resources/js/ebusy.api.js'){if(!apiAvailable)return route.abort();return route.fulfill({contentType:'application/javascript',body:'window.ebusy={createBookingView(id,url,opts){window.widgetOptions=opts;const f=document.createElement("iframe");f.src=url;f.style.height="70vh";f.style.width="100%";document.getElementById(id).append(f);}};'});}
-   if(u.pathname==='/embed/court-module/3076')return route.fulfill({contentType:'text/html',body:'<div style="height:2200px">Mock hall schedule</div>'});
+   if(u.pathname==='/embed/court-module/3076')return route.fulfill({contentType:'text/html',headers:{'Set-Cookie':'hall_test=1; Path=/; Secure; SameSite=Lax'},body:'<div style="height:2200px"><div id="hall-reservations"></div><img id="hall-graphic" src="/hall-test-graphic.svg" alt="Mock graphic"></div><script>fetch("/hall-test-reservations",{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error("session");return r.json()}).then(d=>document.getElementById("hall-reservations").textContent=d.label).catch(()=>document.getElementById("hall-reservations").textContent="failed")</script>'});
+   if(u.pathname==='/hall-test-reservations'){const headers=await route.request().allHeaders();return route.fulfill({status:headers.cookie?.includes('hall_test=1')?200:403,contentType:'application/json',body:JSON.stringify({label:'Mock booking loaded'})});}
+   if(u.pathname==='/hall-test-graphic.svg')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#075357"/></svg>'});
    if(u.pathname==='/embed/lite-module/1731'){requested=true;return route.fulfill({contentType:'text/html',body:'<input id="example" value="mock booking only">'});}
    return route.abort();
   }
@@ -39,7 +41,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('[data-action="court-mode:indoor"]').click();
  const hall=page.locator('iframe.hall-frame'),hallBody=page.frameLocator('iframe.hall-frame').locator('body');
  await hallBody.waitFor();assert.equal(await hall.getAttribute('inert'),null);assert.equal(await hall.getAttribute('src'),'https://cd-ebusy.ntc93.de/embed/court-module/3076');
- assert.equal(await hall.getAttribute('credentialless'),'');assert.doesNotMatch(await hall.getAttribute('sandbox'),/allow-forms|allow-popups/);
+ assert.equal(await hall.getAttribute('credentialless'),null);assert.equal(await hall.getAttribute('sandbox'),'allow-scripts allow-same-origin');
+ assert.equal(await hall.getAttribute('referrerpolicy'),'strict-origin-when-cross-origin');
+ const hallFrame=page.frameLocator('iframe.hall-frame');
+ await hallFrame.locator('#hall-reservations').filter({hasText:'Mock booking loaded'}).waitFor();
+ assert.equal(await hallFrame.locator('#hall-graphic').evaluate(img=>img.decode().then(()=>img.naturalWidth)),32);
  assert.equal(await hall.evaluate(e=>getComputedStyle(e).pointerEvents),'auto');
  const hallNormal=(await hall.boundingBox()).height;await hall.hover();await page.mouse.wheel(0,500);
  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,350));

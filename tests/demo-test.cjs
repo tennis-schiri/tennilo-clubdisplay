@@ -175,10 +175,10 @@ assert.match(expandRun('ebusyView()'),/src="booking-widget.php\?lang=de"/);
 assert.match(expandRun('ebusyView()'),/data-action="booking-expand"/);
 expandRun('toggleBookingExpansion()');assert.ok(expandClasses.has('booking-expanded'));
 expandRun("courtMode='indoor';bookingExpanded=false;syncBookingExpansion()");assert.ok(!expandClasses.has('booking-expanded'));
-assert.match(expandRun('ebusyView()'),/credentialless scrolling="yes"/);
-assert.doesNotMatch(expandRun('ebusyView()'),/hall-input-shield|\binert\b|allow-forms|allow-popups/);
+assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts allow-same-origin" scrolling="yes" referrerpolicy="strict-origin-when-cross-origin"/);
+assert.doesNotMatch(expandRun('ebusyView()'),/hall-input-shield|\binert\b|credentialless|allow-forms|allow-popups|allow-top-navigation/);
 expandCtx.HTMLIFrameElement=function(){};
-assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts" credentialless/);
+assert.match(expandRun('ebusyView()'),/sandbox="allow-scripts allow-same-origin"/);
 console.log('All three booking views: expansion, scrolling and isolated hall embed OK');
 
  
