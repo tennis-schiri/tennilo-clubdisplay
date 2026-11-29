@@ -1538,3 +1538,8 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
 #standings-dialog::backdrop{background:#031719df}#standings-content{padding:clamp(.6rem,1.5vw,1.4rem);display:grid;gap:.55rem}#standings-content h3{margin:.5rem 0 0;font-size:clamp(1rem,1.6vw,1.5rem)}
 .standing-table{border-collapse:collapse;width:100%;font-size:clamp(.75rem,1.15vw,1.15rem);font-variant-numeric:tabular-nums}.standing-table td,.standing-table th{padding:.45rem .5rem;border-bottom:1px solid #ffffff25;text-align:left;white-space:nowrap}.standing-table th{color:#a7ddd6}.standing-own{background:#205c56;font-weight:750}.standing-score{font:inherit;padding:.25rem .4rem;color:#b5eee3;background:#15565a;border:1px solid #458c8a;border-radius:5px;white-space:nowrap}.standing-score.standing-partial{background:#66562c;color:#fff4cc}
 @media(max-width:699px){.standing-card{gap:.3rem;padding:.4rem;grid-template-columns:32px minmax(0,1fr) auto 10px}.standing-table td,.standing-table th{padding:.35rem}.standing-toolbar{gap:.3rem}}
+
+/* Home teams currently scheduled to play are prioritised, not enlarged. */
+.standing-card.standing-active-home{background:linear-gradient(90deg,rgba(68,164,103,.18),transparent),var(--panel);border-color:#68ae7d;box-shadow:inset 3px 0 #68ae7d}
+.standing-home-marker{display:inline;color:#b9e8c8;font-weight:750;white-space:nowrap;margin-inline-start:.35em}
+@media(max-width:699px){.standing-home-marker{white-space:normal}}

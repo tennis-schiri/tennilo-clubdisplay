@@ -261,3 +261,17 @@ console.log('Official Zwischenstand label in interactive and rotating results OK
    assert.doesNotMatch(vm.runInContext('fixtureStatusMarkup(outcomeFixture)',dateCtx),/fixture-result-(win|loss)/);
  }
  console.log('Final result colours: home and away, win/loss/draw, interim, upcoming, interactive and info');
+
+
+// Standings priority: report identity, team number, time window and live status.
+const standingCtx=vm.createContext({Date,Intl,shortClub:s=>s,smartDate:v=>new Date(v).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})});
+vm.runInContext(source.slice(source.indexOf('function standingTeamKey('),source.indexOf('function syncStandingPriority(')),standingCtx);
+standingCtx.teams=[{id:'away',name:'Damen 40',season:'Winter'},{id:'second',name:'Herren 50 II',season:'Winter'},{id:'first',name:'Herren 50',season:'Winter'},{id:'report',name:'Damen 30',season:'Winter',homeFixtures:[{reportId:'123'}]}];
+standingCtx.now=Date.parse('2026-11-29T11:00:00+01:00');
+standingCtx.leagueData={status:'ok',matches:[{isHome:true,home:'NTC I',away:'TC A',league:'H50 VL',date:'2026-11-29T10:00:00+01:00',score:null},{isHome:true,home:'NTC II',away:'TC B',league:'H50 VL',date:'2026-11-29T14:00:00+01:00',score:null},{isHome:false,home:'TC C',away:'NTC',league:'D40 VL',date:'2026-11-29T10:00:00+01:00',score:null},{isHome:true,home:'NTC',away:'TC D',league:'D30 VL',date:'2026-11-29T09:00:00+01:00',report:{id:'123'},score:null}]};
+assert.equal(vm.runInContext("standingOrderedTeams({teams},'Winter',now).map(t=>t.id).join(',')",standingCtx),'report,first,away,second');
+standingCtx.leagueData.matches[0].score='4:2';standingCtx.leagueData.matches[3].status='interrupted';
+assert.equal(vm.runInContext("standingOrderedTeams({teams},'Winter',now).filter(t=>t.activeHome).length",standingCtx),0);
+standingCtx.leagueData.matches[0].score=null;standingCtx.leagueData.status='stale';
+assert.equal(vm.runInContext("standingOrderedTeams({teams},'Winter',now).filter(t=>t.activeHome).length",standingCtx),0);
+console.log('Active home team standings: priority, report ID, team number, finished/interrupted, away and stale exclusions OK');

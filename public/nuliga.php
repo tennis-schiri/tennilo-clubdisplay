@@ -413,14 +413,22 @@ function standingsSnapshot(array $feed): array {
                 $table[]=$item;
             }
             $own=null;foreach($table as $row)if($row['own']){$own=$row;break;}
-            $teams[$id]=['id'=>$id,'name'=>$team['name'],'season'=>$team['season'],'group'=>(string)($group['group']??''),'url'=>$url,'rank'=>$own['rank']??null,'points'=>$own['points']??'','played'=>$own['played']??'','total'=>count($table),'table'=>$table,'placement'=>($group['placement']??false)===true,'dataStatus'=>(string)($group['status']??''),'updated'=>$group['data_updated']??($feed['updated']??null)];
+            // Stable public report IDs and schedule references connect each group
+            // to the live club fixture list without guessing from a rank or team name.
+            $homeFixtures=[];
+            foreach($group['matches']??[] as $m){
+                if(!is_array($m)||($m['home']??null)!==true||!is_string($m['date']??null)||!is_string($m['opponent']??null))continue;
+                $link=is_string($m['report']??null)?meetingReportLink($m['report']):null;
+                $homeFixtures[]=['date'=>$m['date'],'time'=>$m['time']??null,'opponent'=>$m['opponent'],'reportId'=>$link['id']??null];
+            }
+            $teams[$id]=['homeFixtures'=>$homeFixtures,'id'=>$id,'name'=>$team['name'],'season'=>$team['season'],'group'=>(string)($group['group']??''),'url'=>$url,'rank'=>$own['rank']??null,'points'=>$own['points']??'','played'=>$own['played']??'','total'=>count($table),'table'=>$table,'placement'=>($group['placement']??false)===true,'dataStatus'=>(string)($group['status']??''),'updated'=>$group['data_updated']??($feed['updated']??null)];
         }
     }
     if(!$teams)throw new RuntimeException('No team standings');
     return ['teams'=>array_values($teams),'updated'=>$feed['updated']??null];
 }
 function getStandingsSnapshot(): array {
-    return standingsCache('ntc-teams-v1',300,static function(){
+    return standingsCache('ntc-teams-v2',300,static function(){
         $data=json_decode(fetchSource('https://neu.ntc93.de/teams.json'),true,512,JSON_THROW_ON_ERROR);
         if(!is_array($data))throw new RuntimeException('Invalid teams feed');
         return standingsSnapshot($data);

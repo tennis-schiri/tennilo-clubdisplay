@@ -482,3 +482,6 @@ NEU, Zwischenstand, Matchlink und Nachholtermin werden innerhalb der vorhandenen
 
 ## 0.5.45 – Mannschaftstabellen im Normalmodus
 Punktspiele > Tabellen: kompakte saisonbezogene Mannschaftsübersicht, mit Gruppen-Overlay (vollständige Tabelle und Spielplan aller Vereine) und verschachteltem Spielbericht. NTC nutzt das vorhandene teams.json und ausschließlich die dort referenzierten offiziellen nuLiga-Gruppen. Berichte werden gegen die veröffentlichten Matchpunkte geprüft. TENNILO-Demo nutzt ausschließlich fiktive Daten. Infomodus unverändert.
+
+## 0.5.46 – Heimspiel-Priorität in der Tabellenübersicht
+Im Normalmodus stehen aktuell angesetzte, noch nicht abgeschlossene Heimspiele im Tabellenreiter oben und erhalten eine dezente grüne Markierung. Zuordnung über veröffentlichte Spielberichts-ID bzw. eindeutig zugeordnete Mannschaft; Zeitfenster nach Spielplan ab Beginn bis maximal sechs Stunden, keine Auswärtsspiele oder abgesagten/unterbrochenen Begegnungen ohne Fortsetzung. Infomodus unverändert.

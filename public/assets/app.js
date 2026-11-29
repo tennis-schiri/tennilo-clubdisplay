@@ -626,7 +626,7 @@ function refreshFixtureStatuses(now=Date.now()){
   const active=view==='info'?smartScreenKey(screens[slide]):view;
   if(active!=='teams'&&active!=='results'&&!active.startsWith('weekend:'))return;
   const filter=active==='results'?'results':active==='teams'?(view==='info'?'home':matchFilter):null;
-  if(filter==='standings')return;
+  if(filter==='standings'){syncStandingPriority(now);return;}
   if(filter){
     const expected=(leagueData?.matches||[]).filter(m=>fixtureInFilter(m,filter,now));
     const rendered=document.querySelectorAll('#screen .fixture-list .fixture-card');
@@ -1671,7 +1671,7 @@ async function openMatchReport(id){
   }catch{if(token===reportRequest&&dialog.open)content.innerHTML='<p role="status">'+tr('Spielbericht derzeit nicht verfügbar. Bitte später erneut versuchen.','Match report currently unavailable. Please try again later.')+'</p>';}
 }
 
-let standingsData=null,standingsBusy=false,standingsSeason='',standingsLoadedAt=0,standingGroup=null,standingRequest=0;
+let standingsData=null,standingsBusy=false,standingsSeason='',standingsLoadedAt=0,standingGroup=null,standingRequest=0,standingActiveKey='';
 function demoStandings(){
   const club=typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
   const season=smartSeason()==='winter'?'Winter '+new Date().getFullYear()+'/'+(new Date().getFullYear()+1):'Sommer '+new Date().getFullYear();
@@ -1684,6 +1684,52 @@ function demoStandings(){
   });
   return {status:'ok',updated:new Date().toISOString(),teams};
 }
+
+// Compare German/English team designations independently of the display language;
+// keep Roman team numbers distinct (I and II must never be conflated).
+function standingTeamKey(name){
+  return String(name??'').toLowerCase().replace(/\s*\(\d+er\)\s*$/,'').replace(/\bmännlich\b/g,'m').replace(/\bweiblich\b/g,'w').replace(/\b(?:herren|men)\b/g,'h').replace(/\b(?:damen|women)\b/g,'d').replace(/[^a-z0-9äöüß]/g,'').replace(/(?<![ivx])i$/,'');
+}
+function standingFixtureKey(m){
+  const prefix=String(m.league??'').trim().match(/^(U\d{1,2}\s*[mw]?|[DH](?:\s*\d{2})?[mw]?|Mixed|Mid)(?=\s|$)/iu)?.[1];
+  if(!prefix)return '';
+  const suffix=String(m.home??'').trim().match(/\s+(I{1,3}|IV|V|VI{0,3}|IX|X)$/u)?.[1]??'';
+  return standingTeamKey(prefix+' '+suffix);
+}
+function standingActiveTeams(teams,data,now=Date.now()){
+  const active=new Map();
+  if(data?.status!=='ok')return active;
+  const clubKey=v=>shortClub(v).toLowerCase().replace(/[^\p{L}\d]/gu,'');
+  const localTime=value=>new Date(value).toLocaleTimeString('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  for(const m of data.matches||[]){
+    if(m.isHome!==true||m.score||m.cancelled===true||m.cancelled==='true'||['cancelled','postponed'].includes(m.status))continue;
+    const start=Date.parse(m.status==='interrupted'?m.rescheduled_at??'':m.date);
+    if(!Number.isFinite(start)||smartDate(start)!==smartDate(now)||now<start||now>=start+6*3600000)continue;
+    const mid=m.report?.id;
+    let hits=mid?teams.filter(t=>(t.homeFixtures||[]).some(f=>f.reportId===mid)):[];
+    if(!hits.length){
+      const nameKey=standingFixtureKey(m);
+      const names=teams.filter(t=>nameKey&&standingTeamKey(t.name)===nameKey);
+      const scheduled=names.filter(t=>(t.homeFixtures||[]).some(f=>f.date===smartDate(start)&&f.time===localTime(start)&&clubKey(f.opponent)===clubKey(m.away)));
+      hits=scheduled.length?scheduled:names.length===1?names:[];
+    }
+    // Ambiguous groups must not be highlighted.
+    if(hits.length===1)active.set(hits[0].id,start);
+  }
+  return active;
+}
+function standingOrderedTeams(data,season,now=Date.now()){
+  const teams=(data?.teams||[]).filter(t=>t.season===season);
+  const active=standingActiveTeams(teams,leagueData,now);
+  return teams.map(t=>({...t,activeHome:active.has(t.id),activeStart:active.get(t.id)??0})).sort((a,b)=>Number(b.activeHome)-Number(a.activeHome)||(a.activeHome&&b.activeHome?a.activeStart-b.activeStart:0));
+}
+function syncStandingPriority(now=Date.now()){
+  if(view!=='teams'||matchFilter!=='standings'||matchReportActive())return;
+  const data=pilot?standingsData:demoStandings();
+  const key=standingOrderedTeams(data,standingsSeason,now).filter(t=>t.activeHome).map(t=>t.id).join('|');
+  if(key!==standingActiveKey){matchPage=0;render();}
+}
+
 function standingsView(){
   const data=pilot?standingsData:demoStandings();
   if(!data)return '<div class="panel">'+tr('Mannschaftstabellen werden geladen …','Loading team standings …')+'</div>';
@@ -1692,7 +1738,10 @@ function standingsView(){
   const now=new Date(),winter=smartSeason()==='winter',year=now.getFullYear()-(winter&&now.getMonth()<4?1:0);
   const preferred=seasons.find(s=>new RegExp((winter?'winter':'sommer')+'\\s+'+year,'i').test(s));
   if(!seasons.includes(standingsSeason))standingsSeason=preferred||seasons[0];
-  const cards=data.teams.filter(t=>t.season===standingsSeason).map(t=>'<button type="button" class="standing-card" data-action="standing-team:'+esc(t.id)+'"><span class="standing-rank">'+esc(t.rank??'–')+(t.rank?'.':'')+'</span><span class="standing-name"><strong>'+esc(t.name)+'</strong><small>'+esc(t.group)+(t.dataStatus==='cached'?' · '+tr('Cache','Cached'):'')+'</small></span><span class="standing-points"><strong>'+esc(t.points||'–')+'</strong><small>'+esc(t.rank&&t.total?tr('Platz ','Rank ')+t.rank+' / '+t.total:tr('Keine Platzierung','No ranking'))+'</small></span><span aria-hidden="true">›</span></button>').join('');
+  const ordered=standingOrderedTeams(data,standingsSeason);
+  const activeKey=ordered.filter(t=>t.activeHome).map(t=>t.id).join('|');
+  if(activeKey!==standingActiveKey){matchPage=0;standingActiveKey=activeKey;}
+  const cards=ordered.map(t=>'<button type="button" class="standing-card'+(t.activeHome?' standing-active-home':'')+'" data-action="standing-team:'+esc(t.id)+'"><span class="standing-rank">'+esc(t.rank??'–')+(t.rank?'.':'')+'</span><span class="standing-name"><strong>'+esc(t.name)+'</strong><small>'+esc(t.group)+(t.dataStatus==='cached'?' · '+tr('Cache','Cached'):'')+(t.activeHome?' <span class="standing-home-marker">● '+tr('Heimspiel · läuft','Home match · in progress')+'</span>':'')+'</small></span><span class="standing-points"><strong>'+esc(t.points||'–')+'</strong><small>'+esc(t.rank&&t.total?tr('Platz ','Rank ')+t.rank+' / '+t.total:tr('Keine Platzierung','No ranking'))+'</small></span><span aria-hidden="true">›</span></button>').join('');
   return '<div class="standing-toolbar"><label>'+tr('Saison','Season')+' <select id="standing-season">'+seasons.map(s=>'<option value="'+esc(s)+'"'+(s===standingsSeason?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><span>'+tr('Mannschaft wählen für Gruppentabelle und Spielplan','Select a team for standings and schedule')+'</span></div><div class="fixture-list standing-list">'+cards+'</div><div class="actions match-pages"><button data-action="match-prev">‹</button><span class="match-page-number"></span><button data-action="match-next">›</button></div><p class="match-source">'+(pilot?tr('Quelle: NTC-Matchcenter · nuLiga','Source: NTC matchcenter · nuLiga'):tr('Fiktive Mannschaften · TENNILO-Demo','Fictional teams · TENNILO demo'))+(data.status==='stale'?' · '+tr('Zwischengespeichert','Cached'):'')+'</p>';
 }
 async function refreshStandings(){
