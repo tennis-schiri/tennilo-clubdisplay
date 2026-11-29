@@ -50,5 +50,25 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
  await page.goto('https://clubdisplay.tennilo.de/');await page.locator('#nav button[data-action="courts"]').click();assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
- console.log('Official widget: vendor API contract (mocked), existing terminal, full-height session preservation, hall read-only, failure fallback, demo isolation');
+ // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
+ await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
+ await page.locator('#caretaker-launch').click();
+ await page.locator('#caretaker-pin').fill('123456');await page.locator('#caretaker-submit').click();
+ await page.locator('#caretaker-nav').waitFor();
+ assert.equal(await page.locator('#nav').isHidden(),true);
+ assert.equal(await page.locator('header').isVisible(),true);assert.equal(await page.locator('footer').isVisible(),true);
+ await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
+ const geometry=()=>page.locator('#caretaker-view').evaluate(e=>({h:e.clientHeight,scroll:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
+ assert.equal((await geometry()).overflow,'hidden');assert.ok((await geometry()).scroll<=(await geometry()).h+2);
+ assert.ok(await page.locator('.cw-page-number').textContent()!=='1 / 1');
+ await page.locator('[data-cw-step="1"]').click();assert.match(await page.locator('.cw-page-number').textContent(),/^2 \//);
+ page.once('dialog',d=>d.accept());await page.locator('.cw-issue:not([hidden]) [data-cw-issue]').first().click();
+ await page.locator('[data-cw-archive="true"]').click();assert.equal(await page.locator('.cw-issue:not([hidden])').count(),1);
+ await page.locator('#caretaker-nav [data-cw-page="next"]').click();assert.ok(await page.locator('.cw-page-head h1').textContent()==='Nächste Buchung je Platz');
+ await page.setViewportSize({width:390,height:844});await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
+ assert.ok((await geometry()).scroll<=(await geometry()).h+2);assert.ok(await page.locator('#caretaker-nav').isVisible());
+ await page.locator('#caretaker-nav [data-cw-page="block"]').click();assert.ok(await page.locator('.cw-terminal-demo').isVisible());
+ await page.locator('#caretaker-nav [data-cw-page="end"]').click();assert.equal(await page.locator('#caretaker-view').isHidden(),true);assert.equal(await page.locator('#nav').isVisible(),true);
+ await page.locator('#caretaker-launch').click();await page.locator('#caretaker-pin').fill('123456');await page.locator('#caretaker-submit').click();await page.clock.fastForward(301000);assert.equal(await page.locator('#caretaker-view').isHidden(),true);
+ console.log('Official widget and hall expansion; caretaker fixed navigation, pagination, completion, mobile and timeout OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

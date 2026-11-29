@@ -352,6 +352,10 @@ function sectionIcon(key){
     courts:'<rect x="3" y="2.5" width="18" height="19" rx="1.5"/><path d="M7 2.5v19M17 2.5v19M3 12h18M7 7h10M7 17h10M12 7v10"/>',
     'court-hour-map':'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>',
     'defect-book':'<path d="M5 3h12a2 2 0 0 1 2 2v14H7a2 2 0 1 1 0-4h12M5 3v14m4-8h6m-3-3v6"/><path d="M7 21h12"/>',
+    'cw-current':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'cw-next':'<circle cx="12" cy="12" r="9"/><path d="M9 8l4 4-4 4m5-4h3"/>',
+    'cw-block':'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+    'cw-end':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-7-4h14"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3m-9 4h2"/>',
     teams:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 15v5m-5 1h10"/>',
     weather:'<path d="M12 3V1m6.4 4.6 1.4-1.4M6.4 5.6 5 4.2M21 11h2M8 9a4 4 0 1 1 7.8 1.2M6 20h12a4 4 0 0 0 0-8 5 5 0 0 0-9-1 4.5 4.5 0 0 0-3 9z"/>',
@@ -1824,17 +1828,14 @@ defectForm.addEventListener('submit',async e=>{
   finally{defectBusy=false;$('defect-submit').disabled=false;$('defect-close').disabled=false;defectLastInput=Date.now();}
 });
 setInterval(()=>{if(defectDialog.open&&!defectBusy&&Date.now()-defectLastInput>180000)defectClose();},1000);
-function cwIssueMarkup(issues,completed){
-  const card=(b,done)=>{
-    const cats=(b.categories||[]).map(k=>esc(defectKindLabel(k))).join(' · ');
-    return '<article class="cw-issue"><div class="cw-issue-copy"><strong>'+esc(defectLocationLabel(b.location))+'</strong><span class="cw-issue-categories">'+cats+'</span>'+(b.description?'<p>'+esc(b.description)+'</p>':'')+'<small>'+esc(cwDate(Number(b.created)*1000))+' · '+esc(b.reporter||tr('Ohne Namen','Anonymous'))+'</small>'+(done?'<small>'+tr('Erledigt ','Completed ')+esc(cwDate(Number(b.doneAt)*1000))+'</small>':'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button>')+'</div>'+(b.strokes?.length&&defectIsCourt(b.location)?'<div class="cw-issue-sketch">'+defectCourtSvg(b.strokes)+'</div>':'')+'</article>';
-  };
-  return '<section class="cw-issue-section"><h3>'+tr('Platzwart-Buch · Offene Meldungen','Maintenance book · Open reports')+' <span class="cw-issue-count">'+issues.length+'</span></h3>'+(issues.length?issues.map(b=>card(b,false)).join(''):'<p class="muted">'+tr('Keine offenen Meldungen.','No open reports.')+'</p>')+'<details class="cw-done-issues"><summary>'+tr('Erledigte Meldungen','Completed reports')+' ('+completed.length+')</summary>'+(completed.length?completed.map(b=>card(b,true)).join(''):'<p class="muted">'+tr('Noch keine erledigten Meldungen.','No completed reports yet.')+'</p>')+'</details></section>';
+function cwIssueCard(b,done){
+  const cats=(b.categories||[]).map(k=>esc(defectKindLabel(k))).join(' · ');
+  return '<article class="cw-issue"><div class="cw-issue-copy"><strong>'+esc(defectLocationLabel(b.location))+'</strong><span class="cw-issue-categories">'+cats+'</span>'+(b.description?'<p>'+esc(b.description)+'</p>':'')+'<small>'+esc(cwDate(Number(b.created)*1000))+' · '+esc(b.reporter||tr('Ohne Namen','Anonymous'))+'</small>'+(done?'<small>'+tr('Erledigt ','Completed ')+esc(cwDate(Number(b.doneAt)*1000))+'</small>':'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button>')+'</div>'+(b.strokes?.length&&defectIsCourt(b.location)?'<div class="cw-issue-sketch">'+defectCourtSvg(b.strokes)+'</div>':'')+'</article>';
 }
 
 /* Caretaker session: no live token or PIN in persistent browser storage. */
 const cwPanel=$('caretaker-view'),cwForm=$('caretaker-form'),cwPin=$('caretaker-pin'),cwContent=$('caretaker-content'),cwStatus=$('caretaker-status');
-let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={},cwLoginAt=0;
+let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={},cwLoginAt=0,cwPage='start',cwPageIndex=0,cwArchive=false;
 function cwActive(){return view==='caretaker'&&!cwPanel.hidden;}
 const cwHeaderInert=new Map();
 function cwLockHeader(lock){
@@ -1866,18 +1867,92 @@ function cwDate(s){
 }
 function cwCourt(b){return b.area==='indoor'?'H'+b.court:String(b.court);}
 let cwRows=new Map(),cwLastData=null;
+const cwNavItems=()=>[
+  ['start','home',tr('Start','Home')],
+  ['current','cw-current',tr('Aktuell','Current')],
+  ['next','cw-next',tr('Nächste','Next')],
+  ['issues','defect-book',tr('Meldungen','Reports')],
+  ['block','cw-block',tr('Sperren','Close courts')],
+  ['history','news',tr('Protokoll','Log')],
+  ['end','cw-end',tr('Beenden','Exit')]
+];
+function cwNav(){
+  const nav=$('caretaker-nav');
+  nav.hidden=!cwActive()||!cwUntil;
+  if(nav.hidden){nav.replaceChildren();return;}
+  nav.innerHTML=cwNavItems().map(([key,icon,label])=>'<button type="button" data-cw-page="'+key+'" aria-pressed="'+(cwPage===key)+'">'+sectionIcon(icon)+'<span class="nav-label">'+esc(label)+(key==='issues'&&cwLastData?.issues?.length?' ('+cwLastData.issues.length+')':'')+'</span></button>').join('');
+}
+function cwFitPage(){
+  if(!cwActive()||!cwUntil||cwBookingOpen)return;
+  const list=cwContent.querySelector('.cw-page-list'),pager=cwContent.querySelector('.cw-pager');
+  if(!list||!pager)return;
+  const rows=[...list.children],budget=list.clientHeight;
+  if(!budget)return;
+  for(const row of rows){row.hidden=false;row.style.zoom='';}
+  const gap=parseFloat(getComputedStyle(list).rowGap)||0,pages=[];
+  let group=[],used=0;
+  for(const row of rows){
+    const height=row.getBoundingClientRect().height;
+    if(group.length&&used+gap+height>budget){pages.push(group);group=[];used=0;}
+    group.push(row);used+=(group.length>1?gap:0)+height;
+  }
+  if(group.length)pages.push(group);
+  cwPageIndex=Math.max(0,Math.min(cwPageIndex,pages.length-1));
+  const shown=new Set(pages[cwPageIndex]||[]);
+  for(const row of rows)row.hidden=!shown.has(row);
+  // A single unusually long report fits in its own page, without losing its text or sketch.
+  if(shown.size===1){const row=[...shown][0],height=row.getBoundingClientRect().height;if(height>budget)row.style.zoom=String(Math.max(.05,(budget-2)/height));}
+  pager.querySelector('[data-cw-step="-1"]').disabled=cwPageIndex===0;
+  pager.querySelector('[data-cw-step="1"]').disabled=cwPageIndex>=pages.length-1;
+  pager.querySelector('.cw-page-number').textContent=(cwPageIndex+1)+' / '+Math.max(1,pages.length);
+  pager.style.visibility=pages.length>1?'visible':'hidden';
+}
+function cwPageList(title,rows,empty,extra=''){
+  return '<div class="cw-page-head"><h1>'+esc(title)+'</h1>'+extra+'</div><div class="cw-page-list">'+(rows.join('')||'<p class="muted">'+esc(empty)+'</p>')+'</div><div class="cw-pager"><button type="button" data-cw-step="-1" aria-label="'+tr('Vorherige Seite','Previous page')+'">‹</button><span class="cw-page-number">1 / 1</span><button type="button" data-cw-step="1" aria-label="'+tr('Nächste Seite','Next page')+'">›</button></div>';
+}
 function cwRender(data){
   if(!cwActive()||!cwUntil||cwBookingOpen)return;
-  const scroll=cwPanel.scrollTop;
   cwLastData=data;
-  const archiveOpen=!!cwContent.querySelector('.cw-done-issues')?.open,historyOpen=!!cwContent.querySelector('.cw-history')?.open;
   cwRows=new Map((data.current||[]).map(b=>[b.id,b]));
   const row=(b,current)=>'<article class="cw-row"><strong class="cw-court">'+esc(cwCourt(b))+'</strong><div><strong>'+esc(b.label||occupancyCategoryLabel(b.category))+'</strong><small>'+esc(cwDate(b.start)+' – '+occupancyTime(b.end))+' · '+esc(occupancyCategoryLabel(b.category))+'</small></div>'+(current&&b.category!=='blocked'?'<button type="button" class="cw-absence'+(b.absent?' cw-marked':'')+'" data-cw-mark="'+esc(b.id)+'" data-absent="'+(!b.absent)+'">'+(b.absent?cwText('Nicht anwesend ✓ · Rückgängig','Absent ✓ · Undo'):cwText('Nicht anwesend','Mark absent'))+'</button>':'')+'</article>';
-  const list=(title,rows,current)=>'<section><h3>'+title+'</h3>'+((rows||[]).length?rows.map(b=>row(b,current)).join(''):'<p class="muted">'+(data.ready?cwText('Keine Buchungen in diesem Zeitraum','No bookings in this period'):cwText('Belegungsdaten nicht verfügbar','Booking data unavailable'))+'</p>')+'</section>';
-  const history=(data.history||[]).map(b=>'<article class="cw-history-row"><strong>'+esc(cwCourt(b))+'</strong><span>'+esc(b.label||occupancyCategoryLabel(b.category))+' · '+esc(cwDate(b.start))+'</span><span>'+cwText(b.absent?'Nicht anwesend':'Korrigiert',b.absent?'Absent':'Corrected')+' · '+esc(cwDate(Number(b.markedAt)*1000))+'</span></article>').join('');
-  cwContent.innerHTML='<div class="cw-intro"><span>'+(!pilot?cwText('DEMO · Nur fiktive Buchungen','DEMO · Fictional bookings only'):data.ready?cwText('Live-Belegung · eBuSy','Live bookings · eBuSy'):cwText('Live-Daten aktuell nicht verfügbar. Keine Markierung möglich.','Live data unavailable. Marking disabled.'))+'</span><button type="button" id="cw-block" class="primary">'+cwText('Außenplatz sperren · eBuSy','Close outdoor court · eBuSy')+'</button></div>'+cwIssueMarkup(data.issues||[],data.completedIssues||[])+'<div class="cw-columns">'+list(cwText('Aktuell belegt','Currently booked'),data.current,true)+list(cwText('Nächste Buchung je Platz','Next booking per court'),data.next,false)+'</div><details class="cw-history"><summary>'+cwText('Anwesenheitsprotokoll','Attendance log')+' ('+(data.history||[]).length+')</summary>'+(history||'<p class="muted">'+cwText('Noch keine Einträge','No entries yet')+'</p>')+'</details>';
-  if(archiveOpen)cwContent.querySelector('.cw-done-issues').open=true;if(historyOpen)cwContent.querySelector('.cw-history').open=true;cwPanel.scrollTop=scroll;
+  const empty=data.ready?tr('Keine Buchungen in diesem Zeitraum','No bookings in this period'):tr('Belegungsdaten nicht verfügbar','Booking data unavailable');
+  if(cwPage==='start'){
+    const tiles=[
+      ['current','cw-current',tr('Aktuelle Buchungen','Current bookings'),(data.current||[]).length,tr('Laufende Buchungen und Anwesenheit','Ongoing bookings and attendance')],
+      ['next','cw-next',tr('Nächste Buchungen','Next bookings'),(data.next||[]).length,tr('Nächste Buchung je Platz','Next booking per court')],
+      ['issues','defect-book',tr('Platzwart-Buch','Maintenance book'),(data.issues||[]).length,tr('Offene Schäden und Aufgaben','Open defects and tasks')],
+      ['block','cw-block',tr('Plätze sperren','Close courts'),null,tr('Reguläres eBuSy-Terminal','Regular eBuSy terminal')],
+      ['history','news',tr('Anwesenheitsprotokoll','Attendance log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')]
+    ];
+    cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart · Übersicht','Caretaker · Overview')+'</h1></div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'</span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
+  }else if(cwPage==='current')cwContent.innerHTML=cwPageList(tr('Aktuell belegte Plätze','Currently booked courts'),(data.current||[]).map(b=>row(b,true)),empty);
+  else if(cwPage==='next')cwContent.innerHTML=cwPageList(tr('Nächste Buchung je Platz','Next booking per court'),(data.next||[]).map(b=>row(b,false)),empty);
+  else if(cwPage==='issues'){
+    const issues=data.issues||[],done=data.completedIssues||[],toggle='<div class="cw-filter"><button type="button" data-cw-archive="false" aria-pressed="'+!cwArchive+'">'+tr('Offen','Open')+' ('+issues.length+')</button><button type="button" data-cw-archive="true" aria-pressed="'+cwArchive+'">'+tr('Erledigt','Completed')+' ('+done.length+')</button></div>';
+    cwContent.innerHTML=cwPageList(tr('Platzwart-Buch','Maintenance book'),(cwArchive?done:issues).map(b=>cwIssueCard(b,cwArchive)),cwArchive?tr('Noch keine erledigten Meldungen.','No completed reports yet.'):tr('Keine offenen Meldungen.','No open reports.'),toggle);
+  }else if(cwPage==='history'){
+    const history=(data.history||[]).map(b=>'<article class="cw-history-row"><strong>'+esc(cwCourt(b))+'</strong><span>'+esc(b.label||occupancyCategoryLabel(b.category))+' · '+esc(cwDate(b.start))+'</span><span>'+cwText(b.absent?'Nicht anwesend':'Korrigiert',b.absent?'Absent':'Corrected')+' · '+esc(cwDate(Number(b.markedAt)*1000))+'</span></article>');
+    cwContent.innerHTML=cwPageList(tr('Anwesenheitsprotokoll','Attendance log'),history,tr('Noch keine Einträge.','No entries yet.'));
+  }
+  cwNav();cwFitPage();
 }
+function cwNavigate(page){
+  if(!cwActive()||!cwUntil||Date.now()>=cwUntil){cwClose();return;}
+  if(page==='end'){cwClose();return;}
+  if(cwBusy||!cwNavItems().some(([key])=>key===page))return;
+  if(page===cwPage&&cwBookingOpen)return;
+  cwPage=page;cwPageIndex=0;cwArchive=false;
+  cwBookingOpen=page==='block';
+  if(cwBookingOpen){
+    cwContent.innerHTML='<div class="cw-page-head"><h1>'+tr('Außenplatz sperren','Close outdoor court')+'</h1></div><p class="cw-terminal-note">'+tr('Sperre im normalen eBuSy-Buchungsterminal vornehmen. eBuSy-Berechtigung erforderlich.','Close courts in the regular eBuSy terminal. eBuSy permission required.')+'</p>';
+    if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=tr('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='terminal.php';frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin');frame.referrerPolicy='no-referrer';cwContent.append(frame);}
+    else cwContent.insertAdjacentHTML('beforeend','<div class="cw-terminal-demo panel">'+tr('Demo: Hier öffnet sich die reguläre eBuSy-Außenplatzbuchung. Es wird keine echte Sperre angelegt.','Demo: the regular eBuSy outdoor booking opens here. No real closure is created.')+'</div>');
+    cwNav();
+  }else{cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});cwRefresh();}
+}
+$('caretaker-nav').addEventListener('click',e=>{const b=e.target.closest('[data-cw-page]');if(b)cwNavigate(b.dataset.cwPage);});
+window.addEventListener('resize',()=>{if(cwActive())cwFitPage();});
+if(document.fonts)document.fonts.ready.then(()=>{if(cwActive())cwFitPage();});
 async function cwRefresh(){
   if(!cwActive()||!cwUntil||cwBusy||cwBookingOpen)return;
   cwLastPoll=Date.now();
@@ -1893,7 +1968,7 @@ async function cwRefresh(){
 }
 function cwClose(){
   const token=cwToken,wasOpen=cwActive();
-  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwRows.clear();cwLastData=null;
+  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
   cwContent.replaceChildren();cwPin.value='';cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
   if(wasOpen){cwPanel.hidden=true;document.body.classList.remove('caretaker-active');cwLockHeader(false);}
   if(pilot&&token)cwCall('logout',{},token).catch(()=>{});
@@ -1906,7 +1981,7 @@ function cwOpen(){
   $('caretaker-help').textContent=pilot?cwText('Geschützte Ansicht · Freigabe für maximal fünf Minuten.','Protected view · Access for up to five minutes.'):cwText('Fiktive Demo · PIN 123456','Fictional demo · PIN 123456');
   $('caretaker-submit').textContent=cwText('Freischalten','Unlock');$('caretaker-close').textContent=cwText('Beenden','End session');$('caretaker-countdown').textContent='';
   if(!pilot){try{cwDemoMarks=JSON.parse(localStorage.getItem('tennilo-caretaker-demo-v1')||'{}')||{};}catch{cwDemoMarks={};}}
-  view='caretaker';cwLoginAt=Date.now();cwPanel.hidden=false;cwPanel.scrollTop=0;document.body.classList.add('caretaker-active');cwLockHeader(true);cwPin.focus({preventScroll:true});infoInput();
+  view='caretaker';cwLoginAt=Date.now();cwPage='start';cwPageIndex=0;cwArchive=false;cwPanel.hidden=false;document.body.classList.add('caretaker-active');cwLockHeader(true);cwPin.focus({preventScroll:true});infoInput();
 }
 $('caretaker-launch').addEventListener('click',()=>cwActive()?cwClose():cwOpen());
 $('caretaker-close').addEventListener('click',cwClose);
@@ -1923,14 +1998,17 @@ cwForm.addEventListener('submit',async e=>{
       if(r.code!==200||!r.data.token)throw Error(r.code===429?'rate':r.data.error||'unavailable');
       cwToken=r.data.token;
     }
-    cwUntil=started+300000;cwForm.hidden=true;cwStatus.textContent='';cwBusy=false;
+    cwUntil=started+300000;cwForm.hidden=true;cwStatus.textContent='';cwBusy=false;cwNav();cwRender({ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});
     if(pilot)refreshOccupancy();cwRefresh();
   }catch(e){if(gen===cwGeneration)cwStatus.textContent=e.message==='pin'?cwText('PIN nicht korrekt.','Incorrect PIN.'):e.message==='rate'?cwText('Zu viele Versuche. Bitte später erneut versuchen.','Too many attempts. Try again later.'):e.message==='device'?cwText('Nur im Vereinsnetz oder auf freigegebenen Geräten.','Club network or registered device required.'):cwText('Anmeldung derzeit nicht möglich.','Login unavailable.');}
   finally{if(gen===cwGeneration){cwBusy=false;$('caretaker-submit').disabled=false;}}
 });
 cwContent.addEventListener('click',async e=>{
   if(!cwUntil||Date.now()>=cwUntil){cwClose();return;}
-  const block=e.target.closest('#cw-block'),back=e.target.closest('#cw-back'),mark=e.target.closest('[data-cw-mark]'),issue=e.target.closest('[data-cw-issue]');
+  const page=e.target.closest('[data-cw-page]'),step=e.target.closest('[data-cw-step]'),archive=e.target.closest('[data-cw-archive]'),mark=e.target.closest('[data-cw-mark]'),issue=e.target.closest('[data-cw-issue]');
+  if(page){cwNavigate(page.dataset.cwPage);return;}
+  if(step){cwPageIndex+=Number(step.dataset.cwStep);cwFitPage();return;}
+  if(archive){cwArchive=archive.dataset.cwArchive==='true';cwPageIndex=0;cwRender(cwLastData);return;}
   if(issue){
     if(cwBusy||!cwLastData?.issues?.some(b=>b.id===issue.dataset.cwIssue))return;
     if(!window.confirm(tr('Meldung als erledigt abhaken?','Mark report as completed?')))return;
@@ -1942,14 +2020,6 @@ cwContent.addEventListener('click',async e=>{
       cwStatus.textContent=tr('Meldung erledigt.','Report completed.');
     }catch{if(gen===cwGeneration)cwStatus.textContent=tr('Nicht gespeichert. Bitte erneut versuchen.','Not saved. Try again.');}
     finally{if(gen===cwGeneration){cwBusy=false;issue.disabled=false;}}return;
-  }
-  if(back){cwBookingOpen=false;cwContent.replaceChildren();cwPanel.scrollTop=0;cwRefresh();return;}
-  if(block){
-    if(cwBusy)return;
-    cwBookingOpen=true;cwPanel.scrollTop=0;cwContent.innerHTML='<div class="cw-intro"><button type="button" id="cw-back">'+cwText('‹ Zur Übersicht','‹ Back to overview')+'</button><span>'+cwText('Sperre im normalen eBuSy-Buchungsterminal vornehmen. eBuSy-Berechtigung erforderlich.','Close courts in the regular eBuSy terminal. eBuSy permission required.')+'</span></div>';
-    if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=cwText('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='terminal.php';frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin');frame.referrerPolicy='no-referrer';cwContent.append(frame);}
-    else cwContent.insertAdjacentHTML('beforeend','<p>'+cwText('Demo: Hier öffnet sich beim Verein die reguläre eBuSy-Außenplatzbuchung. Es wird keine echte Sperre angelegt.','Demo: the club’s regular eBuSy outdoor booking opens here. No real closure is created.')+'</p>');
-    return;
   }
   if(!mark||cwBusy)return;
   const b=cwRows.get(mark.dataset.cwMark),absent=mark.dataset.absent==='true';

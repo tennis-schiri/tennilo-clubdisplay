@@ -438,3 +438,7 @@ NTC: eBuSy-Hallenbelegung wie Außenbuchung auf volle Höhe umschaltbar, ohne Ne
 
 ## 0.5.32 – Orientierung im Platzwart-Buch
 Zwei dezente Bänke links und rechts am unteren Netzende ausschließlich in der Einzelplatz-Skizze der Schadensmeldung und ihrer Darstellung im geschützten Platzwart-Modus. Bestehende Zeichenkoordinaten, Lageplan, Teambegrüßung und Belegungsübersicht unverändert. Browserregression der Hallenansicht an neue Scroll-/Vollhöhenfunktion angepasst.
+
+
+## 0.5.33 – Platzwart-Modus im normalen ClubDisplay-Seitenraster
+NTC und TENNILO PLUS: gleiche feste Bildschirmaufteilung (Header, Inhaltsbereich, eigene untere Navigation, Footer), eigener dunkelvioletter Farbton mit warmem Gold als Akzent. Startkacheln und sieben Navigationspunkte: Start, aktuell, nächste, Meldungen (offen/erledigt), Sperren, Protokoll, Beenden. Keine Scrollfläche im ClubDisplay; dynamische Seitenaufteilung nach tatsächlicher verfügbarer Höhe, bei übergroßen Einzelmeldungen passgenaue Skalierung. Externes eBuSy-Terminal behält seine eigene Bedienung. Fünf-Minuten-PIN-Sitzung, Meldungs-/Buchungsdaten, Abhaken und Protokoll unverändert. Browserregression für Navigation, Seitenwechsel, Meldungsabschluss, Mobilansicht und Zeitablauf.
