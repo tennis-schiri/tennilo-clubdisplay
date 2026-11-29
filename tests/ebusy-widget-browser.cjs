@@ -65,6 +65,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  page.once('dialog',d=>d.accept());await page.locator('.cw-issue:not([hidden]) [data-cw-issue]').first().click();
  await page.locator('[data-cw-archive="true"]').click();assert.equal(await page.locator('.cw-issue:not([hidden])').count(),1);
  await page.locator('#caretaker-nav [data-cw-page="next"]').click();assert.ok(await page.locator('.cw-page-head h1').textContent()==='Nächste Buchung je Platz');
+ const booking=page.locator('.cw-booking-card:not([hidden])').first();await booking.waitFor();
+ assert.equal(await booking.locator('.cw-time-range>span').count(),3);
+ assert.ok(await booking.locator('.cw-time-range').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=25);
+ assert.equal(await booking.locator('.cw-booking-time').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(229, 185, 103)');
+ assert.equal(await page.locator('#caretaker-nav').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(37, 31, 54)');
+ assert.equal(await page.locator('header').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(37, 31, 54)');
+ assert.ok((await geometry()).scroll<=(await geometry()).h+2);
  await page.setViewportSize({width:390,height:844});await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
  assert.ok((await geometry()).scroll<=(await geometry()).h+2);assert.ok(await page.locator('#caretaker-nav').isVisible());
  await page.locator('#caretaker-nav [data-cw-page="block"]').click();assert.ok(await page.locator('.cw-terminal-demo').isVisible());

@@ -1103,3 +1103,38 @@ body.fixed-screen.caretaker-active #caretaker-footer[hidden]{display:block!impor
 #caretaker-view .cw-booking-frame{flex:1 1 0;min-height:0;width:100%;height:auto}
 @media(max-width:700px){body.fixed-screen.caretaker-active>#caretaker-view{padding:.3rem .6rem}.cw-home-tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.3rem}.cw-home-tiles>.home-tile,.cw-home-tiles>.home-tile:nth-child(n+4){grid-column:span 1;padding:.35rem;gap:.2rem}.cw-home-tiles>.home-tile:last-child{grid-column:1/-1}.cw-home-tiles .home-tile-description{font-size:.67rem}.cw-home-tiles .home-tile-top strong{font-size:.83rem}.cw-home-tiles .section-icon{width:16px;height:16px}.cw-page-head{flex-wrap:wrap}.cw-filter button{font-size:.7rem;padding:.25rem .4rem}#caretaker-view .cw-row{grid-template-columns:30px minmax(0,1fr) auto}#caretaker-nav button{gap:2px;font-size:.67rem}#caretaker-nav .section-icon{width:14px;height:14px}#caretaker-view .cw-absence{font-size:.62rem;padding:.2rem .3rem}.cw-pager button{min-height:30px}}
 @media(max-width:480px){#caretaker-nav button{flex-direction:column;font-size:.58rem;gap:1px}#caretaker-nav .section-icon{width:13px;height:13px}#caretaker-view .cw-header{gap:.3rem}#caretaker-view .cw-header p{display:none}.cw-page-list .cw-issue{grid-template-columns:minmax(0,1fr) minmax(0,105px)}}
+
+/* PW visual parity: normal fixture-card geometry, normal tiles and tabs, one scoped theme. */
+html body.fixed-screen.caretaker-active{--bg:#29243c;--panel:#3a334e;--line:#625675;--muted:#d0c4dd;--cyan:#e5b967;--ink:#faf6ff;--cw-panel-end:#312b45;--cw-strip:#a18151;--cw-chrome:#251f36;--cw-button:#49405d;--cw-dark:#29243c}
+html body.caretaker-active>header,html body.caretaker-active>#caretaker-nav,html body.caretaker-active>footer{background:var(--cw-chrome);border-color:var(--line)}
+html body.caretaker-active>header .ntc-brand-title small{color:var(--cyan)}
+html body.caretaker-active>header .brand #club,html body.caretaker-active>header .clock span{color:var(--muted)}
+html body.caretaker-active>header .header-weather-effect,html body.caretaker-active>header .header-season-effect{display:none!important}
+html body.caretaker-active>header .header-birthday{background:linear-gradient(145deg,var(--panel),var(--cw-panel-end));border-color:var(--line)}
+html body.caretaker-active>header #demo-edition{background:var(--cw-button);border-color:var(--line);color:var(--ink)}
+html body.caretaker-active :is(#caretaker-view,#caretaker-nav,header) button{background:var(--cw-button);border-color:var(--line);color:var(--ink)}
+html body.caretaker-active :is(#caretaker-view,#caretaker-nav,header) button:is([aria-pressed=true],.primary){background:var(--cyan);border-color:var(--cyan);color:var(--cw-dark)}
+html body.caretaker-active #caretaker-view :is(.panel,.tile,.fixture-card,.cw-issue,.cw-history-row){background:linear-gradient(110deg,var(--panel),var(--cw-panel-end));border-color:var(--line)}
+html body.caretaker-active #caretaker-view .home-tile{background:linear-gradient(135deg,#49405d,#332b48);border-color:var(--line)}
+html body.caretaker-active #caretaker-view .home-tile .home-tile-arrow{color:var(--cyan);flex:none}
+html body.caretaker-active #caretaker-view .cw-tile-count{margin-left:auto}
+html body.caretaker-active #caretaker-view .cw-booking-card{padding:0;gap:0;grid-template-columns:clamp(170px,20vw,295px) clamp(46px,6vw,88px) minmax(0,1fr) clamp(125px,18vw,235px);border-radius:10px;overflow:hidden;align-items:stretch}
+html body.caretaker-active #caretaker-view .cw-booking-time{background:var(--cyan);color:var(--cw-dark);padding:.5rem .35rem;gap:.22rem}
+.cw-booking-time .fixture-weekday{font-size:clamp(.65rem,.95vw,.95rem);font-weight:650;letter-spacing:0;text-transform:none}
+.cw-time-range{display:flex;align-items:center;justify-content:center;gap:.24em;font-size:clamp(1.05rem,2.1vw,2.15rem);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.12;white-space:nowrap}
+.cw-time-dash{font-weight:550;font-size:.8em}
+html body.caretaker-active #caretaker-view .cw-court-strip{background:var(--cw-strip);color:var(--cw-dark);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.12rem;padding:.25rem}
+.cw-court-strip .section-icon{width:clamp(20px,2.5vw,36px);height:auto;max-width:90%}
+.cw-court-strip strong{font-size:clamp(1rem,1.8vw,1.8rem);font-weight:850}
+#caretaker-view .cw-booking-card .fixture-content{padding:clamp(.35rem,.8vw,.9rem);gap:.24rem;display:grid;align-content:center}
+#caretaker-view .cw-booking-name{font-size:clamp(1rem,1.65vw,1.7rem);font-weight:750;line-height:1.15;overflow-wrap:anywhere}
+#caretaker-view .cw-booking-meta{font-size:clamp(.7rem,.95vw,.98rem);font-weight:500;color:var(--muted)}
+#caretaker-view .cw-booking-action{display:grid;place-content:center;justify-items:stretch;padding:.35rem;gap:0;color:var(--muted);font-size:clamp(.72rem,1vw,1.1rem);background:#0002}
+html body.caretaker-active #caretaker-view .cw-absence{border-color:var(--cyan);min-height:44px;font-size:clamp(.7rem,1vw,1rem);font-weight:650;white-space:normal;overflow-wrap:anywhere}
+html body.caretaker-active #caretaker-view .cw-absence.cw-marked{background:#98554e;border-color:#d58d82;color:#fff}
+html body.caretaker-active #caretaker-view .cw-issue-categories{color:var(--cyan)}
+html body.caretaker-active #caretaker-view .cw-issue-count{background:var(--cyan);color:var(--cw-dark)}
+#caretaker-view .cw-pager{justify-content:center;margin:0}
+#caretaker-view .cw-page-head{flex:0 0 auto;margin:0;min-height:0}
+#caretaker-view .cw-filter{margin-left:auto}
+@media(max-width:700px){html body.caretaker-active #caretaker-view .cw-booking-card{grid-template-columns:clamp(88px,24vw,145px) 38px minmax(0,1fr) clamp(74px,22vw,120px)}.cw-time-range{flex-direction:column;font-size:clamp(1rem,4vw,1.6rem);gap:0}.cw-time-dash{display:none}.cw-booking-time .fixture-weekday{font-size:.54rem;white-space:normal;text-align:center}.cw-court-strip strong{font-size:.95rem}#caretaker-view .cw-booking-name{font-size:.85rem}#caretaker-view .cw-booking-meta{font-size:.63rem}html body.caretaker-active #caretaker-view .cw-absence{min-height:36px;font-size:.63rem;padding:.25rem .2rem}#caretaker-view .cw-booking-action{padding:.2rem;font-size:.64rem}}
