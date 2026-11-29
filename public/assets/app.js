@@ -1293,6 +1293,29 @@ case 'partner':html=sponsorView();break;
 }
 $('language').disabled=pilot&&view==='courts'&&interactiveCourtMode();const embeddedBooking=pilot&&active==='courts',readingNews=active==='news'&&view==='news'&&!!openedNews;document.body.classList.toggle('news-reading',readingNews);$('screen').innerHTML=embeddedBooking||readingNews?html:'<div class="fit-content">'+html+'</div>';syncBookingExpansion();if(!embeddedBooking&&!readingNews)fitActiveScreen();if(active==='weather')inspectRadarImage();clock();}
 
+// Compact public demo follows the matching CSS media query; never shrink text to fit a phone.
+function demoResponsiveLayout(){
+  return demoEditionHost&&window.matchMedia('(max-width:1050px), (max-height:650px), (orientation:portrait)').matches;
+}
+function fitResponsiveDemo(screen,content){
+  content.style.height='';content.style.minHeight='';content.style.transform='';content.style.width='100%';
+  delete content.dataset.restaurantDensity;
+  const list=content.querySelector('.fixture-list'),pager=content.querySelector('.match-pages');
+  if(list&&pager){for(const card of list.children)card.hidden=false;pager.hidden=true;}
+  const layout=content.querySelector('.wx-layout'),controls=content.querySelector('.wx-pages');
+  if(layout&&controls){
+    const shown=view==='info'?'all':weatherPage;
+    const panels={now:layout.querySelector('.wx-current'),hours:layout.querySelector('.wx-hours'),days:layout.querySelector('.wx-daily'),radar:layout.querySelector('.wx-radar')};
+    screen.dataset.weatherLayout=shown;
+    controls.hidden=view==='info';
+    for(const [key,panel] of Object.entries(panels))if(panel)panel.hidden=shown!=='all'&&shown!==key;
+    for(const button of controls.querySelectorAll('button')){
+      button.hidden=false;
+      button.setAttribute('aria-pressed',String(button.dataset.action==='weather-page:'+shown));
+    }
+    const map=layout.querySelector('.wx-radar-map');if(map)map.style.width='';
+  }
+}
 // Allocate space using rendered content, not viewport-size guesses. Recompute on resize and data changes.
 function fitRestaurantScreen(screen,content,available){
   content.style.height='auto';content.style.minHeight='0';content.style.transform='';content.style.transformOrigin='top center';
@@ -1313,6 +1336,7 @@ function fitActiveScreen(){
   if(!content)return;
   content.style.transform='';content.style.width='100%';
   screen.dataset.weatherLayout='';
+  if(demoResponsiveLayout()){fitResponsiveDemo(screen,content);return;}
   const available=screen.clientHeight;
   if(available<=0)return;
   if(document.body.classList.contains('restaurant-screen')){fitRestaurantScreen(screen,content,available);return;}
@@ -1613,7 +1637,7 @@ async function openMatchReport(id){
 }
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());
 $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Date.now();});
-function go(next){if(demoBasic)next='info';hourMapSelection='';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts')courtMode='widget';if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
+function go(next){if(demoBasic)next='info';if(demoResponsiveLayout()&&next!==view)window.scrollTo(0,0);hourMapSelection='';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts')courtMode='widget';if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
 document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||view==='caretaker'||$('defect-dialog')?.open||$('product-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a.startsWith('hour-route:')&&(view==='court-hour-map'||(view==='info'&&smartScreenKey(screens[slide])==='court-hour-map'))){const key=a.slice(11),selected=hourMapSelection===key;if(view==='info')go('court-hour-map');hourMapSelection=selected?'':key;render();}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){render();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
 $('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
@@ -1934,6 +1958,11 @@ function cwFitPage(){
   const list=cwContent.querySelector('.cw-page-list'),pager=cwContent.querySelector('.cw-pager');
   if(!list||!pager)return;
   const rows=[...list.children],budget=list.clientHeight;
+  if(demoResponsiveLayout()){
+    for(const row of rows){row.hidden=false;row.style.zoom='';}
+    pager.style.display='none';return;
+  }
+  pager.style.display='';
   if(!budget)return;
   for(const row of rows){row.hidden=false;row.style.zoom='';}
   const gap=parseFloat(getComputedStyle(list).rowGap)||0,pages=[];

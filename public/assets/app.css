@@ -1216,3 +1216,211 @@ html body.caretaker-active.cw-booking-expanded>#caretaker-nav button{min-height:
 html body.caretaker-active.cw-booking-expanded>footer{display:none!important}
 html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:auto minmax(0,1fr) auto}
 #caretaker-view .cw-booking-frame{flex:1 1 0;min-height:0;max-height:none;height:auto;width:100%;display:block}
+
+
+/* 0.5.40 – Responsive public demo. The actual NTC kiosk retains its fixed-screen layout.
+   Use normal document flow on narrow, portrait and short viewports instead of shrinking
+   a whole slide into the remaining pixels. The desktop kiosk simulation stays intact. */
+@media (max-width:1050px), (max-height:650px), (orientation:portrait) {
+  html[data-demo-edition] { overflow-x:clip; }
+  html[data-demo-edition] body.fixed-screen {
+    display:flex; flex-direction:column; width:100%; min-width:0;
+    height:auto; min-height:100dvh; overflow:visible; font-size:clamp(15px,1.7vw,19px);
+  }
+  html[data-demo-edition] body.fixed-screen>header {
+    order:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+    grid-template-areas:"brand brand" "clock weather" "tools tools"; grid-template-rows:auto;
+    height:auto; min-height:0; padding:.65rem clamp(.65rem,2.5vw,1.5rem); gap:.45rem;
+  }
+  html[data-demo-edition] body.fixed-screen>header .brand {
+    grid-area:brand; max-height:none; overflow:visible; min-width:0;
+  }
+  html[data-demo-edition] body.fixed-screen>header .brand img { max-height:54px; width:min(270px,100%); }
+  html[data-demo-edition] body.fixed-screen>header .brand #club {
+    white-space:normal; overflow-wrap:anywhere; text-overflow:clip;
+  }
+  html[data-demo-edition] body.fixed-screen>header .brand-subline { flex-wrap:wrap; white-space:normal; }
+  html[data-demo-edition] body.fixed-screen>header .clock {
+    grid-area:clock; width:100%; max-width:none; min-width:0; align-self:stretch;
+  }
+  html[data-demo-edition] body.fixed-screen>header .clock span { max-width:none; white-space:normal; }
+  html[data-demo-edition] body.fixed-screen>header #weather-head {
+    grid-area:weather; width:100%; min-width:0; flex-wrap:wrap; justify-content:center;
+    padding:.3rem; height:auto; min-height:44px;
+  }
+  html[data-demo-edition] body.fixed-screen>header .tools {
+    grid-area:tools; display:flex; flex-wrap:wrap; justify-content:flex-start;
+    justify-self:stretch; align-items:center; min-width:0; gap:.3rem; margin:0;
+  }
+  html[data-demo-edition] body.fixed-screen>header .tools button,
+  html[data-demo-edition] body.fixed-screen>header #demo-edition {
+    min-height:44px; padding:.4rem .55rem; font-size:.82rem;
+  }
+  html[data-demo-edition] body.fixed-screen>main {
+    order:2; display:flex; flex-direction:column; flex:1 0 auto; min-height:0;
+    min-width:0; overflow:visible; padding:.75rem clamp(.65rem,2.5vw,1.5rem) 1rem; gap:.65rem;
+  }
+  html[data-demo-edition] body.fixed-screen>main>.eyebrow {
+    order:0; min-height:0; height:auto; flex-wrap:wrap; overflow:visible; white-space:normal;
+  }
+  html[data-demo-edition] body.fixed-screen>main>.eyebrow .tag {
+    white-space:normal; overflow:visible; text-overflow:clip; margin-left:auto;
+  }
+  html[data-demo-edition] body.fixed-screen>main>.info-progress-row {
+    order:1; height:auto; min-height:4px; flex:none; flex-wrap:wrap;
+  }
+  html[data-demo-edition] body.fixed-screen>main #info-controls { flex-wrap:wrap; max-width:100%; }
+  html[data-demo-edition] body.fixed-screen>main #info-controls button { min-width:44px; min-height:44px; }
+  html[data-demo-edition] body.fixed-screen #screen {
+    order:2; flex:1 0 auto; min-height:0; min-width:0; width:100%; overflow:visible;
+    height:auto; overflow-wrap:anywhere;
+  }
+  html[data-demo-edition] body.fixed-screen #screen .fit-content {
+    width:100%!important; height:auto!important; min-height:0!important;
+    transform:none!important; max-width:100%; overflow:visible;
+  }
+  html[data-demo-edition] body.fixed-screen>#nav,
+  html[data-demo-edition] body.fixed-screen>#nav:has(.nav-info-compact),
+  html[data-demo-edition] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact),
+  html[data-demo-edition] body.fixed-screen.caretaker-active>#caretaker-nav:not([hidden]) {
+    order:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));
+    grid-template-rows:none; grid-auto-flow:row; grid-auto-columns:auto; grid-auto-rows:auto;
+    height:auto; padding:.45rem clamp(.65rem,2.5vw,1.5rem); gap:.3rem;
+  }
+  html[data-demo-edition] body.fixed-screen>nav button {
+    height:auto; min-height:44px; min-width:0; padding:.4rem .25rem;
+    white-space:normal; overflow-wrap:anywhere; font-size:.82rem; gap:.25rem;
+  }
+  html[data-demo-edition] body.fixed-screen>nav button .section-icon { width:19px; height:19px; }
+  html[data-demo-edition] body.fixed-screen>footer {
+    order:3; height:auto; min-height:0; padding:.45rem clamp(.65rem,2.5vw,1.5rem);
+    flex-wrap:wrap; white-space:normal; font-size:.75rem; align-items:center; gap:.45rem;
+  }
+  html[data-demo-edition] body.fixed-screen>footer #notice {
+    flex:1 1 100%; overflow:visible; text-overflow:clip;
+  }
+  html[data-demo-edition] body.fixed-screen>footer .footer-credit { flex-wrap:wrap; min-width:0; }
+  html[data-demo-edition] body.fixed-screen>footer #footer-product { min-height:44px; white-space:normal; }
+  html[data-demo-edition] #screen :is(.match-heading,.wx-title,.booking-head,.news-reader-head,.news-reader-foot,.occupancy-heading,.hour-map-footer,.occupancy-footer) {
+    flex-wrap:wrap; min-width:0; white-space:normal;
+  }
+  html[data-demo-edition] #screen :is(.home-tiles,.home-tiles.home-tiles-six) {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); grid-template-rows:auto; gap:.55rem;
+  }
+  html[data-demo-edition] #screen .home-tiles>.home-tile,
+  html[data-demo-edition] #screen .home-tiles>.home-tile:nth-child(n+4) {
+    grid-column:auto; min-height:100px; height:auto; overflow:visible;
+  }
+  html[data-demo-edition] #screen .home-tiles+.community-start { display:flex; flex-wrap:wrap; }
+  html[data-demo-edition] #screen .community-start-heading { flex:1 1 100%; }
+  html[data-demo-edition] #screen .community-start-cards {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); flex:1 1 100%; min-width:0;
+  }
+  html[data-demo-edition] #screen :is(.hour-map-layout,.ntc-greeting-layout,.partner-board-layout,.wx-layout) {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto; flex:none; height:auto;
+  }
+  html[data-demo-edition] #screen :is(.hour-map-art,.ntc-greeting-map) { min-width:0; height:auto; }
+  html[data-demo-edition] #screen .ntc-site-map {
+    width:100%; height:auto; max-height:none; max-width:650px; flex:none; aspect-ratio:auto;
+  }
+  html[data-demo-edition] #screen .hour-map-layout .hour-map-art { order:2; }
+  html[data-demo-edition] #screen .hour-map-layout .hour-map-roster { order:1; }
+  html[data-demo-edition] #screen .hour-court-row { grid-template-columns:40px minmax(0,1fr); min-height:44px; }
+  html[data-demo-edition] #screen .hour-booking-select { min-height:44px; }
+  html[data-demo-edition] #screen .hour-court-row .occupancy-booking-name { font-size:.85rem; }
+  html[data-demo-edition] #screen .hour-map-time { white-space:normal; }
+  html[data-demo-edition] #screen .occupancy-roster { flex:none; gap:.4rem; }
+  html[data-demo-edition] #screen .occupancy-roster-group { flex:none; }
+  html[data-demo-edition] #screen .occupancy-roster-row { min-height:60px; flex:none; }
+  html[data-demo-edition] #screen .occupancy-roster-row .occupancy-cell { overflow-wrap:anywhere; }
+  html[data-demo-edition] #screen .occupancy-booking-name,
+  html[data-demo-edition] #screen .occupancy-booking-placeholder { font-size:.78rem; }
+  html[data-demo-edition] #screen .occupancy-booking-type,
+  html[data-demo-edition] #screen .occupancy-booking-meta .occupancy-booking-time { font-size:.68rem; }
+  html[data-demo-edition] #screen .fixture-list { grid-template-columns:minmax(0,1fr); }
+  html[data-demo-edition] #screen .fixture-card { min-width:0; overflow-wrap:anywhere; }
+  html[data-demo-edition] #screen .fixture-content { min-width:0; }
+  html[data-demo-edition] #screen .news-article-scroll { flex:none; height:auto; overflow:auto; }
+  html[data-demo-edition] #screen .wx-hour-list,
+  html[data-demo-edition] #screen[data-weather-layout="hours"] .wx-hour-list {
+    grid-template-columns:repeat(auto-fit,minmax(75px,1fr)); gap:.45rem;
+  }
+  html[data-demo-edition] #screen .wx-day-list,
+  html[data-demo-edition] #screen[data-weather-layout="days"] .wx-day-list {
+    grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); gap:.45rem;
+  }
+  html[data-demo-edition] #screen .wx-radar-map { width:min(100%,480px)!important; max-width:100%; height:auto; }
+  html[data-demo-edition] #screen .wx-pages button { min-height:44px; }
+  html[data-demo-edition] #screen .sponsor-grid {
+    flex:none; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); grid-template-rows:auto; grid-auto-rows:minmax(80px,auto);
+  }
+  html[data-demo-edition] #screen .sponsor-logo { min-height:80px; }
+  html[data-demo-edition] #screen :is(.partner-board-grid,.news-grid,.df-simple-panels,.df-simple-panels:not(.df-no-holidays)) {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); grid-template-rows:auto;
+  }
+  html[data-demo-edition] #screen .df-simple-display { min-height:0; height:auto; overflow:visible; }
+  html[data-demo-edition] #screen .df-simple-display .df-simple-header { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }
+  html[data-demo-edition] #screen .df-simple-display :is(.df-simple-logo,.df-simple-phone,.df-website-block) {
+    grid-column:1; grid-row:auto; justify-self:stretch; min-width:0;
+  }
+  html[data-demo-edition] #screen .df-simple-display .df-website-block { flex-wrap:wrap; }
+  html[data-demo-edition] body.fixed-screen.caretaker-active>#caretaker-view {
+    order:2; display:flex; flex-direction:column; min-height:0; height:auto; overflow:visible;
+    flex:1 0 auto; padding:.65rem clamp(.65rem,2.5vw,1.5rem);
+  }
+  html[data-demo-edition] #caretaker-view #caretaker-content { min-height:0; flex:none; overflow:visible; }
+  html[data-demo-edition] #caretaker-view .cw-page-list { flex:none; overflow:visible; }
+  html[data-demo-edition] #caretaker-view .cw-home-tiles,
+  html[data-demo-edition] #caretaker-view .cw-next-grid {
+    flex:none; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); grid-template-rows:auto; grid-auto-rows:auto;
+  }
+  html[data-demo-edition] #caretaker-view .cw-home-tiles>.home-tile,
+  html[data-demo-edition] #caretaker-view .cw-home-tiles>.home-tile:nth-child(n+4) {
+    grid-column:auto; min-height:100px; overflow:visible;
+  }
+  html[data-demo-edition] #caretaker-view .cw-next-card { min-height:105px; }
+  html[data-demo-edition] #caretaker-view .cw-next-info,
+  html[data-demo-edition] #caretaker-view .cw-next-details { overflow:visible; }
+  html[data-demo-edition] #caretaker-view .cw-next-details .cw-booking-name {
+    display:block; -webkit-line-clamp:unset; overflow:visible; font-size:.9rem;
+  }
+  html[data-demo-edition] :is(#caretaker-view,#defect-dialog) .cw-header,
+  html[data-demo-edition] #caretaker-view :is(.cw-page-head,.cw-filter,.cw-terminal-head) { flex-wrap:wrap; }
+  html[data-demo-edition] #caretaker-view .cw-booking-frame { min-height:65dvh; flex:none; height:65dvh; }
+  html[data-demo-edition] #product-dialog { width:96vw; height:auto; max-height:92dvh; }
+  html[data-demo-edition] #product-content { flex:1 1 auto; overflow:auto; min-height:0; }
+  html[data-demo-edition] .product-brochure {
+    flex:none; grid-template-columns:minmax(0,1fr); grid-template-rows:auto; overflow:visible; gap:1rem;
+  }
+  html[data-demo-edition] .product-brochure h1 { font-size:clamp(1.5rem,4vw,2.8rem); }
+  html[data-demo-edition] .product-brochure-qr { display:flex; text-align:center; }
+  html[data-demo-edition] .product-brochure-qr>svg { width:min(55vw,220px); height:auto; }
+  html[data-demo-edition] .product-feature h2 { font-size:1rem; }
+  html[data-demo-edition] .product-feature p { font-size:.85rem; }
+  html[data-demo-edition] #product-dialog button { min-height:44px; }
+  html[data-demo-edition] dialog { max-width:96vw; max-height:92dvh; overflow-wrap:anywhere; }
+  html[data-demo-edition] dialog :is(input,select,textarea) { max-width:100%; min-width:0; }
+  html[data-demo-edition] .defect-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:480px) {
+  html[data-demo-edition] body.fixed-screen>#nav,
+  html[data-demo-edition] body.fixed-screen>#nav:has(.nav-info-compact),
+  html[data-demo-edition] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact),
+  html[data-demo-edition] body.fixed-screen.caretaker-active>#caretaker-nav:not([hidden]) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  html[data-demo-edition] #screen .occupancy-timeline-head,
+  html[data-demo-edition] #screen .occupancy-roster-row { grid-template-columns:48px repeat(3,minmax(0,1fr)); gap:.15rem; }
+  html[data-demo-edition] #screen .occupancy-court-ident { flex-direction:column; padding:.15rem; }
+  html[data-demo-edition] #screen .occupancy-roster-row .occupancy-cell { padding:.2rem .15rem; }
+  html[data-demo-edition] #screen .fixture-card { grid-template-columns:minmax(55px,20%) 26px minmax(0,1fr) minmax(42px,16%); }
+  html[data-demo-edition] #screen .fixture-date-range .fixture-day { font-size:.72rem; white-space:normal; }
+  html[data-demo-edition] #screen .greeting-pair { grid-template-columns:minmax(0,1fr); }
+  html[data-demo-edition] #screen .greeting-versus { display:none; }
+  html[data-demo-edition] #screen .partner-board-card.has-request-qr { grid-template-columns:minmax(0,1fr); }
+  html[data-demo-edition] #screen .partner-board-card.has-request-qr .partner-board-qr { justify-self:center; }
+  html[data-demo-edition] #caretaker-view .cw-row { grid-template-columns:36px minmax(0,1fr); }
+  html[data-demo-edition] #caretaker-view .cw-row .cw-absence { grid-column:1/-1; }
+  html[data-demo-edition] #caretaker-view .cw-booking-card { grid-template-columns:minmax(0,1fr); }
+  html[data-demo-edition] #caretaker-view .cw-time-range { white-space:normal; flex-wrap:wrap; }
+}
