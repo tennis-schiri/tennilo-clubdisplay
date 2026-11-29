@@ -20,3 +20,8 @@ if(!$token||!eb_registered_device($db,$token,$now)||eb_registered_device($db,str
 $db->exec('DELETE FROM devices');
 if(eb_registered_device($db,$token,$now))throw new RuntimeException('revoked browser still authorized');
 echo "NTC eBuSy adapter and browser access tests OK\n";
+
+$private=[];$matchRows=[];eb_slots([['id'=>11,'name'=>'Halle 1']],$rows,'indoor',$start,$tz,$matchRows,$private);
+if(count($private)!==2||!preg_match('/^[a-f0-9]{64}$/D',$private[0]['id'])||str_contains(json_encode($private),'SECRET'))throw new RuntimeException('caretaker feed');
+$private=[];eb_slots([['id'=>11,'name'=>'Halle 1']],$future,'indoor',$start,$tz,$matchRows,$private);
+if(count($private)!==2||strtotime($private[0]['start'])<=$start+10800)throw new RuntimeException('extended caretaker horizon');

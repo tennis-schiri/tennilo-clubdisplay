@@ -147,6 +147,16 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
   php -r '$pin=getenv("ADMIN_PIN")?: ""; $hash=$pin!==""?password_hash($pin,PASSWORD_BCRYPT):""; file_put_contents($argv[1],"<?php\nreturn ".var_export(["hash"=>$hash],true).";\n");' "$tmp/devices-config.php"
   upload "$tmp/devices-config.php" devices-private/config.php
   upload public/ntc/devices.php devices.php
+  # Optional dedicated caretaker PIN, separate from the admin/fullscreen PIN.
+  php -r '$pin=getenv("CARETAKER_PIN")?: ""; if($pin!==""&&!preg_match("/^[0-9]{6,20}$/D",$pin)){fwrite(STDERR,"Caretaker PIN must contain 6 to 20 digits\n");exit(1);} file_put_contents($argv[1],"<?php\nreturn ".var_export(["hash"=>$pin!==""?password_hash($pin,PASSWORD_BCRYPT):""],true).";\n");' "$tmp/caretaker-config.php"
+  upload "$tmp/caretaker-config.php" devices-private/caretaker-config.php
+  php -l public/ntc/caretaker.php
+  php tests/caretaker-test.php
+  upload public/ntc/caretaker.php caretaker.php
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/caretaker.php")"
+  [[ "$code" == 405 ]] || { echo "::error::Caretaker endpoint not executing correctly"; exit 1; }
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/devices-private/caretaker.sqlite")"
+  [[ "$code" == 403 ]] || { echo "::error::Caretaker database not protected"; exit 1; }
   php -l public/ntc/booking-widget.php
   upload public/ntc/booking-widget.php booking-widget.php
   curl --fail --silent --show-error --max-time 25 "https://$DOMAIN/booking-widget.php?release=$RELEASE_ID" -o "$tmp/booking-widget"

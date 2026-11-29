@@ -33,6 +33,7 @@ jobs:
           FTP_USER: ${{ secrets.NTC_FTP_USER }}
           FTP_PASSWORD: ${{ secrets.NTC_FTP_PASSWORD }}
           ADMIN_PIN: ${{ secrets.NTC_ADMIN_PIN }}
+          CARETAKER_PIN: ${{ secrets.NTC_CARETAKER_PIN }}
           EBUSY_API_USER: ${{ secrets.NTC_EBUSY_API_USERNAME }}
           EBUSY_API_PASSWORD: ${{ secrets.NTC_EBUSY_API_PASSWORD }}
           EBUSY_DISPLAY_IP: ${{ secrets.NTC_EBUSY_DISPLAY_IP }}

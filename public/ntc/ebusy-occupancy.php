@@ -83,7 +83,7 @@ function eb_label(array $b):string{
     }
     return $names?implode(' / ',array_slice(array_unique($names),0,4)):$display;
 }
-function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone $tz,array &$matchBookings=[]): array {
+function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone $tz,array &$matchBookings=[],array &$caretakerBookings=[]): array {
     $expected=$area==='indoor'?2:7;$map=[];$numbers=[];
     foreach($courts as $c){
         if(!is_array($c)||!is_int($c['id']??null)||$c['id']<1)throw new RuntimeException('court_id');
@@ -101,6 +101,12 @@ function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone
         $a=eb_time($b['date']??'',$b['fromTime']??'',$tz);$z=eb_time($b['date']??'',$b['toTime']??'',$tz);
         if($z<=$a)throw new RuntimeException('booking_range');
         $court=$map[$b['courtId']];
+        if($z>$start){
+            $category=eb_category($b);$label=eb_label($b);
+            // Opaque identifier; never return the vendor booking code or other raw fields.
+            $identity=hash('sha256',json_encode([$area,$court,$a,$z,$category,$b['id']??$b['bookingCode']??$label],JSON_INVALID_UTF8_SUBSTITUTE));
+            $caretakerBookings[]=['id'=>$identity,'area'=>$area,'court'=>$court,'start'=>gmdate('Y-m-d\TH:i:s.000\Z',$a),'end'=>gmdate('Y-m-d\TH:i:s.000\Z',$z),'category'=>$category,'label'=>$label];
+        }
         $team=eb_match_team($b);
         if($team!==''&&$z>$start)$matchBookings[]=['team'=>$team,'area'=>$area,'court'=>$court,'start'=>gmdate('Y-m-d\TH:i:s.000\Z',$a),'end'=>gmdate('Y-m-d\TH:i:s.000\Z',$z)];
         if($a<$start+10800&&$z>$start)$intervals[$court][]=[$a,$z,$b['type']==='BLOCKING',eb_label($b),eb_category($b),eb_display($b['bookingTypeName']??null)];
@@ -142,7 +148,7 @@ function eb_snapshot(array $cfg,int $now,array &$diagnostics=[]): array {
     $from=$local->format('Y-m-d');$to=$local->modify('+7 days')->format('Y-m-d');
     // Local booking times are ambiguous on DST transition days. Fail closed.
     if(count($tz->getTransitions($start-86400,$start+86400))>1)throw new RuntimeException('dst_transition');
-    $slots=[];$failure=null;$results=[];$matchBookings=[];
+    $slots=[];$failure=null;$results=[];$matchBookings=[];$caretakerBookings=[];
     foreach(['indoor'=>'court/modules/3076','outdoor'=>'lite/modules/1731'] as $area=>$path){
         foreach(['courts','reservations'] as $kind){
             $endpoint=$path.'/'.$kind;
@@ -161,10 +167,10 @@ function eb_snapshot(array $cfg,int $now,array &$diagnostics=[]): array {
     }
     if($failure)throw $failure;
     foreach($results as $area=>$data){
-        try{$slots=array_merge($slots,eb_slots($data['courts'],$data['reservations'],$area,$start,$tz,$matchBookings));$diagnostics[$area.'_mapping']='ok';}
+        try{$slots=array_merge($slots,eb_slots($data['courts'],$data['reservations'],$area,$start,$tz,$matchBookings,$caretakerBookings));$diagnostics[$area.'_mapping']='ok';}
         catch(Throwable $e){$diagnostics[$area.'_mapping']='failed';throw $e;}
     }
-    return ['status'=>'ok','fetchedAt'=>$now,'slots'=>$slots,'matchBookings'=>$matchBookings];
+    return ['status'=>'ok','fetchedAt'=>$now,'slots'=>$slots,'matchBookings'=>$matchBookings,'caretakerBookings'=>$caretakerBookings];
 }
 // Authorization is checked on every request before reading the occupancy cache.
 define('CD_DEVICE_LIBRARY_ONLY',true);
@@ -206,4 +212,6 @@ if(!is_array($cache)||($cache['retryAt']??0)<=$now){
 }
 fclose($lock);$data=$cache['data']??['status'=>'unavailable'];
 if($check)eb_reply(200,['status'=>$data['status'],'reason'=>$data['reason']??null,'slotCount'=>count($data['slots']??[]),'endpoints'=>$cache['diagnostics']??[],'labeledSlots'=>count(array_filter($data['slots']??[],fn($s)=>count(array_filter($s['bookings']??[],fn($b)=>($b['displayLabel']??'')!==''))>0)),'matchBookingCount'=>count($data['matchBookings']??[]),'onsiteConfigured'=>filter_var($ip,FILTER_VALIDATE_IP)!==false]);
+// The extended seven-day caretaker feed is private; the public display keeps its existing three-hour scope.
+unset($data['caretakerBookings']);
 eb_reply(200,$data['status']==='ok'?$data:['status'=>'unavailable']);
