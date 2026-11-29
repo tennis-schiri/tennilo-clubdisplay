@@ -230,3 +230,17 @@ assert.match(interimHtml,/Zwischenstand/);assert.match(interimHtml,/2:1/);assert
 assert.equal(vm.runInContext("fixtureInFilter(leagueData.matches[0],'home',Date.parse('2027-01-02T10:00:00+01:00'))",dateCtx),true);
 assert.equal(vm.runInContext("fixtureInFilter({...leagueData.matches[0],rescheduled_at:null},'home',Date.parse('2027-01-02T10:00:00+01:00'))",dateCtx),false);
 console.log('Interim fixture score, continuation and report navigation OK');
+
+dateCtx.leagueData.matches=[{...baseFixture,date:'2026-11-28T16:00:00+01:00',score:null,status:'in_progress',interim_score:'3:2',report:{id:'13005819'}}];
+dateCtx.view='teams';dateCtx.matchFilter='results';
+const officialInterim=vm.runInContext('matchView()',dateCtx);
+assert.match(officialInterim,/class="fixture-interim-heading">Zwischenstand/);
+assert.match(officialInterim,/3:2/);
+assert.match(officialInterim,/Noch nicht beendet/);
+assert.match(officialInterim,/match-report:13005819/);
+dateCtx.view='info';
+const passiveInterim=vm.runInContext('matchView("results")',dateCtx);
+assert.match(passiveInterim,/class="fixture-interim-heading">Zwischenstand/);
+assert.match(passiveInterim,/3:2/);
+assert.doesNotMatch(passiveInterim,/match-report:13005819/);
+console.log('Official Zwischenstand label in interactive and rotating results OK');

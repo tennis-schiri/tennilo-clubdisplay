@@ -46,7 +46,7 @@ function parseMeetingReport(string $html): array {
             foreach($cells as $i=>$cell){
                 if($positions[$i]<$setStart){
                     $players=[];
-                    foreach($xp->query('.//a',$cell) as $link){$name=cleanText($link->textContent);if($name!=='')$players[]=$name;}
+                    foreach($xp->query('.//a',$cell) as $link){$name=cleanText(preg_replace('/\s*\(\d+(?:\s*,\s*LK\s*[\d.,]+)?\)\s*$/u','',cleanText($link->textContent))??'');if($name!=='')$players[]=$name;}
                     if(!$players && preg_match('/[\p{L}]/u',$values[$i]) && !preg_match('/^(Einzel|Doppel|Gesamt)$/iu',$values[$i])){
                         $players=array_values(array_filter(array_map('cleanText',preg_split('/\R/u',str_replace(['<br>','<br/>','<br />'],"\n",strip_tags($dom->saveHTML($cell),'<br>')))?:[])));
                     }
@@ -69,7 +69,7 @@ function fixtureScheduleStatus(string $label,string $date,?string $score): array
     if(preg_match('/\bunterbrochen\b/iu',$label))$out=['status'=>'interrupted','interim_score'=>$score];
     elseif(preg_match('/\b(?:abgesagt|annulliert)\b/iu',$label))$out=['status'=>'cancelled','cancelled'=>true];
     elseif(preg_match('/\b(?:verschoben|verlegt|ursprünglich am)\b/iu',$label))$out=['status'=>'postponed'];
-    elseif(preg_match('/\b(?:Zwischenergebnis|läuft|in Bearbeitung)\b/iu',$label))$out=['status'=>'in_progress','interim_score'=>$score];
+    elseif(preg_match('/\b(?:Zwischenstand|Zwischenergebnis|läuft|in Bearbeitung)\b/iu',$label))$out=['status'=>'in_progress','interim_score'=>$score];
     if(!$out)return [];
     $zone=new DateTimeZone('Europe/Berlin');$current=new DateTimeImmutable($date,$zone);
     if(preg_match('/(?:unterbrochen|ursprünglich)\s+am\s+(\d{1,2})\.(\d{1,2})\.(?:(20\d{2})\b)?(?:\s+(\d{1,2}:\d{2}))?/iu',$label,$m)){
@@ -255,12 +255,12 @@ function getMeetings(): array {
     if (!$lock) throw new RuntimeException('Cache unavailable');
     try {
         if (!flock($lock,LOCK_EX)) throw new RuntimeException('Cache unavailable');
-        $legacy = is_file($dir.'/meetings-v3.json') ? json_decode((string)file_get_contents($dir.'/meetings-v3.json'),true) : null;
-        $cache = is_file($dir.'/meetings-v4.json') ? json_decode((string)file_get_contents($dir.'/meetings-v4.json'),true) : null;
+        $legacy = is_file($dir.'/meetings-v4.json') ? json_decode((string)file_get_contents($dir.'/meetings-v4.json'),true) : null;
+        $cache = is_file($dir.'/meetings-v5.json') ? json_decode((string)file_get_contents($dir.'/meetings-v5.json'),true) : null;
         $now = time();
         if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return stampFixtureResults($cache,$cache,$now)+['status'=>'ok'];
-        if (!is_file($dir.'/retry-v4') || $now-(int)file_get_contents($dir.'/retry-v4')>=NULIGA_RETRY) {
-            file_put_contents($dir.'/retry-v4',(string)$now,LOCK_EX);
+        if (!is_file($dir.'/retry-v5') || $now-(int)file_get_contents($dir.'/retry-v5')>=NULIGA_RETRY) {
+            file_put_contents($dir.'/retry-v5',(string)$now,LOCK_EX);
             try {
                 $data = stampFixtureResults(parseMeetings(fetchSource()),is_array($cache)?$cache:(is_array($legacy)?$legacy:null),$now);
                 $data['fetchedAt'] = $now;
@@ -272,7 +272,7 @@ function getMeetings(): array {
                         break;
                     }
                 }
-                if (file_put_contents($dir.'/meetings-v4.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v4.tmp',$dir.'/meetings-v4.json')) throw new RuntimeException('Cache write failed');
+                if (file_put_contents($dir.'/meetings-v5.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v5.tmp',$dir.'/meetings-v5.json')) throw new RuntimeException('Cache write failed');
                 return $data+['status'=>'ok'];
             } catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); }
         }

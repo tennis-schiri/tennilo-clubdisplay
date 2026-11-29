@@ -82,3 +82,14 @@ check(enrichFixtureProgress(['matches'=>[$missing]],$feed)['matches'][0]['report
 $feed['matches'][]=$feed['matches'][0];
 check(enrichFixtureProgress(['matches'=>[$missing]],$feed)['matches'][0]['report']===null,'Ambiguous reports rejected');
 echo "Interrupted fixture and partial report tests OK\n";
+
+// Regression: real nuLiga wording for a published but unfinished team match.
+$interim=str_replace(['>anzeigen</a>','3 : 3'],['>Zwischenstand</a>','3:2'],$linked);
+$f=parseMeetings($interim)['matches'][1];
+check($f['status']==='in_progress'&&$f['score']===null&&$f['interim_score']==='3:2'&&$f['report']['id']==='13006055','Exact nuLiga Zwischenstand label');
+check(!isset($f['rescheduled_at']),'No continuation date published');
+$openReport=str_replace(['<a>Spieler A</a>','<td>6:2</td><td>6:3</td><td></td><td>1:0</td>'],['<a>Spieler A (2, LK13,8)</a>','<td>6:7</td><td>1:1</td><td></td><td></td>'],$reportHtml);
+$rows=parseMeetingReport($openReport);
+check($rows['singles'][0]['home']===['Spieler A'],'Remove rank and LK metadata from player name');
+check($rows['doubles'][0]['sets']===['6:7','1:1','']&&$rows['doubles'][0]['points']==='','Unfinished doubles with published set scores');
+echo "Exact Zwischenstand label and unfinished doubles regression OK\n";

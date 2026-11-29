@@ -1432,3 +1432,7 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
 .fixture-continuation {display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:baseline;color:#f0ce70;font-size:clamp(.68rem,1vw,1.05rem);min-width:0}
 .fixture-continuation strong {overflow-wrap:anywhere}
 @media(max-width:700px){.fixture-continuation{display:grid;gap:.1rem}.fixture-interim-label{font-size:.65rem}}
+
+/* Explicit label in normal and rotating result views, independent of theme. */
+.fixture-interim .fixture-interim-heading {color:#302200;background:#f2ce72;font-weight:850;font-size:clamp(.65rem,1.05vw,1.1rem);padding:.18em .35em;border-radius:4px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.fixture-interim .fixture-interim-label {color:#fff4cc;font-weight:700}
