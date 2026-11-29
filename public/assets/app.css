@@ -1138,3 +1138,21 @@ html body.caretaker-active #caretaker-view .cw-issue-count{background:var(--cyan
 #caretaker-view .cw-page-head{flex:0 0 auto;margin:0;min-height:0}
 #caretaker-view .cw-filter{margin-left:auto}
 @media(max-width:700px){html body.caretaker-active #caretaker-view .cw-booking-card{grid-template-columns:clamp(88px,24vw,145px) 38px minmax(0,1fr) clamp(74px,22vw,120px)}.cw-time-range{flex-direction:column;font-size:clamp(1rem,4vw,1.6rem);gap:0}.cw-time-dash{display:none}.cw-booking-time .fixture-weekday{font-size:.54rem;white-space:normal;text-align:center}.cw-court-strip strong{font-size:.95rem}#caretaker-view .cw-booking-name{font-size:.85rem}#caretaker-view .cw-booking-meta{font-size:.63rem}html body.caretaker-active #caretaker-view .cw-absence{min-height:36px;font-size:.63rem;padding:.25rem .2rem}#caretaker-view .cw-booking-action{padding:.2rem;font-size:.64rem}}
+
+/* Nine courts, one fixed screen. Chronological cards, including courts with no known next booking. */
+html body.fixed-screen.caretaker-active>header,html body.fixed-screen.caretaker-active>#caretaker-nav,html body.fixed-screen.caretaker-active>footer{background:var(--cw-chrome);border-color:var(--line)}
+.cw-next-grid{flex:1 1 0;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(.25rem,.65vw,.65rem)}
+html body.caretaker-active #caretaker-view .cw-next-card{grid-template-columns:clamp(34px,4.2vw,68px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;align-items:stretch}
+.cw-next-card .cw-next-info{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);align-content:center;overflow:hidden}
+.cw-next-when{background:var(--cyan);color:var(--cw-dark);padding:clamp(.18rem,.45vh,.4rem) .35rem;display:grid;justify-items:center;gap:.1rem;min-width:0;line-height:1.05}
+.cw-next-when .cw-time-range{font-size:clamp(.95rem,min(2.1vw,3.8vh),2.15rem)}
+.cw-next-when .fixture-weekday{font-size:clamp(.55rem,.9vw,.9rem)}
+.cw-next-details{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.12rem;padding:clamp(.15rem,.45vw,.4rem);overflow:hidden}
+#caretaker-view .cw-next-details .cw-booking-name{font-size:clamp(.72rem,min(1.35vw,2.4vh),1.35rem);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#caretaker-view .cw-next-details .cw-booking-meta{font-size:clamp(.6rem,.8vw,.9rem)}
+.cw-next-empty-card .cw-next-info{grid-template-rows:1fr}
+.cw-next-empty-card .cw-next-when{background:transparent;color:var(--muted);place-content:center;text-align:center;padding:.3rem}
+.cw-next-empty{font-size:clamp(.65rem,1.05vw,1.05rem)}
+.cw-next-blocked .cw-next-when{background:#a18151}
+.cw-next-summary,.cw-next-note{color:var(--muted);font-size:clamp(.65rem,.85vw,.9rem);margin:0;flex:none}
+@media(max-width:700px){.cw-next-grid{gap:.22rem}html body.caretaker-active #caretaker-view .cw-next-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}html body.caretaker-active #caretaker-view .cw-next-card .cw-court-strip{flex-direction:row;padding:.1rem;gap:.25rem}.cw-next-card .cw-court-strip .section-icon{width:14px}.cw-next-card .cw-court-strip strong{font-size:.8rem}.cw-next-when{padding:.2rem .1rem}.cw-next-when .cw-time-range{flex-direction:row;gap:.12em;font-size:clamp(.65rem,2.4vw,1.2rem)}.cw-next-when .cw-time-dash{display:inline}.cw-next-when .fixture-weekday{font-size:.55rem}#caretaker-view .cw-next-details .cw-booking-name{font-size:.7rem}#caretaker-view .cw-next-details .cw-booking-meta{font-size:.57rem}.cw-next-summary,.cw-next-note{font-size:.6rem}}

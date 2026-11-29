@@ -1910,6 +1910,23 @@ function cwFitPage(){
 function cwPageList(title,rows,empty,extra=''){
   return '<div class="match-heading cw-page-head"><h1>'+esc(title)+'</h1>'+extra+'</div><div class="cw-page-list">'+(rows.join('')||'<p class="muted">'+esc(empty)+'</p>')+'</div><div class="match-pages cw-pager"><button type="button" data-cw-step="-1" aria-label="'+tr('Vorherige Seite','Previous page')+'">‹</button><span class="match-page-number cw-page-number">1 / 1</span><button type="button" data-cw-step="1" aria-label="'+tr('Nächste Seite','Next page')+'">›</button></div>';
 }
+function cwNextOverview(data){
+  const next=new Map();
+  for(const b of data.next||[]){
+    const id=cwCourt(b),start=Date.parse(b.start);
+    if(!/^(?:[1-7]|H[12])$/.test(id)||!Number.isFinite(start))continue;
+    if(!next.has(id)||start<Date.parse(next.get(id).start))next.set(id,b);
+  }
+  const courts=['1','2','3','4','5','6','7','H1','H2'];
+  courts.sort((a,b)=>(next.has(a)?Date.parse(next.get(a).start):Infinity)-(next.has(b)?Date.parse(next.get(b).start):Infinity)||0);
+  const date=s=>new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit'}).format(new Date(s));
+  const cards=courts.map(id=>{
+    const b=next.get(id),blocked=b?.category==='blocked';
+    const when=b?'<time class="cw-next-when" datetime="'+esc(b.start)+'"><span class="fixture-weekday">'+esc(date(b.start))+'</span><strong class="cw-time-range"><span>'+esc(occupancyTime(b.start))+'</span><span class="cw-time-dash">–</span><span>'+esc(occupancyTime(b.end))+'</span></strong></time>':'<div class="cw-next-when"><span class="cw-next-empty">'+(data.ready?tr('Keine weitere Buchung bekannt','No further booking known'):tr('Keine Daten','No data'))+'</span></div>';
+    return '<article class="fixture-card cw-next-card'+(!b?' cw-next-empty-card':blocked?' cw-next-blocked':'')+'" data-cw-court="'+id+'"><div class="fixture-court-strip cw-court-strip">'+sectionIcon('courts')+'<strong>'+id+'</strong></div><div class="cw-next-info">'+when+(b?'<div class="cw-next-details"><strong class="cw-booking-name">'+esc(b.label||occupancyCategoryLabel(b.category))+'</strong><span class="cw-booking-meta">'+esc(occupancyCategoryLabel(b.category))+'</span></div>':'')+'</div></article>';
+  });
+  return '<div class="match-heading cw-page-head"><h1>'+tr('Nächste Buchung je Platz','Next booking per court')+'</h1><span class="cw-next-summary">'+tr('Alle 9 Plätze · nach Beginn sortiert','All 9 courts · sorted by start')+'</span></div><div class="cw-next-grid">'+cards.join('')+'</div><p class="cw-next-note">'+tr('Nur bekannte Folgebuchungen. Fehlende Buchungsdaten bedeuten nicht automatisch freie oder bespielbare Plätze.','Known upcoming bookings only. Missing booking data does not mean a court is free or playable.')+'</p>';
+}
 function cwRender(data){
   if(!cwActive()||!cwUntil||cwBookingOpen)return;
   cwLastData=data;
@@ -1932,7 +1949,7 @@ function cwRender(data){
     ];
     cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart · Übersicht','Caretaker · Overview')+'</h1></div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
   }else if(cwPage==='current')cwContent.innerHTML=cwPageList(tr('Aktuell belegte Plätze','Currently booked courts'),(data.current||[]).map(b=>row(b,true)),empty);
-  else if(cwPage==='next')cwContent.innerHTML=cwPageList(tr('Nächste Buchung je Platz','Next booking per court'),(data.next||[]).map(b=>row(b,false)),empty);
+  else if(cwPage==='next')cwContent.innerHTML=cwNextOverview(data);
   else if(cwPage==='issues'){
     const issues=data.issues||[],done=data.completedIssues||[],toggle='<div class="tabs cw-filter"><button type="button" data-cw-archive="false" aria-pressed="'+!cwArchive+'">'+tr('Offen','Open')+' ('+issues.length+')</button><button type="button" data-cw-archive="true" aria-pressed="'+cwArchive+'">'+tr('Erledigt','Completed')+' ('+done.length+')</button></div>';
     cwContent.innerHTML=cwPageList(tr('Platzwart-Buch','Maintenance book'),(cwArchive?done:issues).map(b=>cwIssueCard(b,cwArchive)),cwArchive?tr('Noch keine erledigten Meldungen.','No completed reports yet.'):tr('Keine offenen Meldungen.','No open reports.'),toggle);

@@ -446,3 +446,7 @@ NTC und TENNILO PLUS: gleiche feste Bildschirmaufteilung (Header, Inhaltsbereich
 
 ## 0.5.34 – Einheitliches Platzwart-Design
 Aktuelle und kommende Buchungen als normale Fixture-Karten: breites goldenes Datum-/Zeitfeld mit deutlich größeren Beginn-/Endzeiten, eigener Platzstreifen mit Tennisplatzsymbol, Buchungsname und Kategorie sowie separate Status-/Aktionsspalte. Auf kleinen Displays Zeiten untereinander. Normale Kacheln mit Pfeilen, Tabs und Seitensteuerung. Durchgängige violett-goldene Farbwelt für Header, Footer, Navigation, Karten, Buttons, PIN-Feld und Meldungen; explizite Überschreibung der NTC-spezifischen Standardfarben nur im PW-Modus. Vereinslogo, Schadenskizze und externe eBuSy-Oberfläche unverändert. Kein Scrollen des ClubDisplay; automatische Seitenaufteilung bleibt. Browserprüfung für Zeitgröße und Farbkonsistenz.
+
+
+## 0.5.35 – Nächste Buchungen auf einer Seite
+PW-Modus (NTC/TENNILO PLUS): feste 3×3-Übersicht aller neun Plätze 1–7/H1/H2, keine Seitennavigation oder Scrollleiste. Chronologisch nach nächstem bekannten Beginn, Plätze ohne bekannte Folgebuchung am Ende, fehlende Daten nicht als frei interpretieren. Beginn/Ende, Datum, Platz, Buchungsart und Name weiterhin sichtbar. Kompakte Mobilansicht. Aktuelle Buchungen und übrige PW-Seiten unverändert; Header-/Nav-/Footer-Farbpriorität korrigiert.
