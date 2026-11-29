@@ -479,3 +479,6 @@ Ausschließlich das Ergebnisfeld abgeschlossener Punktspiele erhält einen zurü
 
 ## 0.5.44 – Einheitliche Punktspielkarten
 NEU, Zwischenstand, Matchlink und Nachholtermin werden innerhalb der vorhandenen Kartenhöhe dargestellt. Ergebnis- und Metadatenfelder sind größenbegrenzt; Datum, Mannschaften und Plätze bestimmen die Kartenhöhe. Browsertest vergleicht identische Begegnungen mit und ohne Zusatzangaben auf Desktop, Tablet und Smartphone. Kalender- und Platzwartkarten bleiben unberührt.
+
+## 0.5.45 – Mannschaftstabellen im Normalmodus
+Punktspiele > Tabellen: kompakte saisonbezogene Mannschaftsübersicht, mit Gruppen-Overlay (vollständige Tabelle und Spielplan aller Vereine) und verschachteltem Spielbericht. NTC nutzt das vorhandene teams.json und ausschließlich die dort referenzierten offiziellen nuLiga-Gruppen. Berichte werden gegen die veröffentlichten Matchpunkte geprüft. TENNILO-Demo nutzt ausschließlich fiktive Daten. Infomodus unverändert.

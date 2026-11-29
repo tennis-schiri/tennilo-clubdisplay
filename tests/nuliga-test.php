@@ -93,3 +93,13 @@ $rows=parseMeetingReport($openReport);
 check($rows['singles'][0]['home']===['Spieler A'],'Remove rank and LK metadata from player name');
 check($rows['doubles'][0]['sets']===['6:7','1:1','']&&$rows['doubles'][0]['points']==='','Unfinished doubles with published set scores');
 echo "Exact Zwischenstand label and unfinished doubles regression OK\n";
+
+
+$group='<table><tr><th>Datum</th><th>Heimmannschaft</th><th>Gastmannschaft</th><th>Matchpunkte</th><th>Sätze</th><th>Spiele</th><th>Spielbericht</th></tr><tr><td>28.11.2026 10:00</td><td>TC A</td><td>TC B</td><td>3:2</td><td>5:4</td><td>30:25</td><td><a href="meetingReport?championship=TVBB&amp;meeting=123">Zwischenstand</a></td></tr><tr><td>05.12.2026 14:00</td><td>TC C</td><td>TC D</td><td>0:0</td><td></td><td></td><td>offen</td></tr></table>';
+$g=parseGroupFixtures($group);
+check(count($g)===2&&$g[0]['home']==='TC A'&&$g[0]['interim_score']==='3:2'&&$g[0]['score']===null,'All group fixtures and interim score');
+check($g[1]['score']===null&&$g[1]['time']==='14:00','Future group match');
+check(canonicalGroupUrl('https://evil.example/groupPage?group=123&championship=TVBB')===null,'Only official group links');
+$snap=standingsSnapshot(['updated'=>'2026-11-29T10:00:00+01:00','teams'=>[['name'=>'Herren 50','season'=>'Winter 2026/2027','id'=>'t1','group'=>'VL','group_url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/groupPage?group=123&championship=TVBB','table'=>[['rank'=>2,'name'=>'NTC 93','own'=>true,'points'=>'4:2','played'=>'3']]]]]);
+check($snap['teams'][0]['rank']===2&&$snap['teams'][0]['points']==='4:2','Standing snapshot from club feed');
+echo "Group standings and schedule OK\n";

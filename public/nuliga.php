@@ -218,6 +218,7 @@ function fetchSource(string $url=NULIGA_URL, int $redirects=0): string {
     // Follow only HTTPS redirects to the same fixed TVBB report, never a user-supplied host.
     if($ok && $status>=300 && $status<400 && $redirects<3 && is_string($redirect) && $redirect!==''){
         $parts=parse_url($redirect);$original=meetingReportLink($url);$target=meetingReportLink($redirect);
+        if(canonicalGroupUrl($url)!==null&&canonicalGroupUrl($url)===canonicalGroupUrl($redirect)&&preg_match('~^/cgi-bin/WebObjects/nuLigaTENDE\.woa/(?:[0-9]+/)?wa/groupPage$~D',$parts['path']??''))return fetchSource($redirect,$redirects+1);
         if($original && $target && $original['id']===$target['id'] && ($parts['scheme']??'')==='https' && strtolower($parts['host']??'')==='tvbb.liga.nu' && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port']) && preg_match('~^/cgi-bin/WebObjects/nuLigaTENDE\\.woa/(?:[0-9]+/)?wa/meetingReport$~D',$parts['path']??''))return fetchSource($redirect,$redirects+1);
     }
     if (!$ok || $status !== 200 || $body === '') throw new RuntimeException('nuLiga request failed');
@@ -364,10 +365,145 @@ function getMatchcenterFeed(): array {
     @file_put_contents($file,json_encode(['fetchedAt'=>time(),'feed'=>$feed],JSON_UNESCAPED_UNICODE),LOCK_EX);
     return $feed;
 }
+
+// Public NTC group standings, using the existing website snapshot for the table
+// and the official group schedule for every pairing (not only NTC matches).
+function standingsCache(string $key,int $ttl,callable $load): array {
+    $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
+    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
+    $file=$dir.'/standings-'.hash('sha256',$key).'.json';
+    $lock=fopen($file.'.lock','c');if(!$lock)throw new RuntimeException('Lock unavailable');
+    try{
+        if(!flock($lock,LOCK_EX))throw new RuntimeException('Lock unavailable');
+        $old=is_file($file)?json_decode((string)file_get_contents($file),true):null;
+        $now=time();
+        if(is_array($old)&&$now-($old['cachedAt']??0)<$ttl)return $old['value']+['status'=>'ok'];
+        try{
+            $value=$load();
+            file_put_contents($file.'.tmp',json_encode(['cachedAt'=>$now,'value'=>$value],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX);
+            rename($file.'.tmp',$file);
+            return $value+['status'=>'ok'];
+        }catch(Throwable $e){
+            if(is_array($old)&&$now-($old['cachedAt']??0)<7*86400)return array_merge($old['value'],['status'=>'stale']);
+            throw $e;
+        }
+    }finally{fclose($lock);}
+}
+function canonicalGroupUrl(string $url): ?string {
+    $p=parse_url($url);
+    if(!$p||($p['scheme']??'')!=='https'||strtolower($p['host']??'')!=='tvbb.liga.nu'||isset($p['user'])||isset($p['pass'])||isset($p['port'])||basename($p['path']??'')!=='groupPage')return null;
+    parse_str($p['query']??'',$q);
+    if(!is_string($q['group']??null)||!preg_match('/^\d{1,12}$/D',$q['group'])||!is_string($q['championship']??null)||strlen($q['championship'])>150)return null;
+    return 'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/groupPage?'.http_build_query(['championship'=>$q['championship'],'group'=>$q['group']]);
+}
+function standingsSnapshot(array $feed): array {
+    $teams=[];
+    foreach($feed['teams']??[] as $team){
+        if(!is_array($team)||!is_string($team['name']??null)||!is_string($team['season']??null))continue;
+        foreach(array_merge([$team],is_array($team['rounds']??null)?$team['rounds']:[]) as $group){
+            if(!is_array($group))continue;
+            $url=canonicalGroupUrl(is_string($group['group_url']??null)?$group['group_url']:'');
+            if(!$url)continue;
+            $id=substr(hash('sha256',$team['season'].'|'.($team['id']??$team['name']).'|'.$url),0,24);
+            $table=[];
+            foreach($group['table']??[] as $row){
+                if(!is_array($row)||!is_string($row['name']??null)||!is_int($row['rank']??null))continue;
+                $item=['rank'=>$row['rank'],'name'=>$row['name'],'own'=>($row['own']??false)===true];
+                foreach(['played','wins','draws','losses','points','match_points','sets','games','promotion_status','relegation_status'] as $k)$item[$k]=is_scalar($row[$k]??null)?(string)$row[$k]:'';
+                $table[]=$item;
+            }
+            $own=null;foreach($table as $row)if($row['own']){$own=$row;break;}
+            $teams[$id]=['id'=>$id,'name'=>$team['name'],'season'=>$team['season'],'group'=>(string)($group['group']??''),'url'=>$url,'rank'=>$own['rank']??null,'points'=>$own['points']??'','played'=>$own['played']??'','total'=>count($table),'table'=>$table,'placement'=>($group['placement']??false)===true,'dataStatus'=>(string)($group['status']??''),'updated'=>$group['data_updated']??($feed['updated']??null)];
+        }
+    }
+    if(!$teams)throw new RuntimeException('No team standings');
+    return ['teams'=>array_values($teams),'updated'=>$feed['updated']??null];
+}
+function getStandingsSnapshot(): array {
+    return standingsCache('ntc-teams-v1',300,static function(){
+        $data=json_decode(fetchSource('https://neu.ntc93.de/teams.json'),true,512,JSON_THROW_ON_ERROR);
+        if(!is_array($data))throw new RuntimeException('Invalid teams feed');
+        return standingsSnapshot($data);
+    });
+}
+function parseGroupFixtures(string $html): array {
+    $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
+    try{if(!$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING))throw new RuntimeException('Invalid group');}
+    finally{libxml_clear_errors();libxml_use_internal_errors($old);}
+    $xp=new DOMXPath($dom);$matches=[];$found=false;
+    foreach($xp->query('//table') as $table){
+        $header=false;$day=null;$time=null;
+        foreach($xp->query('./tr|./thead/tr|./tbody/tr|./tfoot/tr',$table) as $tr){
+            $cells=[];foreach($xp->query('./td|./th',$tr) as $cell)$cells[]=$cell;
+            $v=array_map(fn($cell)=>cleanText($cell->textContent),$cells);
+            if(in_array('Heimmannschaft',$v,true)&&in_array('Gastmannschaft',$v,true)){$header=true;$found=true;continue;}
+            if(!$header||count($cells)<7)continue;
+            $h=count($cells)-6;$a=$h+1;
+            $lead=implode(' ',array_slice($v,0,$h));
+            if(preg_match('/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b/u',$lead,$m)){
+                $day=checkdate((int)$m[2],(int)$m[1],(int)$m[3])?sprintf('%04d-%02d-%02d',$m[3],$m[2],$m[1]):null;$time=null;
+            }
+            if(preg_match('/\b((?:[01]?\d|2[0-3]):[0-5]\d)\b/',$lead,$m))$time=str_pad($m[1],5,'0',STR_PAD_LEFT);
+            $name=static function($cell)use($xp){foreach($xp->query('.//a',$cell) as $link){$n=cleanText($link->textContent);if($n!==''&&!preg_match('/Routenplan|Karte/i',$n))return $n;}return cleanText($cell->textContent);};
+            $home=$name($cells[$h]);$away=$name($cells[$a]);if(!$home||!$away)continue;
+            $score=preg_match('/^\d+\s*:\s*\d+$/D',$v[$a+1]??'')?preg_replace('/\s+/','',$v[$a+1]):null;
+            $status=$day?fixtureScheduleStatus($v[count($v)-1],$day.'T'.($time??'00:00').':00'.(new DateTimeImmutable($day,new DateTimeZone('Europe/Berlin')))->format('P'),$score):[];
+            // Explicit interim labels also apply to undated placement games.
+            if(!$day&&preg_match('/\b(?:Zwischenstand|Zwischenergebnis|unterbrochen)\b/iu',$v[count($v)-1]))$status=['status'=>'in_progress','interim_score'=>$score];
+            if($score==='0:0'||in_array($status['status']??'',['interrupted','in_progress','postponed','cancelled'],true))$score=null;
+            $report=null;foreach($xp->query('.//a[@href]',$tr) as $link){$report=meetingReportLink($link->getAttribute('href'));if($report)break;}
+            $key=($report['id']??implode('|',[$day,$time,$home,$away]));
+            $matches[$key]=['date'=>$day,'time'=>$time,'home'=>$home,'away'=>$away,'score'=>$score,'report'=>$report]+$status;
+        }
+    }
+    if(!$found)throw new RuntimeException('Group schedule not found');
+    return array_values($matches);
+}
+function getGroupFixtures(array $team): array {
+    return standingsCache('group-v1|'.$team['url'],300,static fn()=>['matches'=>parseGroupFixtures(fetchSource($team['url']))]);
+}
+function groupReport(array $match): array {
+    $score=$match['interim_score']??$match['score']??null;
+    if(!$score||empty($match['report']['url']))throw new RuntimeException('No published result');
+    $raw=parseMeetingReport(fetchSource($match['report']['url']));
+    $totals=[0,0];
+    foreach(array_merge($raw['singles'],$raw['doubles']) as $row){
+        $points=$row['points'];if($points===''||$points==='0:0')continue;
+        if(!preg_match('/^([01])\s*:\s*([01])$/D',$points,$m)||$m[1]===$m[2])throw new RuntimeException('Invalid report points');
+        $totals[0]+=(int)$m[1];$totals[1]+=(int)$m[2];
+    }
+    if(!($raw['singles']||$raw['doubles'])||implode(':',$totals)!==$score)throw new RuntimeException('Report totals mismatch');
+    return $raw;
+}
+function standingsRequest(): void {
+    if(($_SERVER['HTTP_HOST']??'')!=='clubdisplay.ntc93.de'){http_response_code(404);echo json_encode(['status'=>'unavailable']);return;}
+    try{
+        $data=getStandingsSnapshot();
+        if(!isset($_GET['group'])){
+            $data['teams']=array_map(static function($t){unset($t['table'],$t['url']);return $t;},$data['teams']);
+            echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);return;
+        }
+        $id=$_GET['group'];$team=null;
+        if(is_string($id)&&preg_match('/^[a-f0-9]{24}$/D',$id))foreach($data['teams'] as $t)if($t['id']===$id){$team=$t;break;}
+        if(!$team){http_response_code(404);echo json_encode(['status'=>'unavailable']);return;}
+        try{$group=getGroupFixtures($team);}catch(Throwable $e){$group=['status'=>'unavailable','matches'=>[]];}
+        if(isset($_GET['groupReport'])){
+            $reportId=$_GET['groupReport'];$match=null;
+            if(is_string($reportId)&&preg_match('/^\d{1,12}$/D',$reportId))foreach($group['matches'] as $m)if(($m['report']['id']??null)===$reportId){$match=$m;break;}
+            if(!$match){http_response_code(404);echo json_encode(['status'=>'unavailable']);return;}
+            $report=standingsCache('group-report-v1|'.$reportId.'|'.($match['interim_score']??$match['score']??''),300,static fn()=>groupReport($match));
+            echo json_encode($report,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);return;
+        }
+        unset($team['url']);
+        echo json_encode(['status'=>$data['status'],'team'=>$team,'scheduleStatus'=>$group['status'],'matches'=>$group['matches']],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+    }catch(Throwable $e){error_log('ClubDisplay standings: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}
+}
+
 if (defined('CLUBDISPLAY_NULIGA_TEST')) return;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+if(isset($_GET['standings'])){standingsRequest();exit;}
 try { $data = getMeetings(); }
 catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); $data=['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null]; }
 if(isset($_GET['report'])){
