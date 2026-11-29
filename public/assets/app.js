@@ -1382,10 +1382,16 @@ function fitActiveScreen(){
       const total=content.getBoundingClientRect().height;
       const budget=Math.max(1,available-(total-list.getBoundingClientRect().height)-4);
       const groups=[];let group=[],used=0;
+      // A grid consumes vertical space per row, not per individual tile.
+      const rows=[];
       for(const card of cards){
-        const height=card.getBoundingClientRect().height;
-        if(group.length&&used+gap+height>budget){groups.push(group);group=[];used=0;}
-        used+=(group.length?gap:0)+height;group.push(card);
+        const rect=card.getBoundingClientRect(),row=rows[rows.length-1];
+        if(row&&Math.abs(rect.top-row.top)<1){row.cards.push(card);row.height=Math.max(row.height,rect.height);}
+        else rows.push({top:rect.top,height:rect.height,cards:[card]});
+      }
+      for(const row of rows){
+        if(group.length&&used+gap+row.height>budget){groups.push(group);group=[];used=0;}
+        used+=(group.length?gap:0)+row.height;group.push(...row.cards);
       }
       if(group.length)groups.push(group);
       const page=view==='info'?0:Math.max(0,Math.min(isEvent?eventPage:matchPage,groups.length-1));
@@ -1741,7 +1747,13 @@ function standingsView(){
   const ordered=standingOrderedTeams(data,standingsSeason);
   const activeKey=ordered.filter(t=>t.activeHome).map(t=>t.id).join('|');
   if(activeKey!==standingActiveKey){matchPage=0;standingActiveKey=activeKey;}
-  const cards=ordered.map(t=>'<button type="button" class="standing-card'+(t.activeHome?' standing-active-home':'')+'" data-action="standing-team:'+esc(t.id)+'"><span class="standing-rank">'+esc(t.rank??'–')+(t.rank?'.':'')+'</span><span class="standing-name"><strong>'+esc(t.name)+'</strong><small>'+esc(t.group)+(t.dataStatus==='cached'?' · '+tr('Cache','Cached'):'')+(t.activeHome?' <span class="standing-home-marker">● '+tr('Heimspiel · läuft','Home match · in progress')+'</span>':'')+'</small></span><span class="standing-points"><strong>'+esc(t.points||'–')+'</strong><small>'+esc(t.rank&&t.total?tr('Platz ','Rank ')+t.rank+' / '+t.total:tr('Keine Platzierung','No ranking'))+'</small></span><span aria-hidden="true">›</span></button>').join('');
+  // Matchcenter-style tiles: heading, group and equal-width metric blocks.
+  const cards=ordered.map(t=>{
+    const rank=t.rank??'–',points=t.points||'–';
+    const group=t.group||'–';
+    const status=t.activeHome?tr('Heimspiel · läuft','Home match · in progress'):t.dataStatus==='cached'?tr('Zwischengespeichert','Cached'):'';
+    return '<button type="button" class="standing-card'+(t.activeHome?' standing-active-home':'')+'" data-action="standing-team:'+esc(t.id)+'" title="'+esc(t.name+' · '+group+(status?' · '+status:''))+'"><span class="standing-card-heading"><strong>'+esc(t.name)+'</strong><span aria-hidden="true" class="standing-card-arrow">→</span></span><span class="standing-card-group" title="'+esc(group)+'">'+esc(group)+'</span><span class="standing-card-status'+(t.activeHome?' standing-home-marker':'')+'">'+(t.activeHome?'● ':'')+esc(status)+'</span><span class="standing-card-numbers"><span class="standing-stat"><strong class="standing-rank">'+esc(rank)+'</strong><small>'+tr('Tabellenplatz','Rank')+(t.total?' / '+esc(t.total):'')+'</small></span><span class="standing-stat"><strong class="standing-points">'+esc(points)+'</strong><small>'+tr('Punkte','Points')+'</small></span></span></button>';
+  }).join('');
   return '<div class="standing-toolbar"><label>'+tr('Saison','Season')+' <select id="standing-season">'+seasons.map(s=>'<option value="'+esc(s)+'"'+(s===standingsSeason?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><span>'+tr('Mannschaft wählen für Gruppentabelle und Spielplan','Select a team for standings and schedule')+'</span></div><div class="fixture-list standing-list">'+cards+'</div><div class="actions match-pages"><button data-action="match-prev">‹</button><span class="match-page-number"></span><button data-action="match-next">›</button></div><p class="match-source">'+(pilot?tr('Quelle: NTC-Matchcenter · nuLiga','Source: NTC matchcenter · nuLiga'):tr('Fiktive Mannschaften · TENNILO-Demo','Fictional teams · TENNILO demo'))+(data.status==='stale'?' · '+tr('Zwischengespeichert','Cached'):'')+'</p>';
 }
 async function refreshStandings(){

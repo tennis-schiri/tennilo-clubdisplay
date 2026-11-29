@@ -485,3 +485,6 @@ Punktspiele > Tabellen: kompakte saisonbezogene Mannschaftsübersicht, mit Grupp
 
 ## 0.5.46 – Heimspiel-Priorität in der Tabellenübersicht
 Im Normalmodus stehen aktuell angesetzte, noch nicht abgeschlossene Heimspiele im Tabellenreiter oben und erhalten eine dezente grüne Markierung. Zuordnung über veröffentlichte Spielberichts-ID bzw. eindeutig zugeordnete Mannschaft; Zeitfenster nach Spielplan ab Beginn bis maximal sechs Stunden, keine Auswärtsspiele oder abgesagten/unterbrochenen Begegnungen ohne Fortsetzung. Infomodus unverändert.
+
+## 0.5.47 – Kompakte Mannschaftskacheln
+Die Tabellenübersicht im Normalmodus nutzt den Aufbau der NTC-Mannschaftsübersicht: Name, Gruppe, darunter zwei Kennzahlen für Tabellenplatz und Punkte. Fünf Kacheln je Zeile auf großen Displays, vier auf kleineren Desktopansichten und zwei bis drei auf kleinen Displays. Heimspielmarkierung ohne Höhenänderung, Seitenteilung nach vollständigen Rasterzeilen. Overlays und Infomodus unverändert.
