@@ -434,3 +434,7 @@ NTC und TENNILO PLUS: öffentliche Startmenü-Kachel ohne PIN. Außenplätze 1�
 
 ## 0.5.31 – Hallenansicht und Platzwart-Vollansicht
 NTC: eBuSy-Hallenbelegung wie Außenbuchung auf volle Höhe umschaltbar, ohne Neuladen des Iframes; Eingabeschild, inert und pointer-events:none entfernt. Scrollen und Navigieren in der Belegungsansicht möglich. Weiterhin isoliertes credentialless Embed ohne Formular-/Popup-Freigabe; Browser ohne credentialless erhalten strengere Sandbox ohne same-origin. Hallenansicht kehrt nach fünf Minuten statt einer Minute ohne erfasste Interaktion zurück (iframe-Eingaben sind cross-origin). NTC und TENNILO PLUS: Platzwart-Modus und PIN-Eingabe ersetzen die normale Oberfläche vollständig unter dem unveränderten Header. Normale Navigation, Footer und Infobereich ausgeblendet, übrige Header-Aktionen gesperrt; Werkzeug-Symbol und Beenden schließen den Modus. Vollflächige scrollbare Aufgaben-/Buchungsansicht, eBuSy-Terminal nutzt Resthöhe. Bestehende feste serverseitige Fünf-Minuten-Freigabe bleibt; PIN-Eingabe ohne Anmeldung schließt ebenfalls nach fünf Minuten. BASIC unverändert.
+
+
+## 0.5.32 – Orientierung im Platzwart-Buch
+Zwei dezente Bänke links und rechts am unteren Netzende ausschließlich in der Einzelplatz-Skizze der Schadensmeldung und ihrer Darstellung im geschützten Platzwart-Modus. Bestehende Zeichenkoordinaten, Lageplan, Teambegrüßung und Belegungsübersicht unverändert. Browserregression der Hallenansicht an neue Scroll-/Vollhöhenfunktion angepasst.

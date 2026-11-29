@@ -9,6 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
   const u=new URL(route.request().url());
   if(u.hostname==='cd-ebusy.ntc93.de'){
    if(u.pathname==='/resources/js/ebusy.api.js'){if(!apiAvailable)return route.abort();return route.fulfill({contentType:'application/javascript',body:'window.ebusy={createBookingView(id,url,opts){window.widgetOptions=opts;const f=document.createElement("iframe");f.src=url;f.style.height="70vh";f.style.width="100%";document.getElementById(id).append(f);}};'});}
+   if(u.pathname==='/embed/court-module/3076')return route.fulfill({contentType:'text/html',body:'<div style="height:2200px">Mock hall schedule</div>'});
    if(u.pathname==='/embed/lite-module/1731'){requested=true;return route.fulfill({contentType:'text/html',body:'<input id="example" value="mock booking only">'});}
    return route.abort();
   }
@@ -35,7 +36,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await input.inputValue(),'preserved session');
  const full=await assertFilled();assert.ok(full>normal,'Full height grows booking viewport');
  await page.locator('#booking-expand').click();assert.equal(await input.inputValue(),'preserved session');assert.ok(Math.abs(await assertFilled()-normal)<=2,'Normal height restored');
- await page.locator('[data-action="court-mode:indoor"]').click();assert.equal(await page.locator('iframe.hall-frame').getAttribute('inert'),'');assert.equal(await page.locator('iframe.hall-frame').getAttribute('src'),'https://cd-ebusy.ntc93.de/embed/court-module/3076');
+ await page.locator('[data-action="court-mode:indoor"]').click();
+ const hall=page.locator('iframe.hall-frame'),hallBody=page.frameLocator('iframe.hall-frame').locator('body');
+ await hallBody.waitFor();assert.equal(await hall.getAttribute('inert'),null);assert.equal(await hall.getAttribute('src'),'https://cd-ebusy.ntc93.de/embed/court-module/3076');
+ assert.equal(await hall.getAttribute('credentialless'),'');assert.doesNotMatch(await hall.getAttribute('sandbox'),/allow-forms|allow-popups/);
+ assert.equal(await hall.evaluate(e=>getComputedStyle(e).pointerEvents),'auto');
+ const hallNormal=(await hall.boundingBox()).height;await hall.hover();await page.mouse.wheel(0,500);
+ await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,350));
+ assert.ok(await hallBody.evaluate(e=>e.ownerDocument.defaultView.scrollY)>0,'Hall schedule scrolls');
+ await page.locator('#booking-expand').click();assert.ok((await hall.boundingBox()).height>hallNormal,'Hall expands');
+ await page.locator('#booking-expand').click();assert.ok(Math.abs((await hall.boundingBox()).height-hallNormal)<=2,'Hall normal height restored');
  await page.locator('[data-action="court-mode:outdoor"]').click();await page.locator('iframe[src="terminal.php"]').waitFor();
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();

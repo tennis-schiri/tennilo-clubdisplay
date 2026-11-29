@@ -214,3 +214,10 @@ assert.match(enButton,/#012169/);assert.match(enButton,/<span>EN<\/span>/);
 assert.match(deButton,/#FFCE00/);assert.match(deButton,/<span>DE<\/span>/);
 assert.match(fs.readFileSync('public/assets/app.css','utf8'),/html\[data-club="ntc"\] body>header #fullscreen\{display:none!important\}/);
 console.log('Language flags and NTC-only fullscreen button visibility OK');
+
+// Orientation benches belong exclusively to the defect drawing, not the site map.
+const sketchCtx=vm.createContext({tr:(de,en)=>de,esc:s=>String(s)});
+vm.runInContext(source.slice(source.indexOf('function defectStrokeMarkup('),source.indexOf('function defectDemoGet(')),sketchCtx);
+for(const interactive of [true,false]){const svg=vm.runInContext('defectCourtSvg([[[100,200],[120,210]]],'+interactive+')',sketchCtx);assert.match(svg,/class="defect-benches"/);assert.match(svg,/translate\(378 510\)/);assert.match(svg,/translate\(530 510\)/);assert.ok(svg.indexOf('defect-benches')<svg.indexOf('defect-strokes'));assert.match(svg,/M100 200L120 210/);}
+assert.equal((source.match(/class="defect-benches"/g)||[]).length,1);
+console.log('Defect court: two orientation benches and unchanged drawing coordinates');
