@@ -414,3 +414,7 @@ NTC und TENNILO: Termine in Kalender und Wochenendübersicht erhalten unmittelba
 
 ## 0.5.26 – Aktuelle Platzbelegung im Lageplan (PLUS)
 Eine zusätzliche gemeinsame Infomodusfolie direkt nach der bestehenden Drei-Stunden-Belegungsübersicht: Lageplan mit Status aller Plätze und daneben die Buchungsnamen/-arten der aktuellen Berliner Stunde aus denselben freigegebenen eBuSy-Daten. Gebucht limegrün, nicht gebucht sandrot, teilbelegt gold, gesperrt grau, unbekannt dunkel gestrichelt. Keine Einzelbuchungsfolien und keine Wegweisungspfeile in dieser Gesamtansicht. Hallen im Winter bzw. bei Hallenbuchung oder Sperre, in TENNILO-Demo ganzjährig. Bestehende Mannschaftsbegrüßungen und Drei-Stunden-Raster unverändert. BASIC ohne diese Folie. Datenalter und Gerätefreigabe unverändert; keine Buchungsnamen bei fehlenden/veralteten Daten. Aktualisierung bei Stundenwechsel und Live-Datenabruf.
+
+
+## 0.5.27 – Lageplan mit 15-Minuten-Vorschau und Navigation
+NTC und TENNILO PLUS: H1/H2 ganzjährig im Belegungslageplan. Laufende Buchungen bleiben bis zum Ende sichtbar, kommende Buchungen erscheinen exakt 15 Minuten vorher (auch bei unterstündigen Starts und über die Stundengrenze) mit Startzeit, nur kommende Belegung blau markiert. Bestehende Infomodusfolie zusätzlich über „Lageplan“ in Navigation direkt aufrufbar. Infomodus-Schaltfläche kompakt als Symbol mit zugänglicher Beschriftung. Automatische Aktualisierung auch bei manuell geöffnetem Lageplan. BASIC unverändert. Tests für Zeitgrenzen, Hallenplätze und Startzeiten.

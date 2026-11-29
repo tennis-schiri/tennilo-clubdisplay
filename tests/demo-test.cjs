@@ -142,7 +142,7 @@ console.log('Demo parity: fictional partner requests, QR destinations, newslette
 
 const iconCtx=vm.createContext({});
 vm.runInContext(source.slice(source.indexOf('function sectionIcon(key){'),source.indexOf('function renderNav(){')),iconCtx);
-for(const key of ['home','courts','calendar','teams','weather','news','partners','info']){
+for(const key of ['home','courts','court-hour-map','calendar','teams','weather','news','partners','info']){
   const svg=vm.runInContext('sectionIcon('+JSON.stringify(key)+')',iconCtx);
   assert.match(svg,/^<svg class="section-icon"/);
   assert.match(svg,/aria-hidden="true"/);
