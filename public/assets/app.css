@@ -1156,3 +1156,18 @@ html body.caretaker-active #caretaker-view .cw-next-card{grid-template-columns:c
 .cw-next-blocked .cw-next-when{background:#a18151}
 .cw-next-summary,.cw-next-note{color:var(--muted);font-size:clamp(.65rem,.85vw,.9rem);margin:0;flex:none}
 @media(max-width:700px){.cw-next-grid{gap:.22rem}html body.caretaker-active #caretaker-view .cw-next-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}html body.caretaker-active #caretaker-view .cw-next-card .cw-court-strip{flex-direction:row;padding:.1rem;gap:.25rem}.cw-next-card .cw-court-strip .section-icon{width:14px}.cw-next-card .cw-court-strip strong{font-size:.8rem}.cw-next-when{padding:.2rem .1rem}.cw-next-when .cw-time-range{flex-direction:row;gap:.12em;font-size:clamp(.65rem,2.4vw,1.2rem)}.cw-next-when .cw-time-dash{display:inline}.cw-next-when .fixture-weekday{font-size:.55rem}#caretaker-view .cw-next-details .cw-booking-name{font-size:.7rem}#caretaker-view .cw-next-details .cw-booking-meta{font-size:.57rem}.cw-next-summary,.cw-next-note{font-size:.6rem}}
+
+/* Wayfinding: same right-hand map as team greetings, clickable individual booking entries. */
+.hour-map-layout{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.hour-map-art{min-width:0}
+.hour-court-row .occupancy-cell{padding:.12rem .25rem}
+.hour-court-row .hour-booking-select,html[data-club="ntc"] .hour-court-row .hour-booking-select{min-height:0;padding:.23rem .35rem;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit;text-align:left;line-height:1.12;justify-content:space-between;gap:.22rem}
+.hour-court-row .hour-booking-select[aria-pressed=true],html[data-club="ntc"] .hour-court-row .hour-booking-select[aria-pressed=true]{background:#d2ed46;color:#153c34;border-color:#f1ff9d}
+.hour-booking-select[aria-pressed=true] :is(.occupancy-booking-name,.occupancy-booking-type,.occupancy-booking-time,.hour-upcoming-label){color:#153c34}
+.hour-route-icon{width:clamp(14px,1.3vw,20px);height:auto;flex:none;color:var(--cyan)}
+.hour-booking-select[aria-pressed=true] .hour-route-icon{color:#153c34}
+.hour-map-footer .hour-route-help{font-weight:750;color:var(--cyan);font-size:clamp(.65rem,1vw,.95rem);margin:.1rem 0 .25rem}
+.site-court-selected .site-court-fill{stroke:#fff;stroke-width:3;stroke-dasharray:5 2}
+.site-court-selected .site-number-bg{fill:#fff}
+.site-court-selected .site-court-number{fill:#153c34}
+@media(max-width:700px){.hour-map-layout{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr)}.hour-court-row .hour-booking-select,html[data-club="ntc"] .hour-court-row .hour-booking-select{padding:.12rem .16rem;gap:.1rem}.hour-route-icon{width:12px}.hour-map-footer .hour-route-help{font-size:.6rem}}

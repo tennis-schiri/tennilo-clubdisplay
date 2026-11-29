@@ -50,6 +50,18 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
  await page.goto('https://clubdisplay.tennilo.de/');await page.locator('#nav button[data-action="courts"]').click();assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
+ // Public booking wayfinding: map right, select and deselect actual booking, no unrelated arrows.
+ await page.locator('#nav button[data-action="court-hour-map"]').click();
+ const mapArt=page.locator('.hour-map-art'),roster=page.locator('.hour-map-roster');
+ await mapArt.waitFor();assert.ok((await mapArt.boundingBox()).x>(await roster.boundingBox()).x);
+ const outdoorBooking=roster.locator('button[data-action^="hour-route:1:"]').first();await outdoorBooking.click();
+ assert.equal(await outdoorBooking.getAttribute('aria-pressed'),'true');
+ assert.equal(await mapArt.locator('[data-arrow-to="1"]').count(),1);
+ assert.equal(await mapArt.locator('[data-arrow-to="hall"]').count(),0);
+ await outdoorBooking.click();assert.equal(await mapArt.locator('[data-arrow-to]').count(),0);
+ const indoorBooking=roster.locator('button[data-action^="hour-route:H1:"]').first();await indoorBooking.click();
+ assert.equal(await mapArt.locator('[data-arrow-to="hall"]').count(),1);assert.equal(await mapArt.locator('[data-arrow-to="H1"]').count(),1);
+ await page.locator('#nav button[data-action="home"]').click();await page.locator('#nav button[data-action="court-hour-map"]').click();assert.equal(await mapArt.locator('[data-arrow-to]').count(),0);
  // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
  await page.locator('#caretaker-launch').click();

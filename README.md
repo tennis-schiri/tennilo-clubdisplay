@@ -450,3 +450,7 @@ Aktuelle und kommende Buchungen als normale Fixture-Karten: breites goldenes Dat
 
 ## 0.5.35 – Nächste Buchungen auf einer Seite
 PW-Modus (NTC/TENNILO PLUS): feste 3×3-Übersicht aller neun Plätze 1–7/H1/H2, keine Seitennavigation oder Scrollleiste. Chronologisch nach nächstem bekannten Beginn, Plätze ohne bekannte Folgebuchung am Ende, fehlende Daten nicht als frei interpretieren. Beginn/Ende, Datum, Platz, Buchungsart und Name weiterhin sichtbar. Kompakte Mobilansicht. Aktuelle Buchungen und übrige PW-Seiten unverändert; Header-/Nav-/Footer-Farbpriorität korrigiert.
+
+
+## 0.5.36 – Einheitliche Wegweisung in Wer spielt wo?
+NTC/TENNILO PLUS: Buchungsliste links, Lageplan rechts wie bei der Mannschaftsbegrüßung. Einzelne laufende und bevorstehende Buchungen (15-Minuten-Vorschau) anklickbar, Markierung und Wegpfeile ausschließlich zum ausgewählten Platz; Halleneingang und H1/H2 separat angezeigt. Erneutes Antippen hebt die Auswahl auf; beim Seitenwechsel bzw. Wegfall der Buchung zurücksetzen. Klick aus dem Infomodus öffnet die feste interaktive Ansicht. Belegungsfarben bleiben erhalten; Sperren und unbekannte Daten sind nicht als Buchungen auswählbar. Tests für Außen-/Hallenweg, veraltete Daten, Layout und Auswahl. PW-Modus unverändert.
