@@ -74,7 +74,8 @@ try{
     if($action==='logout'){$db->prepare('DELETE FROM sessions WHERE digest=?')->execute([hash('sha256',$token)]);cw_reply(200,['ok'=>true]);}
     if(!in_array($action,['list','mark'],true))cw_reply(400);
     $cache=[];$f=@fopen(__DIR__.'/ebusy-private/cache-v5.lock','r');
-    if($f){if(flock($f,LOCK_SH)){$cache=json_decode((string)stream_get_contents($f),true)?:[];flock($f,LOCK_UN);}fclose($f);}
+    if($f){if(flock($f,LOCK_SH|LOCK_NB)){$cache=json_decode((string)stream_get_contents($f),true)?:[];flock($f,LOCK_UN);}fclose($f);}
+    $now=time();if(!cw_auth($db,$token,$now))cw_reply(401);
     $snapshot=$cache['data']??[];
     $ready=($snapshot['status']??'')==='ok'&&($snapshot['fetchedAt']??0)>=$now-180&&is_array($snapshot['caretakerBookings']??null);
     $rows=cw_rows($snapshot,$now);

@@ -1250,7 +1250,7 @@ function syncLanguageButton(){
   button.setAttribute('aria-label',label);
   button.title=label;
 }
-function render(){if(nightActive||premiereActive)return;syncPremiereLaunch();syncDemoEdition();const l=t();document.documentElement.lang=lang;$('club').textContent=personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';$('demo').textContent=pilot?tr('PILOT · TEILWEISE BEISPIELDATEN','PILOT · PARTIAL SAMPLE DATA'):(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');const productLink=$('product-link');if(productLink){productLink.hidden=location.hostname!=='clubdisplay.tennilo.de';productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
+function render(){if(nightActive||premiereActive)return;syncPremiereLaunch();syncDemoEdition();const cw=$('caretaker-launch');if(cw){cw.hidden=demoBasic;cw.title=tr('Platzwart-Modus','Caretaker mode');cw.setAttribute('aria-label',cw.title);}const l=t();document.documentElement.lang=lang;$('club').textContent=personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';$('demo').textContent=pilot?tr('PILOT · TEILWEISE BEISPIELDATEN','PILOT · PARTIAL SAMPLE DATA'):(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');const productLink=$('product-link');if(productLink){productLink.hidden=location.hostname!=='clubdisplay.tennilo.de';productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
 renderNav();
 const active=view==='info'?smartScreenKey(screens[slide]):view;document.body.classList.toggle('match-screen',active==='teams'||active==='results');document.body.classList.toggle('weather-screen',active==='weather');document.body.classList.toggle('court-screen',active==='courts');document.body.classList.toggle('event-screen',active==='calendar');document.body.classList.toggle('weekend-screen',active.startsWith('weekend:'));document.body.classList.toggle('sponsor-screen',active==='partner');document.body.classList.toggle('occupancy-screen',active==='welcome');document.body.classList.toggle('hour-map-screen',active==='court-hour-map');document.body.classList.toggle('greeting-screen',greetingMatches.has(active)||greetingEvents.has(active)||active.startsWith('holiday:'));document.body.classList.toggle('restaurant-screen',active==='restaurant');let html='';
 if(greetingMatches.has(active))html=matchGreetingView(active);else if(greetingEvents.has(active))html=eventGreetingView(active);else if(active.startsWith('holiday:'))html=smartHolidayView(active);else if(active.startsWith('weekend:'))html=smartWeekendView(active);else if(active==='open-countdown')html=smartCountdownView();else if(active==='partners'||active.startsWith('partners:'))html=partnerBoardView(active);else switch(active){
@@ -1556,7 +1556,7 @@ function syncNightMode(now=Date.now(),initial=false){
   if(!pilot){if(nightActive)renderNightClock(now);return nightActive;}
   if(premiereActive||(typeof nuscoreDemoActive!=='undefined'&&nuscoreDemoActive()))return false;
   if(nightActive){if(!nightWindow(now)){leaveNightMode();return false;}renderNightClock(now);return true;}
-  const modal=adminDialog.open||$('personal-demo-dialog')?.open||(typeof matchReportActive==='function'&&matchReportActive());
+  const modal=adminDialog.open||$('caretaker-dialog')?.open||$('personal-demo-dialog')?.open||(typeof matchReportActive==='function'&&matchReportActive());
   if(!nightShouldSleep(now,nightLastInput,initial,modal))return false;
   // Cover a booking view without removing its iframe; never force an auto-update during that session.
   nightPreserveBooking=view==='courts'&&interactiveCourtMode()&&!!document.querySelector('#screen iframe.booking-frame');
@@ -1600,7 +1600,7 @@ async function openMatchReport(id){
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());
 $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Date.now();});
 function go(next){if(demoBasic)next='info';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts'){courtMode='outdoor';terminalStatus=null;checkTerminal();}if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
-document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['outdoor','widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;if(next==='outdoor'){terminalStatus=null;checkTerminal();}render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){checkTerminal();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
+document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||$('caretaker-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['outdoor','widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;if(next==='outdoor'){terminalStatus=null;checkTerminal();}render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){checkTerminal();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
 $('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
 $('night-screen').addEventListener('click',e=>{e.stopPropagation();leaveNightMode(true);});
@@ -1680,7 +1680,7 @@ for(const type of ['pointerdown','keydown','touchmove'])$('premiere-overlay').ad
 $('premiere-pause').addEventListener('click',()=>{if(!premiereActive)return;const now=Date.now();if(premierePaused){premiereDeadline=now+premiereRemaining;premierePaused=false;}else{premiereRemaining=Math.max(0,premiereDeadline-now);premierePaused=true;}premiereRender();});
 document.addEventListener('keydown',e=>{if(!premiereActive)return;if(e.key==='Escape'){e.preventDefault();stopPremiere();}else if(e.key==='ArrowRight'){e.preventDefault();premiereStep(1);}else if(e.key==='ArrowLeft'){e.preventDefault();premiereStep(-1);}});
 let lastSmartSecond=-1;
-setInterval(()=>{const now=Date.now();if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=idle)go('info');$('progress').style.setProperty('--progress','0%');}},250);
+setInterval(()=>{const now=Date.now();if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('caretaker-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=idle)go('info');$('progress').style.setProperty('--progress','0%');}},250);
 window.addEventListener('resize',scheduleScreenFit);
 document.addEventListener('fullscreenchange',scheduleScreenFit);
 if(document.fonts)document.fonts.ready.then(scheduleScreenFit);
@@ -1725,4 +1725,119 @@ function initPersonalDemo(){
   });
   open();
 }
+
+/* Caretaker session: no live token or PIN in persistent browser storage. */
+const cwDialog=$('caretaker-dialog'),cwForm=$('caretaker-form'),cwPin=$('caretaker-pin'),cwContent=$('caretaker-content'),cwStatus=$('caretaker-status');
+let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={};
+const cwText=(de,en)=>tr(de,en);
+function cwCall(action,extra={},token=cwToken){
+  return fetch('caretaker.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>({code:r.status,data:await r.json()}));
+}
+function cwDemoData(now=Date.now()){
+  const hours=occupancyHours(now),data=demoOccupancy(hours,now),all=new Map();
+  for(const s of data.slots)for(const b of s.bookings||[]){
+    if(Date.parse(b.end)<=now)continue;
+    const id=JSON.stringify([s.area,s.court,b.start,b.end,b.displayLabel,b.category]);
+    all.set(id,{id,area:s.area,court:s.court,start:b.start,end:b.end,label:b.displayLabel,category:b.category,absent:!!cwDemoMarks[id]?.absent});
+  }
+  const rows=[...all.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)||a.court-b.court);
+  const next=new Map(),current=[];
+  for(const b of rows){const key=b.area+':'+b.court;if(Date.parse(b.start)<=now)current.push(b);else if(!next.has(key))next.set(key,b);}
+  return {ready:true,current,next:[...next.values()],history:Object.values(cwDemoMarks).sort((a,b)=>b.markedAt-a.markedAt).slice(0,100)};
+}
+function cwDate(s){
+  return new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(s));
+}
+function cwCourt(b){return b.area==='indoor'?'H'+b.court:String(b.court);}
+let cwRows=new Map();
+function cwRender(data){
+  if(!cwDialog.open||!cwUntil||cwBookingOpen)return;
+  cwRows=new Map((data.current||[]).map(b=>[b.id,b]));
+  const row=(b,current)=>'<article class="cw-row"><strong class="cw-court">'+esc(cwCourt(b))+'</strong><div><strong>'+esc(b.label||occupancyCategoryLabel(b.category))+'</strong><small>'+esc(cwDate(b.start)+' – '+occupancyTime(b.end))+' · '+esc(occupancyCategoryLabel(b.category))+'</small></div>'+(current&&b.category!=='blocked'?'<button type="button" class="cw-absence'+(b.absent?' cw-marked':'')+'" data-cw-mark="'+esc(b.id)+'" data-absent="'+(!b.absent)+'">'+(b.absent?cwText('Nicht anwesend ✓ · Rückgängig','Absent ✓ · Undo'):cwText('Nicht anwesend','Mark absent'))+'</button>':'')+'</article>';
+  const list=(title,rows,current)=>'<section><h3>'+title+'</h3>'+((rows||[]).length?rows.map(b=>row(b,current)).join(''):'<p class="muted">'+(data.ready?cwText('Keine Buchungen in diesem Zeitraum','No bookings in this period'):cwText('Belegungsdaten nicht verfügbar','Booking data unavailable'))+'</p>')+'</section>';
+  const history=(data.history||[]).map(b=>'<article class="cw-history-row"><strong>'+esc(cwCourt(b))+'</strong><span>'+esc(b.label||occupancyCategoryLabel(b.category))+' · '+esc(cwDate(b.start))+'</span><span>'+cwText(b.absent?'Nicht anwesend':'Korrigiert',b.absent?'Absent':'Corrected')+' · '+esc(cwDate(Number(b.markedAt)*1000))+'</span></article>').join('');
+  cwContent.innerHTML='<div class="cw-intro"><span>'+(!pilot?cwText('DEMO · Nur fiktive Buchungen','DEMO · Fictional bookings only'):data.ready?cwText('Live-Belegung · eBuSy','Live bookings · eBuSy'):cwText('Live-Daten aktuell nicht verfügbar. Keine Markierung möglich.','Live data unavailable. Marking disabled.'))+'</span><button type="button" id="cw-block" class="primary">'+cwText('Außenplatz sperren · eBuSy','Close outdoor court · eBuSy')+'</button></div><div class="cw-columns">'+list(cwText('Aktuell belegt','Currently booked'),data.current,true)+list(cwText('Nächste Buchung je Platz','Next booking per court'),data.next,false)+'</div><details class="cw-history"><summary>'+cwText('Anwesenheitsprotokoll','Attendance log')+' ('+(data.history||[]).length+')</summary>'+(history||'<p class="muted">'+cwText('Noch keine Einträge','No entries yet')+'</p>')+'</details>';
+}
+async function cwRefresh(){
+  if(!cwDialog.open||!cwUntil||cwBusy||cwBookingOpen)return;
+  cwLastPoll=Date.now();
+  if(!pilot){cwRender(cwDemoData());return;}
+  const gen=cwGeneration;cwBusy=true;
+  try{
+    const r=await cwCall('list');if(gen!==cwGeneration||!cwDialog.open)return;
+    if(r.code===401){cwClose();return;}
+    if(r.code!==200)throw Error('load');
+    cwRender(r.data);cwStatus.textContent='';
+  }catch{if(gen===cwGeneration&&cwDialog.open){cwRender({ready:false,current:[],next:[],history:[]});cwStatus.textContent=cwText('Daten konnten nicht geladen werden.','Unable to load data.');}}
+  finally{if(gen===cwGeneration)cwBusy=false;}
+}
+function cwClose(){
+  const token=cwToken,wasOpen=cwDialog.open;
+  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwRows.clear();
+  cwContent.replaceChildren();cwPin.value='';cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
+  if(wasOpen)cwDialog.close();
+  if(pilot&&token)cwCall('logout',{},token).catch(()=>{});
+  if(wasOpen){go('info');if(pilot)refreshOccupancy();}
+}
+function cwOpen(){
+  if(demoBasic||nightActive||premiereActive||cwDialog.open||adminDialog.open)return;
+  cwGeneration++;cwForm.hidden=false;cwStatus.textContent='';cwContent.replaceChildren();cwPin.value='';$('caretaker-title').textContent=cwText('Platzwart-Modus','Caretaker mode');
+  $('caretaker-label').textContent=cwText('Platzwart- oder Admin-PIN','Caretaker or admin PIN');
+  $('caretaker-help').textContent=pilot?cwText('Geschützte Ansicht · Freigabe für maximal fünf Minuten.','Protected view · Access for up to five minutes.'):cwText('Fiktive Demo · PIN 123456','Fictional demo · PIN 123456');
+  $('caretaker-submit').textContent=cwText('Freischalten','Unlock');$('caretaker-close').textContent=cwText('Beenden','End session');$('caretaker-countdown').textContent='';
+  if(!pilot){try{cwDemoMarks=JSON.parse(localStorage.getItem('tennilo-caretaker-demo-v1')||'{}')||{};}catch{cwDemoMarks={};}}
+  cwDialog.showModal();cwPin.focus();infoInput();
+}
+$('caretaker-launch').addEventListener('click',cwOpen);
+$('caretaker-close').addEventListener('click',cwClose);
+cwDialog.addEventListener('cancel',e=>{e.preventDefault();cwClose();});
+cwForm.addEventListener('submit',async e=>{
+  e.preventDefault();if(cwBusy||!cwDialog.open)return;
+  const pin=cwPin.value;cwPin.value='';const gen=cwGeneration,started=Date.now();
+  cwBusy=true;$('caretaker-submit').disabled=true;cwStatus.textContent=cwText('Prüfe …','Checking …');
+  try{
+    if(!pilot){if(pin!=='123456')throw Error('pin');cwToken='demo';}
+    else{
+      const r=await cwCall('login',{pin},'');
+      if(gen!==cwGeneration||!cwDialog.open){if(r.data.token)cwCall('logout',{},r.data.token).catch(()=>{});return;}
+      if(r.code!==200||!r.data.token)throw Error(r.code===429?'rate':r.data.error||'unavailable');
+      cwToken=r.data.token;
+    }
+    cwUntil=started+300000;cwForm.hidden=true;cwStatus.textContent='';cwBusy=false;
+    if(pilot)refreshOccupancy();cwRefresh();
+  }catch(e){if(gen===cwGeneration)cwStatus.textContent=e.message==='pin'?cwText('PIN nicht korrekt.','Incorrect PIN.'):e.message==='rate'?cwText('Zu viele Versuche. Bitte später erneut versuchen.','Too many attempts. Try again later.'):e.message==='device'?cwText('Nur im Vereinsnetz oder auf freigegebenen Geräten.','Club network or registered device required.'):cwText('Anmeldung derzeit nicht möglich.','Login unavailable.');}
+  finally{if(gen===cwGeneration){cwBusy=false;$('caretaker-submit').disabled=false;}}
+});
+cwContent.addEventListener('click',async e=>{
+  if(!cwUntil||Date.now()>=cwUntil){cwClose();return;}
+  const block=e.target.closest('#cw-block'),back=e.target.closest('#cw-back'),mark=e.target.closest('[data-cw-mark]');
+  if(back){cwBookingOpen=false;cwContent.replaceChildren();cwRefresh();return;}
+  if(block){
+    if(cwBusy)return;
+    cwBookingOpen=true;cwContent.innerHTML='<div class="cw-intro"><button type="button" id="cw-back">'+cwText('‹ Zur Übersicht','‹ Back to overview')+'</button><span>'+cwText('Sperre im normalen eBuSy-Buchungsterminal vornehmen. eBuSy-Berechtigung erforderlich.','Close courts in the regular eBuSy terminal. eBuSy permission required.')+'</span></div>';
+    if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=cwText('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='terminal.php';frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin');frame.referrerPolicy='no-referrer';cwContent.append(frame);}
+    else cwContent.insertAdjacentHTML('beforeend','<p>'+cwText('Demo: Hier öffnet sich beim Verein die reguläre eBuSy-Außenplatzbuchung. Es wird keine echte Sperre angelegt.','Demo: the club’s regular eBuSy outdoor booking opens here. No real closure is created.')+'</p>');
+    return;
+  }
+  if(!mark||cwBusy)return;
+  const b=cwRows.get(mark.dataset.cwMark),absent=mark.dataset.absent==='true';
+  if(!b||Date.parse(b.start)>Date.now()||Date.parse(b.end)<=Date.now()||b.category==='blocked')return;
+  if(!window.confirm(absent?cwText('Buchung als nicht anwesend speichern?','Save this booking as absent?'):cwText('Markierung rückgängig machen?','Undo this mark?')))return;
+  if(Date.now()>=cwUntil){cwClose();return;}
+  const gen=cwGeneration;cwBusy=true;mark.disabled=true;
+  try{
+    if(pilot){const r=await cwCall('mark',{id:b.id,absent});if(gen!==cwGeneration)return;if(r.code===401){cwClose();return;}if(r.code!==200)throw Error('save');cwRender(r.data);}
+    else{cwDemoMarks[b.id]={...b,absent,markedAt:Math.floor(Date.now()/1000),role:'demo'};try{localStorage.setItem('tennilo-caretaker-demo-v1',JSON.stringify(cwDemoMarks));}catch{throw Error('save');}cwRender(cwDemoData());}
+    cwStatus.textContent=cwText('Gespeichert.','Saved.');
+  }catch{if(gen===cwGeneration)cwStatus.textContent=cwText('Nicht gespeichert. Bitte erneut versuchen.','Not saved. Please try again.');}
+  finally{if(gen===cwGeneration){cwBusy=false;mark.disabled=false;}}
+});
+setInterval(()=>{
+  if(!cwDialog.open||!cwUntil)return;
+  const remaining=Math.max(0,Math.ceil((cwUntil-Date.now())/1000));
+  if(!remaining){cwClose();return;}
+  $('caretaker-countdown').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
+  if(Date.now()-cwLastPoll>=30000)cwRefresh();
+},500);
+
 initDemoEdition();if(!pilot)leagueData=demoLeague();syncMatchGreetings();render();initPersonalDemo();if(!syncNightMode(Date.now(),true))refreshDayData();else refreshEvents();if(pilot)setInterval(()=>{if(!nightActive)refreshOccupancy();},60000);setInterval(()=>{if(!nightActive)refreshMatchball();},60000);setInterval(()=>{if(!nightActive)refreshPartnerBoard();},60000);setInterval(()=>{if(!nightActive)refreshNews();},900000);setInterval(()=>{if(!nightActive)refreshWeather();},600000);setInterval(()=>{if(!nightActive&&weatherActive())refreshRadar();},300000);
