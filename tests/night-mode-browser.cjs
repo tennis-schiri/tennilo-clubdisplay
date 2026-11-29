@@ -1,12 +1,18 @@
 'use strict';
-const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 (async()=>{const browser=await chromium.launch();try{
- const page=await browser.newPage({viewport:{width:1440,height:900}});let calendarPolls=0;
+ const page=await browser.newPage({viewport:{width:1440,height:900}});let calendarPolls=0,bookingLoads=0;
+ const wrapper=execFileSync('php',['-r','$_SERVER["HTTP_HOST"]="clubdisplay.ntc93.de";$_SERVER["REQUEST_METHOD"]="GET";include "public/ntc/booking-widget.php";'],{encoding:'utf8'});
  await page.clock.install({time:new Date('2026-11-26T21:59:50+01:00')});
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
+  if(u.hostname==='cd-ebusy.ntc93.de'){
+   if(u.pathname==='/resources/js/ebusy.api.js')return route.fulfill({contentType:'application/javascript',body:'window.ebusy={createBookingView(id,url){const f=document.createElement("iframe");f.src=url;document.getElementById(id).append(f);}};'});
+   if(u.pathname==='/embed/lite-module/1731'){bookingLoads++;return route.fulfill({contentType:'text/html',body:'<input id="booking" value="keep me">'});}
+   return route.abort();
+  }
   if(['clubdisplay.tennilo.de','clubdisplay.ntc93.de'].includes(u.hostname)){
-   if(u.pathname==='/terminal.php'&&!u.search)return route.fulfill({contentType:'text/html',body:'<input id="booking" value="keep me">'});
+   if(u.pathname==='/booking-widget.php')return route.fulfill({contentType:'text/html',body:wrapper});
    if(u.pathname==='/events.php'){calendarPolls++;return route.fulfill({contentType:'application/json',body:JSON.stringify({status:'ok',events:[{title:'NTC-Geburtstag',venue:'Clubhaus NTC 93',start:'2026-12-06T11:00:00+01:00',end:'2026-12-06T15:00:00+01:00'}]})});}
    if(u.pathname.endsWith('.php'))return route.fulfill({contentType:'application/json',body:JSON.stringify({status:'unavailable',ready:true,configured:true,matches:[],events:[],posts:[]})});
    const file=path.join(process.cwd(),'public',u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});
@@ -27,14 +33,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav button[data-action="courts"]').click();
  const frame=page.locator('#screen iframe.booking-frame');
  await frame.waitFor();
- await page.frameLocator('#screen iframe.booking-frame').locator('#booking').fill('test session');
+ const bookingInput=page.frameLocator('#screen iframe.booking-widget-frame').frameLocator('#booking-container iframe').locator('#booking');
+ await bookingInput.fill('test session');
+ assert.equal(bookingLoads,1);
  await page.evaluate(()=>{window.savedBookingFrame=document.querySelector('#screen iframe.booking-frame');});
  await page.clock.fastForward(301000);
  assert.ok(await screen.isVisible(),'booking screen does not block standby');
  await screen.click();
  assert.ok(await screen.isHidden());
  assert.equal(await page.evaluate(()=>window.savedBookingFrame===document.querySelector('#screen iframe.booking-frame')),true);
- assert.equal(await page.frameLocator('#screen iframe.booking-frame').locator('#booking').inputValue(),'test session');
+ assert.equal(await bookingInput.inputValue(),'test session');
+ assert.equal(bookingLoads,1,'No nested eBuSy widget reload after standby');
  await page.clock.fastForward(301000);
  assert.ok(await screen.isVisible());
  await page.clock.setSystemTime(new Date('2026-11-27T14:00:00+01:00'));
