@@ -46,3 +46,10 @@ assert.ok(check("occupancyView().includes('<span class=\"occupancy-booking-name\
 check("occupancyData.slots[0].bookings[0].displayLabel='Punktspiel'");
 assert.ok(!check("occupancyView().includes('<span class=\"occupancy-booking-name\">Punktspiel</span>')"));
 console.log('Visible booking type and duplicate suppression OK');
+
+// Current-hour site overview uses the same access-controlled records and never infers free courts.
+vm.runInContext(source.slice(source.indexOf('function fixtureCourtLabel('),source.indexOf('function matchGreetingView(key){')),ctx);
+check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'outdoor',court:1,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Test A / B',category:'regular'}]},{area:'outdoor',court:2,...occupancyHours()[0],status:'partial',bookings:[{displayLabel:'Training',category:'training'}]},{area:'indoor',court:1,...occupancyHours()[0],status:'blocked'},{area:'indoor',court:2,...occupancyHours()[0],status:'free'}]}");
+const map=check('courtHourMapView()');assert.match(map,/site-booking-occupied" data-court="1"/);assert.match(map,/site-booking-partial" data-court="2"/);assert.match(map,/site-booking-blocked" data-court="H1"/);assert.match(map,/site-booking-free" data-court="H2"/);assert.match(map,/site-booking-unknown" data-court="3"/);assert.ok(map.includes('Test A / B'));assert.equal((map.match(/class="hour-court-row"/g)||[]).length,9);assert.ok(!map.includes('data-arrow-to='));
+check('occupancyData.fetchedAt-=181');const stale=check('courtHourMapView()');assert.ok(!stale.includes('Test A / B'));assert.equal((stale.match(/site-booking-unknown" data-court=/g)||[]).length,9);
+console.log('Current-hour site overview: all courts, statuses, privacy and stale data OK');
