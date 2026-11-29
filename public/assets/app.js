@@ -351,6 +351,7 @@ function sectionIcon(key){
     home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     courts:'<rect x="3" y="2.5" width="18" height="19" rx="1.5"/><path d="M7 2.5v19M17 2.5v19M3 12h18M7 7h10M7 17h10M12 7v10"/>',
     'court-hour-map':'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>',
+    'defect-book':'<path d="M5 3h12a2 2 0 0 1 2 2v14H7a2 2 0 1 1 0-4h12M5 3v14m4-8h6m-3-3v6"/><path d="M7 21h12"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3m-9 4h2"/>',
     teams:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 15v5m-5 1h10"/>',
     weather:'<path d="M12 3V1m6.4 4.6 1.4-1.4M6.4 5.6 5 4.2M21 11h2M8 9a4 4 0 1 1 7.8 1.2M6 20h12a4 4 0 0 0 0-8 5 5 0 0 0-9-1 4.5 4.5 0 0 0-3 9z"/>',
@@ -1265,7 +1266,8 @@ case 'home':{
     ['news',l.announcements,tr('Vereinsmeldungen, Hinweise und Informationen aus dem Club.','Read club announcements, notices and information.')]
   ];
   if(partnerBoardData?.enabled)tiles.push(['partners',tr('Spielpartner gesucht','Find a partner'),tr('Gesuch erstellen oder Spielpartner finden.','Create a request or find a partner.')]);
-  html='<div class="home-welcome"><h1>'+esc(l.welcome)+'</h1><p>'+esc(l.intro)+'</p></div><div class="home-tiles'+(tiles.length===6?' home-tiles-six':'')+'">'+tiles.map(([key,title,description])=>'<button type="button" class="tile home-tile" data-action="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(key)+'<strong>'+esc(title)+'</strong></span><svg class="home-tile-arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>'+communityStart()+(pilot?'<div class="premiere-home-links"><button data-action="intro">'+tr('So funktioniert ClubDisplay','How ClubDisplay works')+'</button><button data-action="feedback">'+tr('Feedback geben','Give feedback')+'</button></div>':'');
+  tiles.push(['defect-book',tr('Platzwart-Buch','Maintenance book'),tr('Schäden und notwendige Arbeiten melden – ohne Anmeldung.','Report damage and maintenance needs – no login.')]);
+  html='<div class="home-welcome"><h1>'+esc(l.welcome)+'</h1><p>'+esc(l.intro)+'</p></div><div class="home-tiles'+(tiles.length>=6?' home-tiles-six home-tiles-maintenance':'')+'">'+tiles.map(([key,title,description])=>'<button type="button" class="tile home-tile" data-action="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(key)+'<strong>'+esc(title)+'</strong></span><svg class="home-tile-arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>'+communityStart()+(pilot?'<div class="premiere-home-links"><button data-action="intro">'+tr('So funktioniert ClubDisplay','How ClubDisplay works')+'</button><button data-action="feedback">'+tr('Feedback geben','Give feedback')+'</button></div>':'');
   break;
 }
 case 'courts':if(pilot){html=ebusyView();break;}html='<h1>'+l.booking+'</h1><p>'+l.select+'</p>'+courtList();if(court!==null)html+='<div class="panel" style="margin-top:1rem"><h2>'+l.court+' '+court+'</h2><p>'+l.slot+'</p><div class="actions">'+button(l.confirm,'confirm','primary')+button(l.reset,'reset')+'</div><p role="status" class="message">'+message+'</p></div>';break;
@@ -1556,7 +1558,7 @@ function syncNightMode(now=Date.now(),initial=false){
   if(!pilot){if(nightActive)renderNightClock(now);return nightActive;}
   if(premiereActive||(typeof nuscoreDemoActive!=='undefined'&&nuscoreDemoActive()))return false;
   if(nightActive){if(!nightWindow(now)){leaveNightMode();return false;}renderNightClock(now);return true;}
-  const modal=adminDialog.open||$('caretaker-dialog')?.open||$('personal-demo-dialog')?.open||(typeof matchReportActive==='function'&&matchReportActive());
+  const modal=adminDialog.open||$('caretaker-dialog')?.open||$('defect-dialog')?.open||$('personal-demo-dialog')?.open||(typeof matchReportActive==='function'&&matchReportActive());
   if(!nightShouldSleep(now,nightLastInput,initial,modal))return false;
   // Cover a booking view without removing its iframe; never force an auto-update during that session.
   nightPreserveBooking=view==='courts'&&interactiveCourtMode()&&!!document.querySelector('#screen iframe.booking-frame');
@@ -1600,7 +1602,7 @@ async function openMatchReport(id){
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());
 $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Date.now();});
 function go(next){if(demoBasic)next='info';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts'){courtMode='outdoor';terminalStatus=null;checkTerminal();}if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
-document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||$('caretaker-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['outdoor','widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;if(next==='outdoor'){terminalStatus=null;checkTerminal();}render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){checkTerminal();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
+document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||$('caretaker-dialog')?.open||$('defect-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['outdoor','widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;if(next==='outdoor'){terminalStatus=null;checkTerminal();}render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){checkTerminal();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
 $('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
 $('night-screen').addEventListener('click',e=>{e.stopPropagation();leaveNightMode(true);});
@@ -1680,7 +1682,7 @@ for(const type of ['pointerdown','keydown','touchmove'])$('premiere-overlay').ad
 $('premiere-pause').addEventListener('click',()=>{if(!premiereActive)return;const now=Date.now();if(premierePaused){premiereDeadline=now+premiereRemaining;premierePaused=false;}else{premiereRemaining=Math.max(0,premiereDeadline-now);premierePaused=true;}premiereRender();});
 document.addEventListener('keydown',e=>{if(!premiereActive)return;if(e.key==='Escape'){e.preventDefault();stopPremiere();}else if(e.key==='ArrowRight'){e.preventDefault();premiereStep(1);}else if(e.key==='ArrowLeft'){e.preventDefault();premiereStep(-1);}});
 let lastSmartSecond=-1;
-setInterval(()=>{const now=Date.now();if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('caretaker-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=idle)go('info');$('progress').style.setProperty('--progress','0%');}},250);
+setInterval(()=>{const now=Date.now();if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('caretaker-dialog')?.open||$('defect-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=idle)go('info');$('progress').style.setProperty('--progress','0%');}},250);
 window.addEventListener('resize',scheduleScreenFit);
 document.addEventListener('fullscreenchange',scheduleScreenFit);
 if(document.fonts)document.fonts.ready.then(scheduleScreenFit);
@@ -1726,6 +1728,110 @@ function initPersonalDemo(){
   open();
 }
 
+
+/* Login-free defect book; coordinates stored as bounded points, not user-supplied SVG/HTML. */
+const defectDialog=$('defect-dialog'),defectForm=$('defect-form'),defectLocation=$('defect-location'),defectSketch=$('defect-sketch'),defectStatus=$('defect-status');
+let defectStrokes=[],defectPointer=null,defectId='',defectBusy=false,defectLastInput=0,defectDone=false;
+const defectKinds={line:['Linie kaputt / locker','Court line damaged / loose'],surface:['Loch / Kuhle / Unebenheit','Hole / dip / uneven surface'],hose:['Wasserschlauch / Bewässerung','Hose / watering'],net:['Netz kaputt','Net damaged'],fence:['Zaun / Tor kaputt','Fence / gate damaged'],other:['Sonstiges','Other']};
+function defectKindLabel(k){const a=defectKinds[k];return a?tr(a[0],a[1]):tr('Sonstiges','Other');}
+function defectLocationLabel(id){
+  if(/^[1-7]$/.test(id))return tr('Außenplatz ','Outdoor court ')+id;
+  if(/^H[12]$/.test(id))return tr('Hallenplatz ','Indoor court ')+id;
+  return {clubhouse:tr('Clubhaus','Clubhouse'),grounds:tr('Vereinsanlage','Club grounds'),other:tr('Sonstiger Ort','Other location')}[id]||tr('Ort','Location');
+}
+function defectIsCourt(id){return /^(?:[1-7]|H[12])$/.test(id);}
+function defectStrokeMarkup(strokes){
+  return (Array.isArray(strokes)?strokes:[]).slice(0,20).map(s=>{
+    const pts=(Array.isArray(s)?s:[]).slice(0,200).filter(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])&&p[0]>=0&&p[0]<=1000&&p[1]>=0&&p[1]<=560);
+    if(!pts.length)return '';
+    if(pts.length===1)return '<circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="9" fill="#ff4545" stroke="white" stroke-width="2"/>';
+    const path='M'+pts.map(p=>p.join(' ')).join('L');
+    return '<path d="'+path+'" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path+'" stroke="#f33232" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  }).join('');
+}
+function defectCourtSvg(strokes=[],interactive=false){
+  return '<svg class="defect-court-svg" '+(interactive?'id="defect-draw" ':'')+'viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(tr('Tennisplatz in Draufsicht mit Markierungen','Top view of tennis court with markings'))+'"><rect width="1000" height="560" rx="14" fill="#a96c48"/><g stroke="#f9eddb" stroke-width="5" fill="none"><rect x="80" y="65" width="840" height="430"/><path d="M80 119H920M80 441H920M276 119V441M724 119V441M276 280H724M80 280h12m816 0h12"/></g><path d="M500 39V521" stroke="#173c39" stroke-width="11"/><path d="M500 39V521" stroke="#e9f2ee" stroke-width="2.5" stroke-dasharray="7 7"/><g class="defect-strokes">'+defectStrokeMarkup(strokes)+'</g></svg>';
+}
+function defectDemoGet(){try{const data=JSON.parse(localStorage.getItem('tennilo-defect-book-v1')||'[]');return Array.isArray(data)?data:[];}catch{return [];}}
+function defectDemoSave(rows){localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(rows));}
+function defectUpdateDrawing(){
+  const target=$('defect-draw')?.querySelector('.defect-strokes');
+  if(target)target.innerHTML=defectStrokeMarkup(defectStrokes);
+  $('defect-undo').disabled=!defectStrokes.length||defectBusy;
+  $('defect-clear').disabled=!defectStrokes.length||defectBusy;
+}
+function defectResetSketch(){
+  defectStrokes=[];defectPointer=null;
+  $('defect-sketch-wrap').hidden=!defectIsCourt(defectLocation.value);
+  defectSketch.innerHTML=defectIsCourt(defectLocation.value)?defectCourtSvg([],true):'';
+  defectUpdateDrawing();
+}
+function defectPoint(svg,e){
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const matrix=svg.getScreenCTM();if(!matrix)return null;
+  const p=pt.matrixTransform(matrix.inverse());
+  return [Math.max(0,Math.min(1000,Math.round(p.x))),Math.max(0,Math.min(560,Math.round(p.y)))];
+}
+function defectOpen(){
+  if(demoBasic||nightActive||premiereActive||defectDialog.open)return;
+  defectForm.reset();defectForm.hidden=false;defectStatus.textContent='';defectStatus.classList.remove('defect-success');defectDone=false;defectBusy=false;defectId=crypto.randomUUID().replaceAll('-','');
+  $('defect-title').textContent=tr('Digitales Platzwart-Buch','Digital maintenance book');
+  $('defect-help').textContent=pilot?tr('Was muss repariert werden? Eine Anmeldung ist nicht nötig.','What needs repairing? No login required.'):tr('DEMO · Meldungen bleiben in diesem Browser.','DEMO · Reports stay in this browser.');
+  $('defect-location-label').textContent=tr('Wo ist der Schaden?','Where is the damage?');
+  defectLocation.innerHTML=['1','2','3','4','5','6','7','H1','H2','clubhouse','grounds','other'].map(id=>'<option value="'+id+'">'+esc(defectLocationLabel(id))+'</option>').join('');
+  $('defect-categories-label').textContent=tr('Was ist kaputt? (Mehrfachauswahl)','What is damaged? (Select all that apply)');
+  $('defect-categories').innerHTML=Object.keys(defectKinds).map(k=>'<label class="defect-chip"><input type="checkbox" name="category" value="'+k+'"><span>'+esc(defectKindLabel(k))+'</span></label>').join('');
+  $('defect-sketch-title').textContent=tr('Schadensstelle(n) markieren','Mark damaged area(s)');
+  $('defect-sketch-help').textContent=tr('Mit dem Finger oder der Maus einkreisen oder antippen. Die Skizze ist schematisch; bei Bedarf die Lage im Text genauer beschreiben.','Circle or tap with your finger or mouse. The drawing is schematic; describe the exact location below if needed.');
+  $('defect-undo').textContent=tr('Rückgängig','Undo');$('defect-clear').textContent=tr('Markierungen löschen','Clear marks');
+  $('defect-description-label').textContent=tr('Beschreibung','Description');$('defect-description').placeholder=tr('Was ist zu tun? Wo genau?','What needs fixing? Where exactly?');
+  $('defect-name-label').textContent=tr('Name (freiwillig)','Name (optional)');$('defect-name').placeholder=tr('Dein Name','Your name');
+  $('defect-privacy').textContent=tr('Die Meldung ist für Platzwart und Admin bestimmt. Bitte keine unnötigen persönlichen Angaben.','Reports are for the caretaker and admin. Please avoid unnecessary personal details.');
+  $('defect-submit').textContent=tr('Meldung abschicken','Submit report');$('defect-submit').disabled=false;
+  $('defect-close').textContent=tr('Schließen','Close');
+  defectResetSketch();defectDialog.showModal();defectLastInput=Date.now();infoInput();
+}
+function defectClose(){
+  if(defectBusy)return;
+  defectForm.reset();defectStrokes=[];defectPointer=null;defectSketch.replaceChildren();defectStatus.textContent='';defectDialog.close();if(defectDone)go('home');else infoInput();
+}
+$('defect-close').addEventListener('click',defectClose);
+defectDialog.addEventListener('cancel',e=>{e.preventDefault();defectClose();});
+for(const event of ['pointerdown','pointermove','keydown','input'])defectDialog.addEventListener(event,()=>{defectLastInput=Date.now();});
+defectLocation.addEventListener('change',defectResetSketch);
+$('defect-undo').addEventListener('click',()=>{if(!defectBusy){defectStrokes.pop();defectUpdateDrawing();}});
+$('defect-clear').addEventListener('click',()=>{if(!defectBusy){defectStrokes=[];defectUpdateDrawing();}});
+defectSketch.addEventListener('pointerdown',e=>{
+  const svg=$('defect-draw');if(!svg||!svg.contains(e.target)||defectBusy||defectPointer!==null||defectStrokes.length>=20||defectStrokes.reduce((n,s)=>n+s.length,0)>=1500)return;
+  const p=defectPoint(svg,e);if(!p)return;e.preventDefault();defectPointer=e.pointerId;svg.setPointerCapture(e.pointerId);defectStrokes.push([p]);defectUpdateDrawing();
+});
+defectSketch.addEventListener('pointermove',e=>{
+  if(e.pointerId!==defectPointer||defectBusy)return;const svg=$('defect-draw'),stroke=defectStrokes.at(-1);if(!svg||!stroke||stroke.length>=200||defectStrokes.reduce((n,s)=>n+s.length,0)>=1500)return;
+  const p=defectPoint(svg,e);if(!p)return;const last=stroke.at(-1);if(Math.hypot(p[0]-last[0],p[1]-last[1])<3)return;stroke.push(p);defectUpdateDrawing();
+});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])defectSketch.addEventListener(ev,e=>{if(e.pointerId===defectPointer)defectPointer=null;});
+defectForm.addEventListener('submit',async e=>{
+  e.preventDefault();if(defectBusy||defectDone)return;
+  const categories=[...$('defect-categories').querySelectorAll('input:checked')].map(x=>x.value),description=$('defect-description').value.trim(),name=$('defect-name').value.trim();
+  if(!categories.length&&!description){defectStatus.textContent=tr('Bitte mindestens eine Kategorie auswählen oder den Schaden beschreiben.','Choose at least one category or describe the damage.');return;}
+  const body={id:defectId,location:defectLocation.value,categories,description,name,strokes:defectIsCourt(defectLocation.value)?defectStrokes:[]};
+  defectBusy=true;$('defect-submit').disabled=true;$('defect-close').disabled=true;defectStatus.textContent=tr('Meldung wird gespeichert …','Saving report …');
+  try{
+    if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
+    else{const rows=defectDemoGet();if(!rows.some(r=>r.id===body.id)){rows.push({...body,reporter:name,created:Math.floor(Date.now()/1000),doneAt:null});defectDemoSave(rows);}}
+    defectDone=true;defectForm.reset();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
+  }catch(err){defectStatus.textContent=err.message==='rate'?tr('Zu viele Meldungen in kurzer Zeit. Bitte später erneut versuchen.','Too many reports. Try again later.'):tr('Meldung nicht gespeichert. Bitte erneut versuchen.','Report not saved. Please try again.');}
+  finally{defectBusy=false;$('defect-submit').disabled=false;$('defect-close').disabled=false;defectLastInput=Date.now();}
+});
+setInterval(()=>{if(defectDialog.open&&!defectBusy&&Date.now()-defectLastInput>180000)defectClose();},1000);
+function cwIssueMarkup(issues,completed){
+  const card=(b,done)=>{
+    const cats=(b.categories||[]).map(k=>esc(defectKindLabel(k))).join(' · ');
+    return '<article class="cw-issue"><div class="cw-issue-copy"><strong>'+esc(defectLocationLabel(b.location))+'</strong><span class="cw-issue-categories">'+cats+'</span>'+(b.description?'<p>'+esc(b.description)+'</p>':'')+'<small>'+esc(cwDate(Number(b.created)*1000))+' · '+esc(b.reporter||tr('Ohne Namen','Anonymous'))+'</small>'+(done?'<small>'+tr('Erledigt ','Completed ')+esc(cwDate(Number(b.doneAt)*1000))+'</small>':'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button>')+'</div>'+(b.strokes?.length&&defectIsCourt(b.location)?'<div class="cw-issue-sketch">'+defectCourtSvg(b.strokes)+'</div>':'')+'</article>';
+  };
+  return '<section class="cw-issue-section"><h3>'+tr('Platzwart-Buch · Offene Meldungen','Maintenance book · Open reports')+' <span class="cw-issue-count">'+issues.length+'</span></h3>'+(issues.length?issues.map(b=>card(b,false)).join(''):'<p class="muted">'+tr('Keine offenen Meldungen.','No open reports.')+'</p>')+'<details class="cw-done-issues"><summary>'+tr('Erledigte Meldungen','Completed reports')+' ('+completed.length+')</summary>'+(completed.length?completed.map(b=>card(b,true)).join(''):'<p class="muted">'+tr('Noch keine erledigten Meldungen.','No completed reports yet.')+'</p>')+'</details></section>';
+}
+
 /* Caretaker session: no live token or PIN in persistent browser storage. */
 const cwDialog=$('caretaker-dialog'),cwForm=$('caretaker-form'),cwPin=$('caretaker-pin'),cwContent=$('caretaker-content'),cwStatus=$('caretaker-status');
 let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={};
@@ -1743,20 +1849,23 @@ function cwDemoData(now=Date.now()){
   const rows=[...all.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)||a.court-b.court);
   const next=new Map(),current=[];
   for(const b of rows){const key=b.area+':'+b.court;if(Date.parse(b.start)<=now)current.push(b);else if(!next.has(key))next.set(key,b);}
-  return {ready:true,current,next:[...next.values()],history:Object.values(cwDemoMarks).sort((a,b)=>b.markedAt-a.markedAt).slice(0,100)};
+  const issues=defectDemoGet();return {ready:true,current,next:[...next.values()],history:Object.values(cwDemoMarks).sort((a,b)=>b.markedAt-a.markedAt).slice(0,100),issues:issues.filter(b=>!b.doneAt),completedIssues:issues.filter(b=>b.doneAt).slice(-100).reverse()};
 }
 function cwDate(s){
   return new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(s));
 }
 function cwCourt(b){return b.area==='indoor'?'H'+b.court:String(b.court);}
-let cwRows=new Map();
+let cwRows=new Map(),cwLastData=null;
 function cwRender(data){
   if(!cwDialog.open||!cwUntil||cwBookingOpen)return;
+  cwLastData=data;
+  const archiveOpen=!!cwContent.querySelector('.cw-done-issues')?.open,historyOpen=!!cwContent.querySelector('.cw-history')?.open;
   cwRows=new Map((data.current||[]).map(b=>[b.id,b]));
   const row=(b,current)=>'<article class="cw-row"><strong class="cw-court">'+esc(cwCourt(b))+'</strong><div><strong>'+esc(b.label||occupancyCategoryLabel(b.category))+'</strong><small>'+esc(cwDate(b.start)+' – '+occupancyTime(b.end))+' · '+esc(occupancyCategoryLabel(b.category))+'</small></div>'+(current&&b.category!=='blocked'?'<button type="button" class="cw-absence'+(b.absent?' cw-marked':'')+'" data-cw-mark="'+esc(b.id)+'" data-absent="'+(!b.absent)+'">'+(b.absent?cwText('Nicht anwesend ✓ · Rückgängig','Absent ✓ · Undo'):cwText('Nicht anwesend','Mark absent'))+'</button>':'')+'</article>';
   const list=(title,rows,current)=>'<section><h3>'+title+'</h3>'+((rows||[]).length?rows.map(b=>row(b,current)).join(''):'<p class="muted">'+(data.ready?cwText('Keine Buchungen in diesem Zeitraum','No bookings in this period'):cwText('Belegungsdaten nicht verfügbar','Booking data unavailable'))+'</p>')+'</section>';
   const history=(data.history||[]).map(b=>'<article class="cw-history-row"><strong>'+esc(cwCourt(b))+'</strong><span>'+esc(b.label||occupancyCategoryLabel(b.category))+' · '+esc(cwDate(b.start))+'</span><span>'+cwText(b.absent?'Nicht anwesend':'Korrigiert',b.absent?'Absent':'Corrected')+' · '+esc(cwDate(Number(b.markedAt)*1000))+'</span></article>').join('');
-  cwContent.innerHTML='<div class="cw-intro"><span>'+(!pilot?cwText('DEMO · Nur fiktive Buchungen','DEMO · Fictional bookings only'):data.ready?cwText('Live-Belegung · eBuSy','Live bookings · eBuSy'):cwText('Live-Daten aktuell nicht verfügbar. Keine Markierung möglich.','Live data unavailable. Marking disabled.'))+'</span><button type="button" id="cw-block" class="primary">'+cwText('Außenplatz sperren · eBuSy','Close outdoor court · eBuSy')+'</button></div><div class="cw-columns">'+list(cwText('Aktuell belegt','Currently booked'),data.current,true)+list(cwText('Nächste Buchung je Platz','Next booking per court'),data.next,false)+'</div><details class="cw-history"><summary>'+cwText('Anwesenheitsprotokoll','Attendance log')+' ('+(data.history||[]).length+')</summary>'+(history||'<p class="muted">'+cwText('Noch keine Einträge','No entries yet')+'</p>')+'</details>';
+  cwContent.innerHTML='<div class="cw-intro"><span>'+(!pilot?cwText('DEMO · Nur fiktive Buchungen','DEMO · Fictional bookings only'):data.ready?cwText('Live-Belegung · eBuSy','Live bookings · eBuSy'):cwText('Live-Daten aktuell nicht verfügbar. Keine Markierung möglich.','Live data unavailable. Marking disabled.'))+'</span><button type="button" id="cw-block" class="primary">'+cwText('Außenplatz sperren · eBuSy','Close outdoor court · eBuSy')+'</button></div>'+cwIssueMarkup(data.issues||[],data.completedIssues||[])+'<div class="cw-columns">'+list(cwText('Aktuell belegt','Currently booked'),data.current,true)+list(cwText('Nächste Buchung je Platz','Next booking per court'),data.next,false)+'</div><details class="cw-history"><summary>'+cwText('Anwesenheitsprotokoll','Attendance log')+' ('+(data.history||[]).length+')</summary>'+(history||'<p class="muted">'+cwText('Noch keine Einträge','No entries yet')+'</p>')+'</details>';
+  if(archiveOpen)cwContent.querySelector('.cw-done-issues').open=true;if(historyOpen)cwContent.querySelector('.cw-history').open=true;
 }
 async function cwRefresh(){
   if(!cwDialog.open||!cwUntil||cwBusy||cwBookingOpen)return;
@@ -1773,7 +1882,7 @@ async function cwRefresh(){
 }
 function cwClose(){
   const token=cwToken,wasOpen=cwDialog.open;
-  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwRows.clear();
+  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwRows.clear();cwLastData=null;
   cwContent.replaceChildren();cwPin.value='';cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
   if(wasOpen)cwDialog.close();
   if(pilot&&token)cwCall('logout',{},token).catch(()=>{});
@@ -1810,7 +1919,19 @@ cwForm.addEventListener('submit',async e=>{
 });
 cwContent.addEventListener('click',async e=>{
   if(!cwUntil||Date.now()>=cwUntil){cwClose();return;}
-  const block=e.target.closest('#cw-block'),back=e.target.closest('#cw-back'),mark=e.target.closest('[data-cw-mark]');
+  const block=e.target.closest('#cw-block'),back=e.target.closest('#cw-back'),mark=e.target.closest('[data-cw-mark]'),issue=e.target.closest('[data-cw-issue]');
+  if(issue){
+    if(cwBusy||!cwLastData?.issues?.some(b=>b.id===issue.dataset.cwIssue))return;
+    if(!window.confirm(tr('Meldung als erledigt abhaken?','Mark report as completed?')))return;
+    if(Date.now()>=cwUntil){cwClose();return;}
+    const gen=cwGeneration,id=issue.dataset.cwIssue;cwBusy=true;issue.disabled=true;
+    try{
+      if(pilot){const r=await cwCall('defect-done',{id});if(gen!==cwGeneration)return;if(r.code===401){cwClose();return;}if(r.code!==200)throw Error('save');cwRender({...cwLastData,issues:r.data.issues,completedIssues:r.data.completedIssues});}
+      else{const rows=defectDemoGet(),b=rows.find(x=>x.id===id&&!x.doneAt);if(!b)throw Error('save');b.doneAt=Math.floor(Date.now()/1000);b.doneRole='demo';defectDemoSave(rows);cwRender(cwDemoData());}
+      cwStatus.textContent=tr('Meldung erledigt.','Report completed.');
+    }catch{if(gen===cwGeneration)cwStatus.textContent=tr('Nicht gespeichert. Bitte erneut versuchen.','Not saved. Try again.');}
+    finally{if(gen===cwGeneration){cwBusy=false;issue.disabled=false;}}return;
+  }
   if(back){cwBookingOpen=false;cwContent.replaceChildren();cwRefresh();return;}
   if(block){
     if(cwBusy)return;

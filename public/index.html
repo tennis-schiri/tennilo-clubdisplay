@@ -17,9 +17,9 @@
     document.getElementById('favicon').href = 'assets/ntc93-logo.png';
   }
 </script>
-<link rel="stylesheet" href="assets/app.css?v=0529">
-<script defer src="assets/app.js?v=0529"></script>
-<script defer src="assets/auto-update.js?v=0518"></script>
+<link rel="stylesheet" href="assets/app.css?v=0530">
+<script defer src="assets/app.js?v=0530"></script>
+<script defer src="assets/auto-update.js?v=0530"></script>
 </head>
 <body class="fixed-screen">
 <header>
@@ -44,7 +44,7 @@
   </div>
 </main>
 <nav id="nav" aria-label="Menü"></nav>
-<footer><span id="notice"></span><span class="footer-credit"><span id="credit-label">Design &amp; Entwicklung</span><img src="assets/tennilo-footer-logo.png" alt="TENNILO" width="184" height="34"><span class="footer-credit-domain">tennilo.de</span></span><span class="version">v0.5.29</span></footer>
+<footer><span id="notice"></span><span class="footer-credit"><span id="credit-label">Design &amp; Entwicklung</span><img src="assets/tennilo-footer-logo.png" alt="TENNILO" width="184" height="34"><span class="footer-credit-domain">tennilo.de</span></span><span class="version">v0.5.30</span></footer>
 <section id="premiere-overlay" hidden aria-label="ClubDisplay Präsentation"><div id="premiere-content"></div><div class="premiere-controls"><span id="premiere-position"></span><button id="premiere-prev" type="button">‹ Zurück</button><button id="premiere-pause" type="button">Pause</button><button id="premiere-next" type="button">Weiter ›</button><button id="premiere-stop" type="button">Beenden</button></div></section>
 <button id="night-screen" type="button" aria-label="Ruhemodus beenden / Wake display" hidden><span id="night-content"><img id="night-logo" src="assets/ntc93-logo.png" alt="NTC 93"><strong id="night-clock">--:--</strong><span id="night-date"></span><span id="night-label"></span><span id="night-hint"></span></span></button>
 <dialog id="match-report-dialog" aria-labelledby="match-report-title"><div class="match-report-head"><div><h2 id="match-report-title">Spielbericht</h2><p id="match-report-summary"></p></div><button id="match-report-close" type="button" class="primary">Schließen</button></div><div id="match-report-content" aria-live="polite"></div></dialog>
@@ -60,6 +60,7 @@
     <div class="actions"><button type="button" id="admin-cancel">Abbrechen</button><button type="submit" id="admin-submit" class="primary">Vollbild verlassen</button></div>
   </form>
 </dialog>
+<dialog id="defect-dialog" aria-labelledby="defect-title"><div class="cw-header"><div><h2 id="defect-title">Digitales Platzwart-Buch</h2><p id="defect-help"></p></div><button type="button" id="defect-close">Schließen</button></div><form id="defect-form"><div class="defect-grid"><div class="defect-fields"><label id="defect-location-label" for="defect-location">Wo ist der Schaden?</label><select id="defect-location" required></select><fieldset><legend id="defect-categories-label">Was ist kaputt?</legend><div id="defect-categories"></div></fieldset><label id="defect-description-label" for="defect-description">Beschreibung</label><textarea id="defect-description" rows="3" maxlength="600"></textarea><label id="defect-name-label" for="defect-name">Name (freiwillig)</label><input id="defect-name" maxlength="60" autocomplete="off"></div><section id="defect-sketch-wrap"><h3 id="defect-sketch-title">Schadensstelle markieren</h3><p id="defect-sketch-help"></p><div id="defect-sketch"></div><div class="defect-draw-actions"><button type="button" id="defect-undo">Rückgängig</button><button type="button" id="defect-clear">Löschen</button></div></section></div><p id="defect-privacy"></p><button id="defect-submit" class="primary" type="submit">Meldung abschicken</button></form><p id="defect-status" role="status" aria-live="polite"></p></dialog>
 <dialog id="caretaker-dialog" aria-labelledby="caretaker-title"><div class="cw-header"><div><h2 id="caretaker-title">Platzwart-Modus</h2><p id="caretaker-help"></p></div><strong id="caretaker-countdown" aria-live="off"></strong><button id="caretaker-close" type="button">Beenden</button></div><form id="caretaker-form"><label for="caretaker-pin" id="caretaker-label">Platzwart- oder Admin-PIN</label><input id="caretaker-pin" type="password" inputmode="numeric" pattern="[0-9]{6,20}" minlength="6" maxlength="20" required autocomplete="off"><button type="submit" class="primary" id="caretaker-submit">Freischalten</button></form><p id="caretaker-status" role="status"></p><div id="caretaker-content"></div></dialog>
 <dialog id="personal-demo-dialog" aria-labelledby="personal-title"><form id="personal-demo-form">
 <h2 id="personal-title">ClubDisplay für euren Verein</h2><p>Kostenlose, interaktive Vorschau mit fiktiven Buchungen und Beispieldaten. Name, Farbe und Logo bleiben im Browser; kein Upload an TENNILO.</p>
