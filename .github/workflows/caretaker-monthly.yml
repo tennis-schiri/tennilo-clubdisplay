@@ -1,0 +1,25 @@
+name: ClubDisplay – NTC Platzwart Monatsprotokoll
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 7 1-7 * *'
+permissions:
+  contents: read
+concurrency:
+  group: clubdisplay-caretaker-monthly
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Vormonatsprotokoll geschützt versenden
+        env:
+          REPORT_PASSWORD: ${{ secrets.NTC_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${REPORT_PASSWORD:?NTC_ADMIN_PASSWORD missing}"
+          key="$(php -r 'if(strlen(getenv("REPORT_PASSWORD"))<16)exit(1); echo hash_hmac("sha256","clubdisplay-caretaker-monthly-v1",getenv("REPORT_PASSWORD"));')"
+          echo "::add-mask::$key"
+          printf 'header = "X-CD-Caretaker-Report: %s"\n' "$key" | curl --config - --fail --silent --show-error --max-time 90 --request POST 'https://clubdisplay.ntc93.de/caretaker-report.php' | tee /tmp/caretaker-report-result.json
+          php -r '$r=json_decode(file_get_contents("/tmp/caretaker-report-result.json"),true);if(($r["ok"]??false)!==true)exit(1);'

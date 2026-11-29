@@ -39,7 +39,7 @@ function cw_mark(PDO $db,array $rows,string $id,bool $absent,string $role,int $n
     $q->execute([$id,$b['area'],$b['court'],$b['start'],$b['end'],$b['label'],$b['category'],$absent?1:0,$now,$role]);return true;
 }
 function cw_history(PDO $db):array{return $db->query('SELECT id,area,court,start,end,label,category,absent,markedAt,role FROM attendance ORDER BY markedAt DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);}
-if(PHP_SAPI==='cli')return;
+if(PHP_SAPI==='cli'||defined('CW_LIBRARY_ONLY'))return;
 ini_set('display_errors','0');
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex, nofollow');header('Referrer-Policy: no-referrer');
 function cw_reply(int $code,array $body=[]):never{http_response_code($code);echo json_encode($body,JSON_INVALID_UTF8_SUBSTITUTE);exit;}

@@ -153,6 +153,14 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
   php -l public/ntc/caretaker.php
   php tests/caretaker-test.php
   upload public/ntc/caretaker.php caretaker.php
+  # The scheduled report is independent of the PIN and uses an existing strong deployment secret.
+  php -r '$p=getenv("REPORT_PASSWORD")?: ""; $k=strlen($p)>=16?hash_hmac("sha256","clubdisplay-caretaker-monthly-v1",$p):""; file_put_contents($argv[1],"<?php\nreturn ".var_export(["key"=>$k],true).";\n");' "$tmp/caretaker-report-config.php"
+  upload "$tmp/caretaker-report-config.php" devices-private/caretaker-report-config.php
+  php -l public/ntc/caretaker-report.php
+  php tests/caretaker-report-test.php
+  upload public/ntc/caretaker-report.php caretaker-report.php
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' --request POST "https://$DOMAIN/caretaker-report.php")"
+  [[ "$code" == 403 ]] || { echo "::error::Unauthenticated monthly report not rejected"; exit 1; }
   code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/caretaker.php")"
   [[ "$code" == 405 ]] || { echo "::error::Caretaker endpoint not executing correctly"; exit 1; }
   code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/devices-private/caretaker.sqlite")"
