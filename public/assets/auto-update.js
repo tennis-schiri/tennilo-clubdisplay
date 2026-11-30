@@ -35,10 +35,11 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {cdCreateAutoUpdater};
 } else {
   (() => {
+    if(typeof ntcShowcase!=='undefined'&&ntcShowcase)return;
     const build = document.querySelector('meta[name="clubdisplay-build"]')?.content;
     // The Fullscreen API cannot be re-entered without user activation after navigation.
     // Chrome F11 and --kiosk are browser-level modes and do not set fullscreenElement.
-    const safe = () => navigator.onLine !== false &&
+    const safe = () => !(typeof ntcShowcase!=='undefined'&&ntcShowcase) && !(typeof showcaseOuterActive!=='undefined'&&showcaseOuterActive) && navigator.onLine !== false &&
       document.visibilityState === 'visible' && !document.fullscreenElement &&
       typeof view !== 'undefined' && view === 'info' && !infoPaused &&
       !adminDialog.open && !document.getElementById('product-dialog')?.open && document.getElementById('caretaker-view')?.hidden !== false && !document.getElementById('defect-dialog')?.open && !document.getElementById('nuscore-demo-frame') && !(typeof premiereActive!=='undefined'&&premiereActive) && !document.getElementById('personal-demo-dialog')?.open && !(typeof personalDemo!=='undefined'&&personalDemo) && Date.now() - last >= idle;

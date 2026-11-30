@@ -1,7 +1,11 @@
 'use strict';
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO | Alle Rechte vorbehalten.
 const $ = id => document.getElementById(id);
-const pilot = location.hostname === 'clubdisplay.ntc93.de';
+const ntcHost=location.hostname==='clubdisplay.ntc93.de';
+// The demonstration is a separate document, never a switch of the live application's permissions.
+const ntcShowcase=ntcHost&&window.parent!==window&&new URLSearchParams(location.search).get('ntc-showcase')==='1';
+const pilot=ntcHost&&!ntcShowcase;
+const showcaseMode=()=>ntcShowcase;
 const personalDemo=!pilot&&location.hostname==='clubdisplay.tennilo.de'&&new URLSearchParams(location.search).get('customize')==='1';
 let personalBrand=null;
 // Public preview only: changing edition never changes the NTC pilot or managed licenses.
@@ -49,7 +53,7 @@ function syncDemoEdition(){
 }
 let premiereActive=false,premiereIndex=0,premiereDeadline=0,premiereRemaining=0,premierePaused=false,premiereLastInput=0,premiereMode='full';
 const premiereDwell=18000,feedbackUrl='https://clubdisplay.ntc93.de/feedback.php';
-if(pilot){const logo=document.getElementById('brand-logo');logo.src='assets/ntc93-logo.png';logo.alt='Neuenhagener Tennisclub 93 e. V.';}
+if(ntcHost){const logo=document.getElementById('brand-logo');logo.src='assets/ntc93-logo.png';logo.alt='Neuenhagener Tennisclub 93 e. V.';}
 let lang='de', view='info', slide=0, last=Date.now(), started=Date.now(), court=null, message='';
 const dwell=12000, idle=60000;
 const nightIdle=300000;
@@ -58,8 +62,8 @@ let nightActive=false,nightLastMinute=-1,nightLastInput=0,nightPreserveBooking=f
 const infoPauseLimit=25000;
 let infoPaused=false,infoElapsed=0,infoPauseUntil=0;
 const dictionary={
-de:{club:pilot?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Entwicklungsdemo',info:'Informationsmodus',demo:'PROTOTYP · BEISPIELDATEN',notice:'Keine echten Buchungen oder Vereinsdaten.',welcome:'Willkommen im Clubhaus',intro:'Alles Wichtige rund um deinen Tennisverein. Berühre den Bildschirm und entdecke die Funktionen.',start:'Touch-Menü öffnen',today:'Heute auf der Anlage',courts:'Plätze',calendar:'Termine',teams:'Punktspiele',news:'Neuigkeiten',home:'Start',back:'Infomodus',available:'Frei',busy:'Belegt',court:'Platz',booking:'Platzbuchung',select:'Platz auswählen',slot:'Beispielzeit: 15:00–16:00',confirm:'Buchung simulieren',success:'Simulation erfolgreich. Es wurde nichts tatsächlich gebucht oder gespeichert.',upcoming:'Nächste Termine',events:['Vereinstraining','Mannschaftsspieltag','Clubturnier'],eventTimes:['Heute · 17:00','Samstag · 10:00','Sonntag · 11:00'],matches:'Punktspiele',matchNames:['Herren 30','Damen','Jugend U14'],matchDetails:['Heimspiel · Samstag','Auswärts · Sonntag','Training · Mittwoch'],announcements:'Neues aus dem Club',newsItems:['Willkommen zur neuen Saison','Aktuelle Platzhinweise','Informationen zu Vereinsveranstaltungen'],newsText:'Beispiel für eine Vereinsmeldung. Die späteren Inhalte werden zentral verwaltet.',partner:'Partner & Sponsoren',partnerText:'Dieser Bereich ist für freigegebene Vereinswerbung vorgesehen.',reset:'Zurück zur Auswahl'},
-en:{club:pilot?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Development demo',info:'Information mode',demo:'PROTOTYPE · SAMPLE DATA',notice:'No real bookings or club data.',welcome:'Welcome to the clubhouse',intro:'Everything you need to know about your tennis club. Touch the screen to explore.',start:'Open touch menu',today:'Today at the club',courts:'Courts',calendar:'Events',teams:'League matches',news:'News',home:'Home',back:'Info mode',available:'Available',busy:'Occupied',court:'Court',booking:'Court booking',select:'Select a court',slot:'Example time: 15:00–16:00',confirm:'Simulate booking',success:'Simulation successful. Nothing was actually booked or stored.',upcoming:'Upcoming events',events:['Club training','Team match day','Club tournament'],eventTimes:['Today · 17:00','Saturday · 10:00','Sunday · 11:00'],matches:'League matches',matchNames:['Men 30','Women','Junior U14'],matchDetails:['Home · Saturday','Away · Sunday','Training · Wednesday'],announcements:'Club updates',newsItems:['Welcome to the new season','Current court information','Club event information'],newsText:'Example club announcement. Future content will be managed centrally.',partner:'Partners & sponsors',partnerText:'Reserved for approved club advertising.',reset:'Back to selection'}
+de:{club:ntcHost?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Entwicklungsdemo',info:'Informationsmodus',demo:'PROTOTYP · BEISPIELDATEN',notice:'Keine echten Buchungen oder Vereinsdaten.',welcome:'Willkommen im Clubhaus',intro:'Alles Wichtige rund um deinen Tennisverein. Berühre den Bildschirm und entdecke die Funktionen.',start:'Touch-Menü öffnen',today:'Heute auf der Anlage',courts:'Plätze',calendar:'Termine',teams:'Punktspiele',news:'Neuigkeiten',home:'Start',back:'Infomodus',available:'Frei',busy:'Belegt',court:'Platz',booking:'Platzbuchung',select:'Platz auswählen',slot:'Beispielzeit: 15:00–16:00',confirm:'Buchung simulieren',success:'Simulation erfolgreich. Es wurde nichts tatsächlich gebucht oder gespeichert.',upcoming:'Nächste Termine',events:['Vereinstraining','Mannschaftsspieltag','Clubturnier'],eventTimes:['Heute · 17:00','Samstag · 10:00','Sonntag · 11:00'],matches:'Punktspiele',matchNames:['Herren 30','Damen','Jugend U14'],matchDetails:['Heimspiel · Samstag','Auswärts · Sonntag','Training · Mittwoch'],announcements:'Neues aus dem Club',newsItems:['Willkommen zur neuen Saison','Aktuelle Platzhinweise','Informationen zu Vereinsveranstaltungen'],newsText:'Beispiel für eine Vereinsmeldung. Die späteren Inhalte werden zentral verwaltet.',partner:'Partner & Sponsoren',partnerText:'Dieser Bereich ist für freigegebene Vereinswerbung vorgesehen.',reset:'Zurück zur Auswahl'},
+en:{club:ntcHost?'Neuenhagener Tennisclub 93 e. V.':'TENNILO · Development demo',info:'Information mode',demo:'PROTOTYPE · SAMPLE DATA',notice:'No real bookings or club data.',welcome:'Welcome to the clubhouse',intro:'Everything you need to know about your tennis club. Touch the screen to explore.',start:'Open touch menu',today:'Today at the club',courts:'Courts',calendar:'Events',teams:'League matches',news:'News',home:'Home',back:'Info mode',available:'Available',busy:'Occupied',court:'Court',booking:'Court booking',select:'Select a court',slot:'Example time: 15:00–16:00',confirm:'Simulate booking',success:'Simulation successful. Nothing was actually booked or stored.',upcoming:'Upcoming events',events:['Club training','Team match day','Club tournament'],eventTimes:['Today · 17:00','Saturday · 10:00','Sunday · 11:00'],matches:'League matches',matchNames:['Men 30','Women','Junior U14'],matchDetails:['Home · Saturday','Away · Sunday','Training · Wednesday'],announcements:'Club updates',newsItems:['Welcome to the new season','Current court information','Club event information'],newsText:'Example club announcement. Future content will be managed centrally.',partner:'Partners & sponsors',partnerText:'Reserved for approved club advertising.',reset:'Back to selection'}
 };
 const t=()=>dictionary[lang];
 const baseScreens=['welcome','court-hour-map','weather','calendar','teams','results','news','restaurant','partner'];
@@ -71,16 +75,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tr=(de,en)=>lang==='de'?de:en;
 function shortClub(name){return String(name??'').replace(/^Neuenhagener\s+(?:Tennisclub|TC)\s+93(?=\s|$)/iu,'NTC 93');}
 // Fictional TENNILO demo data; never query private NTC booking data.
-const demoStart=Math.ceil(Date.now()/900000)*900000;
+const demoStart=ntcShowcase?Math.floor(Date.now()/900000)*900000:Math.ceil(Date.now()/900000)*900000;
 function demoLeague(){
-  const club=typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
+  const club=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?'Neuenhagener Tennisclub 93':typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
   return {status:'ok',fetchedAt:Math.floor(Date.now()/1000),matches:[
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Beispielpark I',league:'H30 VL',isHome:true,score:null,courts:[1,2,3]},
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Musterstadt I',league:'D40 BL',isHome:true,score:null,courts:[4,5]},
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Sonnenpark I',league:'H50 VL',isHome:true,score:null,courts:[6,7]},
     {date:new Date(demoStart).toISOString(),home:club+' I',away:'TC Grünwald I',league:'H60 BL',isHome:true,score:null,courts:['H1','H2'],venue:tr('Tennishalle','Indoor hall')},
     {date:new Date(demoStart+172800000).toISOString(),home:'TC Beispielpark II',away:club+' II',league:'H40 BL',isHome:false,score:null},
-    {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3',result_first_seen:new Date(demoStart-18*3600000).toISOString()},
+    {date:new Date(demoStart-86400000).toISOString(),home:club+' II',away:'TC Musterstadt II',league:'H BL',isHome:true,score:'6:3',result_first_seen:new Date(demoStart-18*3600000).toISOString(),...((typeof ntcShowcase!=='undefined'&&ntcShowcase)?{report:{id:'90000000002'},demoDetails:showcaseReport(6,3)}:{})},
+    ...((typeof ntcShowcase!=='undefined'&&ntcShowcase)?[{date:new Date(demoStart-86400000).toISOString(),home:'TC Beispiel-West',away:club+' I',league:'D40 BL',isHome:false,score:'6:0',report:{id:'90000000003'},demoDetails:showcaseReport(6,0)}]:[]),
     {date:new Date(demoStart-10*3600000).toISOString(),home:club+' III',away:'TC Beispielpark III',league:'H40 VL',isHome:true,score:null},
     {date:new Date(demoStart-2*86400000).toISOString(),home:club+' II',away:'TC Demo-Nord',league:'D30 VL',isHome:true,score:null,status:'interrupted',interim_score:'2:1',rescheduled_at:new Date(demoStart+7*86400000).toISOString(),report:{id:'90000000001'},demoDetails:{singles:[
       {home:['Demo A'],away:['Demo E'],sets:['6:3','6:2',''],points:'1:0'},
@@ -412,12 +417,17 @@ async function refreshPartnerBoard(){
   }
 }
 function syncMatchGreetings(now=Date.now()){
-  const active=activeMatchGreetings(leagueData,now);
+  const active=activeMatchGreetings(leagueData,(typeof ntcShowcase!=='undefined'&&ntcShowcase)?demoStart:now);
   const previous=screens[slide];
   const before=greetingMatches.get(smartScreenKey(previous))||greetingEvents.get(smartScreenKey(previous));
   greetingMatches=new Map(active.map(m=>[matchGreetingKey(m),m]));
-  greetingEvents=new Map(activeEventGreetings(eventData,now).map(e=>[eventGreetingKey(e),e]));
+  greetingEvents=new Map(activeEventGreetings(eventData,(typeof ntcShowcase!=='undefined'&&ntcShowcase)?demoStart:now).map(e=>[eventGreetingKey(e),e]));
   const next=typeof demoBasic!=='undefined'&&demoBasic?[...basicScreens]:smartRotation(baseScreens,leagueData,eventData,[...greetingMatches.keys()],[...greetingEvents.keys()],now);
+  if(typeof ntcShowcase!=='undefined'&&ntcShowcase){
+    // Retain every demonstration scene throughout the event, independent of real fixtures.
+    const extra=[...greetingMatches.keys(),...greetingEvents.keys(),'holiday:ntc-birthday','holiday:advent-2','weekend:0','open-countdown','product-ad'];
+    for(const key of extra)if(!next.includes(key))next.push(key);
+  }
   if(typeof demoBasic==='undefined'||!demoBasic)next.splice(Math.max(0,next.indexOf('partner')),0,...partnerBoardScreens(now));
   const changed=next.length!==screens.length||next.some((key,i)=>screens[i]!==key);
   if(changed){
@@ -493,7 +503,7 @@ function matchGreetingMarkup(m,courts){
   const time=new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(m.date));
   const siteMap=(pilot||typeof demoBasic==='undefined'||!demoBasic)&&courts.some(n=>/^(?:[1-7]|H[12])$/.test(String(n)));
   const courtList=courts.length?'<div class="greeting-courts">'+courts.map(n=>'<div class="greeting-court"><svg viewBox="0 0 120 68" aria-hidden="true"><rect x="1" y="1" width="118" height="66" rx="8" fill="#96603e"/><g fill="none" stroke="#fff" stroke-width="1.4"><rect x="8" y="8" width="104" height="52"/><path d="M8 16h104M8 52h104M32 16v36M88 16v36M32 34h56M60 4v60"/></g><circle cx="60" cy="34" r="18" fill="#073538"/><text x="60" y="35" dominant-baseline="middle" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">'+esc(n)+'</text></svg><strong>'+esc(fixtureCourtLabel(n))+'</strong></div>').join('')+'</div>':'<p class="greeting-unassigned">'+tr('Platzzuordnung noch nicht verfügbar','Court assignment not yet available')+'</p>';
-  const greeting='<div class="greeting-hero"><div class="greeting-kicker"><span>'+tr('HEIMSPIEL','HOME MATCH')+'</span><span>'+esc(time)+(lang==='de'?' Uhr':'')+'</span></div><div class="greeting-welcome">'+(pilot?tr('Herzlich willkommen beim NTC 93!','Welcome to NTC 93!'):tr('Herzlich willkommen im Demo-Club!','Welcome to the demo club!'))+'</div><div class="greeting-category">'+esc(identity.team)+(identity.league?' · '+esc(identity.league):'')+'</div><div class="greeting-pair"><div class="greeting-home"><small>'+tr('Heim','Home')+'</small><strong>'+esc(shortClub(m.home))+'</strong></div><div class="greeting-versus">–</div><div class="greeting-away"><small>'+tr('Gast','Away')+'</small><strong>'+esc(shortClub(m.away))+'</strong></div></div><div class="greeting-assignment"><h2>'+tr('Eure Plätze','Your courts')+'</h2>'+courtList+'</div><p class="greeting-farewell">'+tr('Wir wünschen euch ein schönes und faires Match!','Have a great and fair match!')+'</p></div>';
+  const greeting='<div class="greeting-hero"><div class="greeting-kicker"><span>'+tr('HEIMSPIEL','HOME MATCH')+'</span><span>'+esc(time)+(lang==='de'?' Uhr':'')+'</span></div><div class="greeting-welcome">'+((pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))?tr('Herzlich willkommen beim NTC 93!','Welcome to NTC 93!'):tr('Herzlich willkommen im Demo-Club!','Welcome to the demo club!'))+'</div><div class="greeting-category">'+esc(identity.team)+(identity.league?' · '+esc(identity.league):'')+'</div><div class="greeting-pair"><div class="greeting-home"><small>'+tr('Heim','Home')+'</small><strong>'+esc(shortClub(m.home))+'</strong></div><div class="greeting-versus">–</div><div class="greeting-away"><small>'+tr('Gast','Away')+'</small><strong>'+esc(shortClub(m.away))+'</strong></div></div><div class="greeting-assignment"><h2>'+tr('Eure Plätze','Your courts')+'</h2>'+courtList+'</div><p class="greeting-farewell">'+tr('Wir wünschen euch ein schönes und faires Match!','Have a great and fair match!')+'</p></div>';
   if(!siteMap)return greeting;
   const labels=courts.map(n=>'<span>'+esc(fixtureCourtLabel(n))+'</span>').join('');
   const summary='<div class="greeting-court-summary">'+labels+'</div>';
@@ -533,7 +543,7 @@ function matchView(){
   const d=leagueData, info=view==='info', filter=passiveFilter||(info?'home':matchFilter);
   const headings={home:tr('Nächste Heimspiele','Upcoming home matches'),away:tr('Nächste Auswärtsspiele','Upcoming away matches'),all:tr('Alle kommenden Spiele','All upcoming matches'),results:tr('Letzte Ergebnisse','Recent results'),...(!info?{standings:tr('Mannschaftstabellen','Team standings')}:{})};
   const tabs=info?'':'<div class="tabs">'+Object.keys(headings).map(k=>'<button data-action="match:'+k+'" aria-pressed="'+(k===filter)+'">'+({home:tr('Heim','Home'),away:tr('Auswärts','Away'),all:tr('Alle','All'),results:tr('Ergebnisse','Results'),standings:tr('Tabellen','Standings')}[k])+'</button>').join('')+'</div>';
-  const title='<div class="match-heading"><h1>'+headings[filter]+'</h1>'+tabs+(pilot&&!info?'<button type="button" class="primary" data-action="nuscore-demo">nuScore 2.0 · Demo</button>':'')+'</div>';
+  const title='<div class="match-heading"><h1>'+headings[filter]+'</h1>'+tabs+((pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))&&!info?'<button type="button" class="primary" data-action="nuscore-demo">nuScore 2.0 · Demo</button>':'')+'</div>';
   if(filter==='standings'&&!info)return title+standingsView();
   if(!d)return title+'<div class="panel"><p>'+tr('nuLiga-Daten werden geladen …','Loading nuLiga data …')+'</p></div>';
   const source='<p class="match-source">'+(pilot?tr('Quelle: nuLiga · TVBB','Source: nuLiga · TVBB'):tr('Fiktive Begegnungen · TENNILO-Demo','Fictional fixtures · TENNILO demo'))+(d.fetchedAt?' · '+tr('Stand ','Updated ')+esc(new Date(d.fetchedAt*1000).toLocaleString(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'})):'')+''+'</p>';
@@ -712,9 +722,9 @@ function fixtureEventCard(e,info){
 }
 async function refreshEvents(){
   if(!pilot){
-    const d=new Date();d.setHours(17,0,0,0);
+    const d=new Date((typeof ntcShowcase!=='undefined'&&ntcShowcase)?demoStart:Date.now());if(!(typeof ntcShowcase!=='undefined'&&ntcShowcase))d.setHours(17,0,0,0);
     const event=(title,offset,hours,venue)=>({title,venue,start:new Date(d.getTime()+offset*86400000).toISOString(),end:new Date(d.getTime()+offset*86400000+hours*3600000).toISOString()});
-    eventData={status:'ok',events:[event('Clubabend (Demo)',0,3,tr('Clubhaus','Clubhouse')),event('Clubturnier (Demo)',2,4,tr('Tennisanlage','Tennis courts')),{...event('DEMO OPEN',75,8,tr('Tennisanlage','Tennis courts')),demo:true}]};
+    eventData={status:'ok',events:[event((typeof ntcShowcase!=='undefined'&&ntcShowcase)?'Vereinsgeburtstag · Demo':'Clubabend (Demo)',0,3,tr('Clubhaus','Clubhouse')),event('Clubturnier (Demo)',2,4,tr('Tennisanlage','Tennis courts')),{...event('DEMO OPEN',75,8,tr('Tennisanlage','Tennis courts')),demo:true}]};
     syncMatchGreetings();if(view==='calendar'||(view==='info'&&(smartScreenKey(screens[slide])==='calendar'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;
   }
   if(eventFetching)return;eventFetching=true;
@@ -734,7 +744,7 @@ function bookingExpandLabel(){
   return bookingExpanded?tr('Normale Ansicht','Normal view'):tr('Volle Höhe','Full height');
 }
 function interactiveCourtMode(){return courtMode==='widget';}
-function bookingCanExpand(){return pilot&&view==='courts'&&(courtMode==='indoor'||courtMode==='widget');}
+function bookingCanExpand(){return (pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))&&view==='courts'&&(courtMode==='indoor'||courtMode==='widget');}
 function syncBookingExpansion(){
   const active=bookingCanExpand();
   if(!active)bookingExpanded=false;
@@ -828,7 +838,7 @@ function headerSeasonEffect(now=Date.now()){
 }
 function headerBirthdayLabel(now=Date.now()){
   const age=ntcBirthdayAge(now);
-  return pilot&&age!==null?age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93':'';
+  return (pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))&&age!==null?age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93':'';
 }
 function syncHeaderDecor(now=Date.now()){
   const header=document.querySelector('body > header'),layer=$('header-weather-effect'),season=$('header-season-effect');
@@ -1075,8 +1085,8 @@ const ntcSponsors=[
   }
 ];
 function sponsorView(){
-  const cards=pilot?ntcSponsors.map(s=>'<figure class="sponsor-logo'+(s.name==='Allianz Maxelon'?' sponsor-logo-allianz':s.name==='B1'?' sponsor-logo-b1':'')+'"><img src="'+esc(s.url)+'" alt="'+esc(s.name)+'" decoding="async" referrerpolicy="no-referrer"></figure>').join(''):demoSponsorCards();
-  return '<div class="match-heading sponsor-heading"><h1>'+tr('Partner & Sponsoren','Partners & sponsors')+'</h1><span class="news-origin">'+tr('Vielen Dank für die Unterstützung!','Thank you for your support!')+'</span></div><div class="sponsor-grid">'+cards+'</div><p class="match-source sponsor-source">'+(pilot?tr('Sponsoren und Partner des NTC 93 · Quelle: ntc93.com','NTC 93 sponsors and partners · Source: ntc93.com'):tr('Fiktive Logos · keine tatsächlichen Sponsoren','Fictional logos · not actual sponsors'))+'</p>';
+  const cards=(pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))?ntcSponsors.map(s=>'<figure class="sponsor-logo'+(s.name==='Allianz Maxelon'?' sponsor-logo-allianz':s.name==='B1'?' sponsor-logo-b1':'')+'"><img src="'+esc(s.url)+'" alt="'+esc(s.name)+'" decoding="async" referrerpolicy="no-referrer"></figure>').join(''):demoSponsorCards();
+  return '<div class="match-heading sponsor-heading"><h1>'+tr('Partner & Sponsoren','Partners & sponsors')+'</h1><span class="news-origin">'+tr('Vielen Dank für die Unterstützung!','Thank you for your support!')+'</span></div><div class="sponsor-grid">'+cards+'</div><p class="match-source sponsor-source">'+((pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))?tr('Sponsoren und Partner des NTC 93 · Quelle: ntc93.com','NTC 93 sponsors and partners · Source: ntc93.com'):tr('Fiktive Logos · keine tatsächlichen Sponsoren','Fictional logos · not actual sponsors'))+'</p>';
 }
 // Court overview: only confirmed eBuSy data may mark a court free or occupied.
 const occupancyCourts={outdoor:[1,2,3,4,5,6,7],indoor:[1,2]};
@@ -1292,7 +1302,7 @@ function syncLanguageButton(){
   button.setAttribute('aria-label',label);
   button.title=label;
 }
-function render(){if(nightActive||premiereActive||view==='caretaker')return;syncPremiereLaunch();syncDemoEdition();const cw=$('caretaker-launch');if(cw){cw.hidden=demoBasic;cw.title=tr('Platzwart-Modus','Caretaker mode');cw.setAttribute('aria-label',cw.title);}const l=t();document.documentElement.lang=lang;$('club').textContent=personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';$('demo').textContent=pilot?tr('PILOT · TEILWEISE BEISPIELDATEN','PILOT · PARTIAL SAMPLE DATA'):(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');$('footer-product').title=tr('TENNILO ClubDisplay kennenlernen','Discover TENNILO ClubDisplay');$('footer-product').setAttribute('aria-label',$('footer-product').title);const productLink=$('product-link');if(productLink){productLink.hidden=location.hostname!=='clubdisplay.tennilo.de';productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
+function render(){if(nightActive||premiereActive||view==='caretaker')return;syncPremiereLaunch();syncDemoEdition();const cw=$('caretaker-launch');if(cw){cw.hidden=demoBasic;cw.title=tr('Platzwart-Modus','Caretaker mode');cw.setAttribute('aria-label',cw.title);}const l=t();document.documentElement.lang=lang;$('club').textContent=personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';$('demo').textContent=ntcShowcase?'VORFÜHRUNG · BEISPIELDATEN':pilot?tr('PILOT · TEILWEISE BEISPIELDATEN','PILOT · PARTIAL SAMPLE DATA'):(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=ntcShowcase?'Demo: keine echten Buchungen, Sperren oder Meldungen.':pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');$('footer-product').title=tr('TENNILO ClubDisplay kennenlernen','Discover TENNILO ClubDisplay');$('footer-product').setAttribute('aria-label',$('footer-product').title);const productLink=$('product-link');if(productLink){productLink.hidden=location.hostname!=='clubdisplay.tennilo.de';productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
 renderNav();
 const active=view==='info'?smartScreenKey(screens[slide]):view;document.body.classList.toggle('match-screen',active==='teams'||active==='results');document.body.classList.toggle('weather-screen',active==='weather');document.body.classList.toggle('court-screen',active==='courts');document.body.classList.toggle('event-screen',active==='calendar');document.body.classList.toggle('weekend-screen',active.startsWith('weekend:'));document.body.classList.toggle('sponsor-screen',active==='partner');document.body.classList.toggle('occupancy-screen',active==='welcome');document.body.classList.toggle('hour-map-screen',active==='court-hour-map');document.body.classList.toggle('greeting-screen',greetingMatches.has(active)||greetingEvents.has(active)||active.startsWith('holiday:'));document.body.classList.toggle('restaurant-screen',active==='restaurant');document.body.classList.toggle('product-ad-screen',active==='product-ad');let html='';
 if(greetingMatches.has(active))html=matchGreetingView(active);else if(greetingEvents.has(active))html=eventGreetingView(active);else if(active.startsWith('holiday:'))html=smartHolidayView(active);else if(active.startsWith('weekend:'))html=smartWeekendView(active);else if(active==='open-countdown')html=smartCountdownView();else if(active==='partners'||active.startsWith('partners:'))html=partnerBoardView(active);else switch(active){
@@ -1312,13 +1322,13 @@ case 'home':{
   html='<div class="home-welcome"><h1>'+esc(l.welcome)+'</h1><p>'+esc(l.intro)+'</p></div><div class="home-tiles'+(tiles.length>=6?' home-tiles-six home-tiles-maintenance':'')+'">'+tiles.map(([key,title,description])=>'<button type="button" class="tile home-tile" data-action="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(key)+'<strong>'+esc(title)+'</strong></span><svg class="home-tile-arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>'+communityStart()+(pilot?'<div class="premiere-home-links"><button data-action="intro">'+tr('So funktioniert ClubDisplay','How ClubDisplay works')+'</button><button data-action="feedback">'+tr('Feedback geben','Give feedback')+'</button></div>':'');
   break;
 }
-case 'courts':if(pilot){html=ebusyView();break;}html='<h1>'+l.booking+'</h1><p>'+l.select+'</p>'+courtList();if(court!==null)html+='<div class="panel" style="margin-top:1rem"><h2>'+l.court+' '+court+'</h2><p>'+l.slot+'</p><div class="actions">'+button(l.confirm,'confirm','primary')+button(l.reset,'reset')+'</div><p role="status" class="message">'+message+'</p></div>';break;
+case 'courts':if(pilot){html=ebusyView();break;}if(ntcShowcase){html=showcaseBookingView();break;}html='<h1>'+l.booking+'</h1><p>'+l.select+'</p>'+courtList();if(court!==null)html+='<div class="panel" style="margin-top:1rem"><h2>'+l.court+' '+court+'</h2><p>'+l.slot+'</p><div class="actions">'+button(l.confirm,'confirm','primary')+button(l.reset,'reset')+'</div><p role="status" class="message">'+message+'</p></div>';break;
 case 'calendar':html=eventView();break;
 case 'teams':html=matchView();break;
  case 'results':html=matchView('results');break;
 case 'weather':html=weatherView();if(!radarBusy)refreshRadar();break;
 case 'news':html=newsView(demoBasic);break;
-case 'restaurant':html=pilot?restaurantView():demoRestaurantView(demoBasic);break;
+case 'restaurant':html=(pilot||ntcShowcase)?restaurantView():demoRestaurantView(demoBasic);break;
 case 'partner':html=sponsorView();break;
 }
 $('language').disabled=pilot&&view==='courts'&&interactiveCourtMode();const embeddedBooking=pilot&&active==='courts',readingNews=active==='news'&&view==='news'&&!!openedNews;document.body.classList.toggle('news-reading',readingNews);$('screen').innerHTML=embeddedBooking||readingNews?html:'<div class="fit-content">'+html+'</div>';syncBookingExpansion();if(!embeddedBooking&&!readingNews)fitActiveScreen();if(active==='weather')inspectRadarImage();clock();}
@@ -1471,6 +1481,7 @@ function premiereAvailable(now=Date.now()){
   return pilot&&(smartDate(now)==='2026-12-06'||new URLSearchParams(location.search).get('premiere')==='1');
 }
 function syncPremiereLaunch(now=Date.now()){
+  syncShowcaseLaunch(now);
   const b=$('premiere-launch');if(b){b.hidden=!premiereAvailable(now);b.textContent=tr('Premiere','Premiere');}
 }
 function premierePages(){
@@ -1585,6 +1596,7 @@ function restSchedule(now=Date.now(),data=eventData){
   restSchedule.cache={minute,data,value};return value;
 }
 function nightWindow(now=Date.now()){
+  if(typeof showcaseWindow==='function'&&showcaseWindow(now))return false;
   return !restSchedule(now).active;
 }
 function nightShouldSleep(now,lastInput,initial,modal){
@@ -1617,7 +1629,7 @@ function leaveNightMode(interactive=false){
   go(interactive?'home':'info');clock();refreshDayData();
 }
 function startDemoRestMode(now=Date.now()){
-  if(pilot||!demoEditionHost||demoBasic||nightActive||premiereActive||view==='caretaker'||adminDialog.open||$('personal-demo-dialog')?.open)return;
+  if(pilot||(!demoEditionHost&&!ntcShowcase)||demoBasic||nightActive||premiereActive||view==='caretaker'||adminDialog.open||$('personal-demo-dialog')?.open)return;
   const logo=$('night-logo'),brand=$('brand-logo');logo.src=brand.src;logo.alt=brand.alt;
   nightPreserveBooking=false;nightLastMinute=-1;
   infoPaused=false;infoElapsed=0;infoPauseUntil=0;started=now;
@@ -1679,7 +1691,7 @@ async function openMatchReport(id){
 
 let standingsData=null,standingsBusy=false,standingsSeason='',standingsLoadedAt=0,standingGroup=null,standingRequest=0,standingActiveKey='';
 function demoStandings(){
-  const club=typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
+  const club=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?'Neuenhagener Tennisclub 93':typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
   const season=smartSeason()==='winter'?'Winter '+new Date().getFullYear()+'/'+(new Date().getFullYear()+1):'Sommer '+new Date().getFullYear();
   const teams=['Damen 30','Damen 40','Herren','Herren 30','Herren 40','Herren 50','Herren 60','U12'].map((name,i)=>{
     const rank=i%3+1,rows=['TC Beispielpark',club,'TC Musterstadt','TC Grünwald'];
@@ -1821,8 +1833,8 @@ document.addEventListener('change',e=>{if(e.target.id==='standing-season'){stand
 
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());
 $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Date.now();});
-function go(next){if(demoBasic)next='info';if(demoResponsiveLayout()&&next!==view)window.scrollTo(0,0);hourMapSelection='';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if(pilot&&next==='courts'&&view!=='courts')courtMode='widget';if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
-document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||view==='caretaker'||$('defect-dialog')?.open||$('product-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a.startsWith('hour-route:')&&(view==='court-hour-map'||(view==='info'&&smartScreenKey(screens[slide])==='court-hour-map'))){const key=a.slice(11),selected=hourMapSelection===key;if(view==='info')go('court-hour-map');hourMapSelection=selected?'':key;render();}else if(a==='standing-refresh'){standingsLoadedAt=0;refreshStandings();}else if(a.startsWith('standing-team:')){openStandingGroup(a.slice(14));}else if(a.startsWith('standing-report:')){openStandingReport(a.slice(16));}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&pilot&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&pilot&&view==='courts'){const next=a.split(':')[1];if(['widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){render();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();if(matchFilter==='standings')refreshStandings();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
+function go(next){if(demoBasic)next='info';if(demoResponsiveLayout()&&next!==view)window.scrollTo(0,0);hourMapSelection='';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if((pilot||ntcShowcase)&&next==='courts'&&view!=='courts')courtMode='widget';if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
+document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||view==='caretaker'||$('defect-dialog')?.open||$('product-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a.startsWith('hour-route:')&&(view==='court-hour-map'||(view==='info'&&smartScreenKey(screens[slide])==='court-hour-map'))){const key=a.slice(11),selected=hourMapSelection===key;if(view==='info')go('court-hour-map');hourMapSelection=selected?'':key;render();}else if(a==='standing-refresh'){standingsLoadedAt=0;refreshStandings();}else if(a.startsWith('standing-team:')){openStandingGroup(a.slice(14));}else if(a.startsWith('standing-report:')){openStandingReport(a.slice(16));}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&(pilot||ntcShowcase)&&view==='teams'){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a.startsWith('court-mode:')&&(pilot||ntcShowcase)&&view==='courts'){const next=a.split(':')[1];if(['widget','indoor'].includes(next)&&next!==courtMode){courtMode=next;bookingExpanded=false;court=null;message='';render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){render();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();if(matchFilter==='standings')refreshStandings();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
 $('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
 $('night-screen').addEventListener('click',e=>{e.stopPropagation();leaveNightMode(true);});
@@ -1837,7 +1849,8 @@ const nuscoreDialog=$('nuscore-demo-dialog');
 const nuscoreDemoUrl='https://tende-appsdemo.liga.nu/nuliga/nuscore-tennis2/welcome';
 function nuscoreDemoActive(){return !!nuscoreDialog?.open;}
 function openNuscoreDemo(){
-  if(!pilot||nightActive||premiereActive||!nuscoreDialog||nuscoreDialog.open)return;
+  if((!pilot&&!ntcShowcase)||nightActive||premiereActive||!nuscoreDialog||nuscoreDialog.open)return;
+  if(ntcShowcase){showcaseNuscore();return;}
   $('nuscore-demo-title').textContent=tr('nuScore 2.0 · Testzugang','nuScore 2.0 · Test access');
   $('nuscore-demo-note').textContent=tr('Nur Testdaten verwenden. Vor dem Verlassen in nuScore speichern. Die Demo-Adresse ist noch nicht bestätigt.','Use test data only. Save in nuScore before leaving. Demo address is not yet confirmed.');
   $('nuscore-demo-back').textContent=tr('Zurück zu ClubDisplay','Back to ClubDisplay');
@@ -1880,7 +1893,7 @@ $('admin-cancel').addEventListener('click',()=>{adminPin.value='';adminDialog.cl
 adminDialog.addEventListener('close',()=>{adminPin.value='';adminStatus.textContent='';last=Date.now();});
 adminForm.addEventListener('submit',async e=>{
   e.preventDefault();
-  if($('admin-submit').disabled)return;
+  if(ntcShowcase||$('admin-submit').disabled)return;
   $('admin-submit').disabled=true;
   const pin=adminPin.value;adminPin.value='';
   adminStatus.textContent=tr('Prüfe …','Checking …');
@@ -1902,7 +1915,7 @@ for(const type of ['pointerdown','keydown','touchmove'])$('premiere-overlay').ad
 $('premiere-pause').addEventListener('click',()=>{if(!premiereActive)return;const now=Date.now();if(premierePaused){premiereDeadline=now+premiereRemaining;premierePaused=false;}else{premiereRemaining=Math.max(0,premiereDeadline-now);premierePaused=true;}premiereRender();});
 document.addEventListener('keydown',e=>{if(!premiereActive)return;if(e.key==='Escape'){e.preventDefault();stopPremiere();}else if(e.key==='ArrowRight'){e.preventDefault();premiereStep(1);}else if(e.key==='ArrowLeft'){e.preventDefault();premiereStep(-1);}});
 let lastSmartSecond=-1;
-setInterval(()=>{const now=Date.now();if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('product-dialog')?.open||view==='caretaker'||$('defect-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=(pilot&&view==='courts'&&courtMode==='indoor'?300000:idle))go('info');$('progress').style.setProperty('--progress','0%');}},250);
+setInterval(()=>{const now=Date.now();if(showcaseOuterActive)return;if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('product-dialog')?.open||view==='caretaker'||$('defect-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=(pilot&&view==='courts'&&courtMode==='indoor'?300000:idle))go('info');$('progress').style.setProperty('--progress','0%');}},250);
 window.addEventListener('resize',scheduleScreenFit);
 document.addEventListener('fullscreenchange',scheduleScreenFit);
 if(document.fonts)document.fonts.ready.then(scheduleScreenFit);
@@ -1972,8 +1985,8 @@ function defectStrokeMarkup(strokes){
 function defectCourtSvg(strokes=[],interactive=false){
   return '<svg class="defect-court-svg" '+(interactive?'id="defect-draw" ':'')+'viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(tr('Tennisplatz in Draufsicht mit Markierungen','Top view of tennis court with markings'))+'"><rect width="1000" height="560" rx="14" fill="#a96c48"/><g stroke="#f9eddb" stroke-width="5" fill="none"><rect x="80" y="65" width="840" height="430"/><path d="M80 119H920M80 441H920M276 119V441M724 119V441M276 280H724M80 280h12m816 0h12"/></g><path d="M500 39V521" stroke="#173c39" stroke-width="11"/><path d="M500 39V521" stroke="#e9f2ee" stroke-width="2.5" stroke-dasharray="7 7"/><g class="defect-benches" aria-hidden="true" fill="#80644f" stroke="#503c2f" stroke-width="2.5"><g transform="translate(378 510)"><rect width="92" height="27" rx="3"/><path d="M3 8H89M3 18H89" fill="none" stroke="#bca288"/><rect x="4" y="23" width="7" height="9" rx="1"/><rect x="81" y="23" width="7" height="9" rx="1"/></g><g transform="translate(530 510)"><rect width="92" height="27" rx="3"/><path d="M3 8H89M3 18H89" fill="none" stroke="#bca288"/><rect x="4" y="23" width="7" height="9" rx="1"/><rect x="81" y="23" width="7" height="9" rx="1"/></g></g><g class="defect-strokes">'+defectStrokeMarkup(strokes)+'</g></svg>';
 }
-function defectDemoGet(){try{const data=JSON.parse(localStorage.getItem('tennilo-defect-book-v1')||'[]');return Array.isArray(data)?data:[];}catch{return [];}}
-function defectDemoSave(rows){localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(rows));}
+function defectDemoGet(){if(ntcShowcase)return structuredClone(showcaseDefects);try{const data=JSON.parse(localStorage.getItem('tennilo-defect-book-v1')||'[]');return Array.isArray(data)?data:[];}catch{return [];}}
+function defectDemoSave(rows){if(ntcShowcase){showcaseDefects=structuredClone(rows);return;}localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(rows));}
 function defectUpdateDrawing(){
   const target=$('defect-draw')?.querySelector('.defect-strokes');
   if(target)target.innerHTML=defectStrokeMarkup(defectStrokes);
@@ -2270,7 +2283,7 @@ function cwOpen(){
   $('caretaker-label').textContent=cwText('Platzwart- oder Admin-PIN','Caretaker or admin PIN');
   $('caretaker-help').textContent=pilot?cwText('Geschützte Ansicht · Freigabe für maximal fünf Minuten.','Protected view · Access for up to five minutes.'):cwText('Fiktive Demo · PIN 123456','Fictional demo · PIN 123456');
   $('caretaker-submit').textContent=cwText('Freischalten','Unlock');$('caretaker-close').textContent=cwText('Beenden','End session');$('caretaker-countdown').textContent='';
-  if(!pilot){try{cwDemoMarks=JSON.parse(localStorage.getItem('tennilo-caretaker-demo-v1')||'{}')||{};}catch{cwDemoMarks={};}}
+  if(!pilot&&!ntcShowcase){try{cwDemoMarks=JSON.parse(localStorage.getItem('tennilo-caretaker-demo-v1')||'{}')||{};}catch{cwDemoMarks={};}}
   view='caretaker';cwLoginAt=Date.now();cwPage='start';cwPageIndex=0;cwArchive=false;cwPanel.hidden=false;document.body.classList.add('caretaker-active');cwLockHeader(true);cwPin.focus({preventScroll:true});infoInput();
 }
 $('caretaker-launch').addEventListener('click',()=>cwActive()?cwClose():cwOpen());
@@ -2319,7 +2332,7 @@ cwContent.addEventListener('click',async e=>{
   const gen=cwGeneration;cwBusy=true;mark.disabled=true;
   try{
     if(pilot){const r=await cwCall('mark',{id:b.id,absent});if(gen!==cwGeneration)return;if(r.code===401){cwClose();return;}if(r.code!==200)throw Error('save');cwRender(r.data);}
-    else{cwDemoMarks[b.id]={...b,absent,markedAt:Math.floor(Date.now()/1000),role:'demo'};try{localStorage.setItem('tennilo-caretaker-demo-v1',JSON.stringify(cwDemoMarks));}catch{throw Error('save');}cwRender(cwDemoData());}
+    else{cwDemoMarks[b.id]={...b,absent,markedAt:Math.floor(Date.now()/1000),role:'demo'};try{if(!ntcShowcase)localStorage.setItem('tennilo-caretaker-demo-v1',JSON.stringify(cwDemoMarks));}catch{throw Error('save');}cwRender(cwDemoData());}
     cwStatus.textContent=cwText('Gespeichert.','Saved.');
   }catch{if(gen===cwGeneration)cwStatus.textContent=cwText('Nicht gespeichert. Bitte erneut versuchen.','Not saved. Please try again.');}
   finally{if(gen===cwGeneration){cwBusy=false;mark.disabled=false;}}
@@ -2332,5 +2345,87 @@ setInterval(()=>{
   $('caretaker-countdown').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
   if(Date.now()-cwLastPoll>=30000)cwRefresh();
 },500);
+
+
+// NTC anniversary: manually launched isolated demonstration, separate from the live display.
+let showcaseOuterActive=false;
+let showcaseDefects=[{id:'showcase-1',location:'4',categories:['surface'],description:'Beispiel: Unebenheit an der Grundlinie',reporter:'',strokes:[[[230,160],[270,180],[240,195]]],created:Math.floor(Date.now()/1000),doneAt:null},{id:'showcase-2',location:'H1',categories:['net'],description:'Beispiel: Netzspannung prüfen',reporter:'',strokes:[],created:Math.floor(Date.now()/1000),doneAt:null}];
+function showcaseWindow(now=Date.now()){
+  return typeof pilot!=='undefined'&&pilot&&now>=Date.parse('2026-12-06T10:00:00+01:00')&&now<Date.parse('2026-12-06T16:00:00+01:00');
+}
+function showcaseAvailable(now=Date.now()){
+  return pilot&&(showcaseWindow(now)||new URLSearchParams(location.search).get('demo-vorschau')==='1');
+}
+function syncShowcaseLaunch(now=Date.now()){
+  const b=$('showcase-launch');if(!b)return;
+  b.hidden=!showcaseAvailable(now);
+  b.textContent=tr('Demo starten','Start demo');
+}
+function showcaseReport(a,b){
+  const rows=Array.from({length:a+b},(_,i)=>({home:['Demo A'+(i+1)],away:['Demo B'+(i+1)],sets:i<a?['6:3','6:4','']:['3:6','4:6',''],points:i<a?'1:0':'0:1'}));
+  return {singles:rows.slice(0,Math.floor(rows.length*2/3)),doubles:rows.slice(Math.floor(rows.length*2/3))};
+}
+function showcaseBookingView(){
+  const indoor=courtMode==='indoor',ids=indoor?['H1','H2']:['1','2','3','4','5','6','7'];
+  return '<div class="booking-head"><h1>'+tr('Plätze','Courts')+'</h1><div class="court-switch"><button data-action="court-mode:widget" aria-pressed="'+!indoor+'">'+tr('Außenplätze buchen','Book outdoor courts')+'</button><button data-action="court-mode:indoor" aria-pressed="'+indoor+'">'+tr('Hallenplätze · Belegung','Indoor court availability')+'</button></div><button id="booking-expand" data-action="booking-expand" aria-pressed="'+bookingExpanded+'"><span class="booking-expand-label">'+bookingExpandLabel()+'</span></button></div><div class="panel showcase-booking"><p class="showcase-warning">'+tr('eBuSy-Vorführung · simulierte Buchung, keine echte Reservierung','eBuSy demonstration · simulated booking, no real reservation')+'</p><div class="showcase-book-grid">'+ids.map((id,i)=>'<button class="tile" data-action="showcase-court:'+id+'" '+(i===1?'disabled':'')+'><strong>'+esc(fixtureCourtLabel(id))+'</strong><span>'+tr(i===1?'Belegt':'Frei',i===1?'Booked':'Free')+'</span><small>'+esc(occupancyTime(new Date(demoStart)))+' – '+esc(occupancyTime(new Date(demoStart+3600000)))+'</small></button>').join('')+'</div>'+(court!==null?'<div class="panel"><h2>'+esc(fixtureCourtLabel(court))+'</h2>'+button(t().confirm,'confirm','primary')+'<p role="status">'+esc(message)+'</p></div>':'')+'</div>';
+}
+function showcaseNuscore(){
+  $('nuscore-demo-title').textContent='nuScore 2.0 · Funktionsdemo';
+  $('nuscore-demo-note').textContent=tr('Lokale Beispielansicht – keine Übermittlung an nuLiga.','Local example – no submission to nuLiga.');
+  $('nuscore-demo-back').textContent=tr('Zurück','Back');$('nuscore-demo-end').textContent=tr('Schließen','Close');
+  $('nuscore-demo-content').innerHTML='<div class="panel"><h2>NTC 93 – TC Beispielpark</h2><p>Einzel 1 · Demo</p><label>1. Satz <input type="text" value="6:4"></label> <label>2. Satz <input type="text" value="3:2"></label><p>'+tr('Beispiel für die digitale Ergebniseingabe.','Example digital score entry.')+'</p></div>';
+  nuscoreDialog.showModal();
+}
+function startShowcase(){
+  if(!showcaseAvailable()||showcaseOuterActive||premiereActive||view==='caretaker'||adminDialog.open||matchReportActive()||$('product-dialog').open||(view==='courts'&&interactiveCourtMode()))return;
+  if(nightActive)leaveNightMode(true);
+  showcaseOuterActive=true;
+  const dialog=$('showcase-dialog'),frame=document.createElement('iframe');
+  frame.id='showcase-frame';frame.title='NTC ClubDisplay – Vorführung';frame.src='/?ntc-showcase=1';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');frame.referrerPolicy='no-referrer';
+  $('showcase-frame-wrap').replaceChildren(frame);$('showcase-scene').value='info';dialog.showModal();
+}
+function stopShowcase(){
+  if(!showcaseOuterActive)return;
+  showcaseOuterActive=false;$('showcase-frame-wrap').replaceChildren();
+  if($('showcase-dialog').open)$('showcase-dialog').close();
+  nightLastInput=last=Date.now();go('info');refreshDayData();
+}
+function showcaseScene(key){
+  if(!ntcShowcase)return;
+  // Explicit scene selection remains available even when the automatic rotation is running.
+  if(nightActive)leaveNightMode(true);if(cwActive())cwClose();
+  for(const id of ['match-report-dialog','standings-dialog','defect-dialog','product-dialog','nuscore-demo-dialog'])if($(id)?.open)$(id).close();
+  if(key==='caretaker'){cwOpen();return;}
+  if(key==='defect'){go('home');defectOpen();return;}
+  if(key==='rest'){startDemoRestMode();return;}
+  if(key==='product'){go('home');$('footer-product').click();return;}
+  if(key==='standings'||key==='results'||key==='nuscore'){go('teams');matchFilter=key==='standings'?'standings':key==='results'?'results':'home';render();if(key==='nuscore')openNuscoreDemo();return;}
+  if(key==='greeting-outdoor'||key==='greeting-indoor'){
+    const m=[...greetingMatches.values()].find(m=>fixtureAssignedCourts(m).some(c=>key==='greeting-indoor'?String(c).startsWith('H'):!String(c).startsWith('H')));
+    if(m)key=matchGreetingKey(m);
+  }
+  if(key==='event-greeting')key=[...greetingEvents.keys()][0]||'calendar';
+  if(screens.includes(key)&&key!=='info'){go('info');slide=screens.indexOf(key);started=Date.now();render();return;}
+  go(['home','courts','court-hour-map','calendar','teams','weather','news','partners','info'].includes(key)?key:'info');
+}
+$('showcase-launch').addEventListener('click',startShowcase);
+$('showcase-stop').addEventListener('click',stopShowcase);
+$('showcase-dialog').addEventListener('cancel',e=>{e.preventDefault();stopShowcase();});
+$('showcase-dialog').addEventListener('close',()=>{if(showcaseOuterActive)stopShowcase();});
+$('showcase-scene').addEventListener('change',e=>{const f=$('showcase-frame');try{f?.contentWindow?.showcaseScene(e.target.value);}catch{}});
+document.addEventListener('click',e=>{if(!ntcShowcase)return;const b=e.target.closest('[data-action^="showcase-court:"]');if(b){court=b.dataset.action.slice(15);message='';render();}});
+if(ntcShowcase){
+  document.documentElement.dataset.ntcShowcase='true';
+  // Never send a demonstration mutation to the production API, even if a future
+  // feature accidentally invokes a live endpoint. Only public weather reads are permitted.
+  const realFetch=window.fetch.bind(window);
+  window.fetch=(input,init={})=>{
+    const url=new URL(typeof input==='string'?input:input.url,location.href);
+    const method=String(init.method||(typeof input==='object'&&input.method)||'GET').toUpperCase();
+    if(method==='GET'&&url.origin===location.origin&&url.pathname==='/weather.php')return realFetch(input,init);
+    return Promise.reject(new Error('Demo: live API disabled'));
+  };
+}
 
 initDemoEdition();if(!pilot)leagueData=demoLeague();syncMatchGreetings();render();initPersonalDemo();if(!syncNightMode(Date.now(),true))refreshDayData();else refreshEvents();if(pilot)setInterval(()=>{if(!nightActive)refreshOccupancy();},60000);setInterval(()=>{if(!nightActive)refreshMatchball();},60000);setInterval(()=>{if(!nightActive)refreshPartnerBoard();},60000);setInterval(()=>{if(!nightActive)refreshNews();},900000);setInterval(()=>{if(!nightActive)refreshWeather();},600000);setInterval(()=>{if(!nightActive&&weatherActive())refreshRadar();},300000);

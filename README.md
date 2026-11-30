@@ -488,3 +488,6 @@ Im Normalmodus stehen aktuell angesetzte, noch nicht abgeschlossene Heimspiele i
 
 ## 0.5.47 – Kompakte Mannschaftskacheln
 Die Tabellenübersicht im Normalmodus nutzt den Aufbau der NTC-Mannschaftsübersicht: Name, Gruppe, darunter zwei Kennzahlen für Tabellenplatz und Punkte. Fünf Kacheln je Zeile auf großen Displays, vier auf kleineren Desktopansichten und zwei bis drei auf kleinen Displays. Heimspielmarkierung ohne Höhenänderung, Seitenteilung nach vollständigen Rasterzeilen. Overlays und Infomodus unverändert.
+
+## 0.5.48 – NTC-Vorführmodus am 06.12.2026
+10–16 Uhr (Berlin) erscheint „Demo starten“ neben der vorhandenen Premiere. Kein automatischer Start; manuelles Beenden über feste Leiste. Vorabtest mit `?demo-vorschau=1`. Separater, gekennzeichneter NTC-Demobrowser im Overlay, automatische Infoseiten und direkte Szenenauswahl; echte Live-Anwendung bleibt unangetastet. Alle schreibenden Demoaktionen sind lokal simuliert (Platzwart-PIN 123456), echte API-Aufrufe aus dem Demoframe blockiert außer lesendem Wetter. Keine Live-Buchungen, Sperren, Schadensmeldungen oder nuScore-Übermittlungen. Beim Beenden wird der Demoframe zerstört und der normale Infomodus aktualisiert. Der tatsächliche Wetterdienst kann vorübergehend ausfallen.

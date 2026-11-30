@@ -1563,3 +1563,20 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
 @media(max-width:900px){#screen .fixture-list.standing-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#screen .fixture-list.standing-list{grid-template-columns:repeat(2,minmax(0,1fr))}#screen .standing-card{font-size:.76rem;padding:.45rem}}
 @media(max-width:320px){#screen .fixture-list.standing-list{grid-template-columns:minmax(0,1fr)}}
+
+/* NTC anniversary demonstration: the separate app has its own state and full viewport. */
+#showcase-launch{background:#e8c85b;color:#073538;font-weight:800}
+#showcase-dialog{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#073538;color:white;overflow:hidden}
+#showcase-dialog[open]{display:flex;flex-direction:column}
+#showcase-dialog::backdrop{background:#073538}
+.showcase-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.35rem .7rem;background:#493c1d;color:#fff4ce;flex-wrap:wrap;font-size:clamp(.72rem,1vw,1rem)}
+.showcase-toolbar label{display:flex;align-items:center;gap:.4rem}
+.showcase-toolbar select{max-width:48vw;background:#073538;color:white;border:1px solid #e8c85b;padding:.35rem;border-radius:5px;font:inherit}
+#showcase-stop{min-height:36px;font-weight:800;background:#e8c85b;color:#073538}
+#showcase-frame-wrap{flex:1;min-height:0;display:flex}
+#showcase-frame{width:100%;height:100%;flex:1;border:0;min-height:0}
+html[data-ntc-showcase] #demo{background:#e8c85b;color:#073538;font-weight:800}
+.showcase-book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.5rem}
+.showcase-book-grid .tile{min-height:68px;display:grid;gap:.3rem}
+.showcase-book-grid button:disabled{opacity:.55}
+.showcase-warning{font-weight:750;color:#f0d47a}

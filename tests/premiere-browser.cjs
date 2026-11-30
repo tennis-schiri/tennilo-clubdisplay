@@ -33,6 +33,25 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await overlay.isHidden());
  await page.locator('#nav button[data-action="home"]').click();await page.locator('[data-action="feedback"]').click();assert.ok(await overlay.isVisible());
  await page.clock.fastForward(301000);assert.ok(await overlay.isHidden(),'unattended feedback returns to normal');
+ // Manually launched full demonstration, isolated from the real NTC runtime.
+ await page.locator('#showcase-launch').click();
+ assert.ok(await page.locator('#showcase-dialog').isVisible());
+ const demo=page.frameLocator('#showcase-frame');
+ await demo.locator('#demo').waitFor();
+ assert.match(await demo.locator('#demo').textContent(),/VORFÜHRUNG/);
+ await page.locator('#showcase-scene').selectOption('courts');
+ await demo.locator('[data-action="showcase-court:1"]').click();
+ await demo.locator('[data-action="confirm"]').click();
+ assert.match(await demo.locator('.showcase-booking [role="status"]').textContent(),/Simulation erfolgreich/);
+ await page.locator('#showcase-scene').selectOption('standings');
+ await demo.locator('.standing-card').first().waitFor();
+ await page.locator('#showcase-scene').selectOption('caretaker');
+ await demo.locator('#caretaker-pin').fill('123456');await demo.locator('#caretaker-submit').click();
+ await demo.locator('#caretaker-nav').waitFor();
+ await page.locator('#showcase-stop').click();
+ assert.ok(await page.locator('#showcase-dialog').isHidden());assert.equal(await page.locator('#showcase-frame').count(),0);
+ await page.clock.setFixedTime(new Date('2026-12-06T16:01:00+01:00'));
+ await page.evaluate(()=>syncShowcaseLaunch());assert.ok(await page.locator('#showcase-launch').isHidden());
  await page.goto('https://clubdisplay.tennilo.de/?premiere=1');assert.ok(await page.locator('#premiere-launch').isHidden());
  console.log('NTC premiere: manual launch, autoplay, pause, feedback QR, intro, exit and demo isolation');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
