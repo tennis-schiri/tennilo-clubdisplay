@@ -75,7 +75,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tr=(de,en)=>lang==='de'?de:en;
 function shortClub(name){return String(name??'').replace(/^Neuenhagener\s+(?:Tennisclub|TC)\s+93(?=\s|$)/iu,'NTC 93');}
 // Fictional TENNILO demo data; never query private NTC booking data.
-const demoStart=ntcShowcase?Math.floor(Date.now()/900000)*900000:Math.ceil(Date.now()/900000)*900000;
+const demoStart=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?Math.floor(Date.now()/900000)*900000:Math.ceil(Date.now()/900000)*900000;
 function demoLeague(){
   const club=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?'Neuenhagener Tennisclub 93':typeof personalBrand!=='undefined'&&personalBrand?personalBrand.name:'TC Demo';
   return {status:'ok',fetchedAt:Math.floor(Date.now()/1000),matches:[
@@ -239,7 +239,8 @@ function smartOpenCountdown(events,now=Date.now()){
   return [...unique.values()].sort((a,b)=>Date.parse(a.event.start)-Date.parse(b.event.start));
 }
 function smartWeekendView(key){
-  const data=smartWeekend(leagueData,eventData);
+  const demo=typeof ntcShowcase!=='undefined'&&ntcShowcase;
+  const data=smartWeekend(leagueData,eventData)||(demo?{saturday:smartDayNumber(demoStart),sunday:smartDayNumber(demoStart),rows:[...(leagueData?.matches||[]).filter(m=>m.isHome&&!m.score).slice(0,4).map(match=>({kind:'match',match})),...(eventData?.events||[]).slice(0,1).map(event=>({kind:'event',event}))]}:null);
   if(!data)return '';
   const locale=lang==='de'?'de-DE':'en-GB';
   const day=n=>new Date(n*86400000).toLocaleDateString(locale,{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -295,8 +296,9 @@ function adventCandles(count){
 }
 function smartHolidayView(key){
   if(key==='holiday:ntc-birthday'){
-    const age=ntcBirthdayAge();
-    if(!pilot||age===null)return '';
+    const demo=typeof ntcShowcase!=='undefined'&&ntcShowcase;
+    const age=demo?33:ntcBirthdayAge();
+    if((!pilot&&!demo)||age===null)return '';
     return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-birthday"><div class="birthday-sparkles" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--y:'+((i*19+5)%100)+'%;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="birthday-logo" src="assets/ntc93-logo.png" alt="NTC 93"><div class="birthday-kicker">'+tr('HEUTE FEIERN WIR','TODAY WE CELEBRATE')+'</div><h1 class="birthday-age">'+age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93</h1><h2 class="birthday-title">'+tr('Herzlichen Glückwunsch, NTC 93!','Happy birthday, NTC 93!')+'</h2><p class="birthday-founded">'+tr('Gegründet am 6. Dezember 1993','Founded on 6 December 1993')+'</p><p class="birthday-story">'+tr('Unser NTC ist mehr als ein Tennisverein. Hier werden aus Mitspielern Freunde, aus Begegnungen Erinnerungen und aus vielen einzelnen Menschen eine Gemeinschaft. Ob auf dem Platz, im Clubhaus oder hinter den Kulissen – ihr alle macht unseren Verein zu dem, was er ist.','Our NTC is more than a tennis club. Here, playing partners become friends, encounters become memories, and individuals become a community. On court, in the clubhouse or behind the scenes – each of you makes our club what it is.')+'</p><p class="birthday-thanks">'+tr('Danke an alle, die den NTC seit 1993 mit Leben füllen. Auf viele weitere gemeinsame Jahre!','Thank you to everyone who has brought NTC to life since 1993. Here’s to many more years together!')+'</p></div>';
   }
   if(/^holiday:advent:[1-4]$/.test(key)){
@@ -425,7 +427,7 @@ function syncMatchGreetings(now=Date.now()){
   const next=typeof demoBasic!=='undefined'&&demoBasic?[...basicScreens]:smartRotation(baseScreens,leagueData,eventData,[...greetingMatches.keys()],[...greetingEvents.keys()],now);
   if(typeof ntcShowcase!=='undefined'&&ntcShowcase){
     // Retain every demonstration scene throughout the event, independent of real fixtures.
-    const extra=[...greetingMatches.keys(),...greetingEvents.keys(),'holiday:ntc-birthday','holiday:advent-2','weekend:0','open-countdown','product-ad'];
+    const extra=[...greetingMatches.keys(),...greetingEvents.keys(),'holiday:ntc-birthday','holiday:advent:2','weekend:0','open-countdown','product-ad'];
     for(const key of extra)if(!next.includes(key))next.push(key);
   }
   if(typeof demoBasic==='undefined'||!demoBasic)next.splice(Math.max(0,next.indexOf('partner')),0,...partnerBoardScreens(now));
@@ -837,7 +839,7 @@ function headerSeasonEffect(now=Date.now()){
   return key==='holiday:christmas'?'christmas':key.startsWith('holiday:advent:')?'advent-'+key.slice(-1):'';
 }
 function headerBirthdayLabel(now=Date.now()){
-  const age=ntcBirthdayAge(now);
+  const age=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?33:ntcBirthdayAge(now);
   return (pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))&&age!==null?age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93':'';
 }
 function syncHeaderDecor(now=Date.now()){
@@ -894,7 +896,7 @@ async function refreshWeather(){
   if(weatherBusy)return;weatherBusy=true;
   try{const r=await fetch('weather.php',{cache:'no-store',signal:AbortSignal.timeout(35000)});if(!r.ok)throw Error();weatherData=await r.json();}
   catch{if(weatherData?.fetchedAt&&Date.now()/1000-weatherData.fetchedAt<10800)weatherData.status='stale';else weatherData={status:'unavailable'};}
-  finally{weatherBusy=false;renderWeatherHeader();if(weatherActive()&&!$('admin-dialog').open)render();}
+  finally{if(typeof ntcShowcase!=='undefined'&&ntcShowcase&&(!weatherData?.current||weatherData.status==='unavailable'))weatherData=showcaseWeather();weatherBusy=false;renderWeatherHeader();if(weatherActive()&&!$('admin-dialog').open)render();}
 }
 async function refreshRadar(){
   if(radarBusy||Date.now()-lastRadarAttempt<300000)return;
@@ -927,7 +929,7 @@ let weatherPage='all';
 function weatherView(){
   const w=weatherData,c=w?.current,s=w?.sun,d=w?.daily||[],h=w?.hourly||[];
   const head='<div class="wx-title"><h1>'+tr('Wetter','Weather')+'</h1><span>Neuenhagen bei Berlin</span><div class="wx-pages" role="group" aria-label="'+tr('Wetteransichten','Weather views')+'">'+[['all',tr('Übersicht','Overview')],['now',tr('Aktuell','Current')],['hours',tr('12 Stunden','12 hours')],['days',tr('7 Tage','7 days')],['radar',tr('Radar','Radar')]].map(([k,label])=>'<button data-action="weather-page:'+k+'" aria-pressed="'+(weatherPage===k)+'">'+label+'</button>').join('')+'</div></div>';
-  const source='<p class="match-source">'+tr('Quelle: Deutscher Wetterdienst · über Bright Sky · Sonnenzeiten berechnet','Source: German Weather Service · via Bright Sky · calculated solar times')+(w?.fetchedAt?' · '+tr('Abruf','Fetched')+' '+wxTime(w.fetchedAt):'')+'</p>';
+  const source='<p class="match-source">'+((typeof ntcShowcase!=='undefined'&&ntcShowcase)&&w?.sample?tr('Fiktive Wetter-Beispieldaten','Fictional weather sample'):tr('Quelle: Deutscher Wetterdienst · über Bright Sky · Sonnenzeiten berechnet','Source: German Weather Service · via Bright Sky · calculated solar times'))+(w?.fetchedAt?' · '+tr('Abruf','Fetched')+' '+wxTime(w.fetchedAt):'')+'</p>';
   if(!w||w.status==='unavailable')return head+'<div class="panel">'+tr(w?'Wetterdaten derzeit nicht verfügbar.':'Wetterdaten werden geladen …',w?'Weather currently unavailable.':'Loading weather …')+'</div>'+source;
   const warn=w.status==='stale'?'<p class="message">'+tr('Zwischengespeicherte Wetterdaten – Aktualisierung fehlgeschlagen.','Cached weather – update failed.')+'</p>':'';
   const current='<div class="panel wx-current"><div class="wx-now"><span class="wx-large-icon">'+esc(weatherIcon(c?.icon))+'</span><div><strong>'+wxNum(c?.temperature,'°C')+'</strong><p>'+esc(weatherLabel(c?.icon))+'</p><small>'+tr(w.observed?'Stationsmessung':'Modellwert',w.observed?'Station observation':'Model estimate')+' · '+wxTime(c?.time)+'</small></div></div><div class="wx-metrics"><div><span>'+tr('Wind','Wind')+'</span><strong>'+wxNum(c?.wind,' km/h')+'</strong></div><div><span>'+tr('Böen','Gusts')+'</span><strong>'+wxNum(c?.gust,' km/h')+'</strong></div><div><span>'+tr('Luftfeuchte','Humidity')+'</span><strong>'+wxNum(c?.humidity,'%')+'</strong></div><div><span>'+tr('Sonnenaufgang','Sunrise')+'</span><strong>↑ '+wxTime(s?.sunrise)+'</strong></div><div><span>'+tr('Sonnenuntergang','Sunset')+'</span><strong>↓ '+wxTime(s?.sunset)+'</strong></div></div></div>';
@@ -2248,11 +2250,12 @@ function cwNavigate(page){
   if(cwBookingOpen){
     cwContent.innerHTML='<div class="cw-page-head cw-terminal-head"><h1>'+tr('Außenplatz sperren','Close outdoor court')+'</h1><span class="cw-terminal-note">'+tr('eBuSy-Berechtigung erforderlich.','eBuSy permission required.')+'</span><button type="button" id="cw-expand" aria-pressed="false">'+tr('Volle Höhe','Full height')+'</button></div>';
     if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=tr('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='booking-widget.php?lang='+lang;frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin allow-popups');frame.referrerPolicy='strict-origin-when-cross-origin';cwContent.append(frame);}
+    else if(ntcShowcase)cwContent.insertAdjacentHTML('beforeend','<div class="cw-terminal-demo panel"><p>Demo: Platzsperre simulieren – keine echte Sperrung.</p><label>Platz <select id="showcase-block-court">'+[1,2,3,4,5,6,7].map(n=>'<option>'+n+'</option>').join('')+'</select></label><button type="button" id="showcase-block-save">Sperre simulieren</button><p id="showcase-block-message" role="status"></p></div>');
     else cwContent.insertAdjacentHTML('beforeend','<div class="cw-terminal-demo panel">'+tr('Demo: Hier öffnet sich die eBuSy-Onlinebuchung. Es wird keine echte Sperre angelegt.','Demo: eBuSy online booking opens here. No real closure is created.')+'</div>');
     cwSetBookingExpanded(true);cwNav();
   }else{cwSetBookingExpanded(false);cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});cwRefresh();}
 }
-cwContent.addEventListener('click',e=>{if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
+cwContent.addEventListener('click',e=>{if(ntcShowcase&&e.target.closest('#showcase-block-save')){$('showcase-block-message').textContent='Simulation: Platz '+$('showcase-block-court').value+' wurde im Beispiel gesperrt.';return;}if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
 $('caretaker-nav').addEventListener('click',e=>{const b=e.target.closest('[data-cw-page]');if(b)cwNavigate(b.dataset.cwPage);});
 window.addEventListener('resize',()=>{if(cwActive())cwFitPage();});
 if(document.fonts)document.fonts.ready.then(()=>{if(cwActive())cwFitPage();});
@@ -2361,6 +2364,11 @@ function syncShowcaseLaunch(now=Date.now()){
   b.hidden=!showcaseAvailable(now);
   b.textContent=tr('Demo starten','Start demo');
 }
+function showcaseWeather(){
+  const n=Math.floor(Date.now()/1000),date=new Date();
+  const day=offset=>new Date(date.getTime()+offset*86400000).toISOString().slice(0,10);
+  return {status:'ok',sample:true,fetchedAt:n,current:{temperature:5,icon:'cloudy',time:n,wind:12,gust:19,humidity:82},sun:{sunrise:Math.floor(new Date(smartDate(date)+'T08:00:00+01:00').getTime()/1000),sunset:Math.floor(new Date(smartDate(date)+'T15:55:00+01:00').getTime()/1000)},hourly:Array.from({length:12},(_,i)=>({time:n+i*3600,icon:i<6?'cloudy':'rain',temperature:5-Math.floor(i/4),chance:i<6?15:55})),daily:Array.from({length:7},(_,i)=>({date:day(i),icon:i%2?'rain':'cloudy',min:1+i%3,max:5+i%3,chance:i%2?70:20}))};
+}
 function showcaseReport(a,b){
   const rows=Array.from({length:a+b},(_,i)=>({home:['Demo A'+(i+1)],away:['Demo B'+(i+1)],sets:i<a?['6:3','6:4','']:['3:6','4:6',''],points:i<a?'1:0':'0:1'}));
   return {singles:rows.slice(0,Math.floor(rows.length*2/3)),doubles:rows.slice(Math.floor(rows.length*2/3))};
@@ -2406,7 +2414,8 @@ function showcaseScene(key){
     if(m)key=matchGreetingKey(m);
   }
   if(key==='event-greeting')key=[...greetingEvents.keys()][0]||'calendar';
-  if(screens.includes(key)&&key!=='info'){go('info');slide=screens.indexOf(key);started=Date.now();render();return;}
+  if(['home','courts','court-hour-map','calendar','teams','weather','news','partners','info'].includes(key)){go(key);return;}
+  if(screens.includes(key)&&key!=='info'){go('info');slide=screens.indexOf(key);started=Date.now();render();toggleInfoPause();return;}
   go(['home','courts','court-hour-map','calendar','teams','weather','news','partners','info'].includes(key)?key:'info');
 }
 $('showcase-launch').addEventListener('click',startShowcase);

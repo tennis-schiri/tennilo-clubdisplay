@@ -1580,3 +1580,5 @@ html[data-ntc-showcase] #demo{background:#e8c85b;color:#073538;font-weight:800}
 .showcase-book-grid .tile{min-height:68px;display:grid;gap:.3rem}
 .showcase-book-grid button:disabled{opacity:.55}
 .showcase-warning{font-weight:750;color:#f0d47a}
+
+html[data-ntc-showcase] .showcase-booking{min-height:0}html[data-ntc-showcase] body.booking-expanded #screen .fit-content{min-height:100%}html[data-ntc-showcase] #nuscore-demo-content .panel{margin:1rem}

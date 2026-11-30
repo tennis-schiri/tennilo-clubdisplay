@@ -39,6 +39,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const demo=page.frameLocator('#showcase-frame');
  await demo.locator('#demo').waitFor();
  assert.match(await demo.locator('#demo').textContent(),/VORFÜHRUNG/);
+ await page.locator('#showcase-scene').selectOption('holiday:ntc-birthday');
+ assert.match(await demo.locator('.birthday-age').textContent(),/33 Jahre/);
+ await page.locator('#showcase-scene').selectOption('holiday:advent:2');
+ assert.match(await demo.locator('.holiday-advent').textContent(),/2\. Advent/);
  await page.locator('#showcase-scene').selectOption('courts');
  await demo.locator('[data-action="showcase-court:1"]').click();
  await demo.locator('[data-action="confirm"]').click();
@@ -48,6 +52,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#showcase-scene').selectOption('caretaker');
  await demo.locator('#caretaker-pin').fill('123456');await demo.locator('#caretaker-submit').click();
  await demo.locator('#caretaker-nav').waitFor();
+ await demo.locator('[data-cw-page="block"]').click();
+ await demo.locator('#showcase-block-save').click();
+ assert.match(await demo.locator('#showcase-block-message').textContent(),/Simulation/);
  await page.locator('#showcase-stop').click();
  assert.ok(await page.locator('#showcase-dialog').isHidden());assert.equal(await page.locator('#showcase-frame').count(),0);
  await page.clock.setFixedTime(new Date('2026-12-06T16:01:00+01:00'));
