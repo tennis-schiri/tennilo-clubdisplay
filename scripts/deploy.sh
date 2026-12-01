@@ -130,6 +130,13 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
   php -l public/ntc/ebusy-occupancy.php
   upload public/ntc/devices.php devices.php
   upload public/ntc/ebusy-occupancy.php ebusy-occupancy.php
+  php -l public/ntc/ebusy-court-status.php
+  upload public/ntc/ebusy-court-status.php ebusy-court-status.php
+  # The public endpoint must never expose names, booking details or raw vendor records.
+  public_code="$(curl --silent --show-error --max-time 55 -o "$tmp/ebusy-public-status" -w '%{http_code}' "https://$DOMAIN/ebusy-court-status.php")"
+  php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||($v["version"]??null)!==1||!in_array($v["status"]??null,["ok","unavailable"],true)||array_diff(array_keys($v),["version","status","courts","fetched_at"]))exit(1); if($v["status"]==="ok"){if(count($v["courts"])!==9)exit(1);foreach($v["courts"] as $c){if(array_diff(array_keys($c),["id","status","reason","until"])||!preg_match("/^(out-[1-7]|hall-[12])$/D",$c["id"]??"")||!in_array($c["status"]??null,["clear","closed","unknown"],true)||!in_array($c["reason"]??null,["","Witterung","Winterbetrieb","Platzpflege / Wartung","Sperrung in eBuSy"],true))exit(1);}} echo "Public court status privacy schema confirmed\n";' "$tmp/ebusy-public-status"
+  if [[ "$public_code" != 200 ]]; then echo "::warning::Public court status currently unavailable (HTTP $public_code)."; fi
+
   # The diagnostic returns only status/count, not bookings. No secret in URL.
   printf 'X-ClubDisplay-Check: %s\n' "$(cat "$tmp/ebusy-check")" > "$tmp/ebusy-header"
   curl --silent --show-error --max-time 55 --header @"$tmp/ebusy-header" -o "$tmp/ebusy-status" "https://$DOMAIN/ebusy-occupancy.php"
