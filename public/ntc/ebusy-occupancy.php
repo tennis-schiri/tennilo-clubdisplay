@@ -172,7 +172,39 @@ function eb_snapshot(array $cfg,int $now,array &$diagnostics=[]): array {
     }
     return ['status'=>'ok','fetchedAt'=>$now,'slots'=>$slots,'matchBookings'=>$matchBookings,'caretakerBookings'=>$caretakerBookings];
 }
-// Authorization is checked on every request before reading the occupancy cache.
+// Public projection: strictly allowlisted court numbers, fixed reasons and closure end times.
+function eb_public_reason(string $label):string{
+    if(preg_match('/regen|nässe|naesse|wetter|witterung|nass|gewitter/iu',$label))return 'Witterung';
+    if(preg_match('/winter|frost|schnee/iu',$label))return 'Winterbetrieb';
+    if(preg_match('/platzpflege|wartung|reparatur|instandsetzung|bauarbeiten/iu',$label))return 'Platzpflege / Wartung';
+    return 'Sperrung in eBuSy';
+}
+function eb_public_courts(array $data,int $now):array{
+    $fetched=(int)($data['fetchedAt']??0);
+    if(($data['status']??'')!=='ok'||$fetched<$now-120||$fetched>$now+10||!is_array($data['slots']??null)||!is_array($data['caretakerBookings']??null))return ['version'=>1,'status'=>'unavailable','courts'=>[]];
+    $known=[];$closed=[];
+    foreach($data['slots'] as $s){
+        $area=$s['area']??'';$n=$s['court']??0;
+        if(!is_int($n)||!in_array($area,['outdoor','indoor'],true)||$n<1||$n>($area==='outdoor'?7:2))continue;
+        $known[$area.'-'.$n]=true;
+    }
+    foreach($data['caretakerBookings'] as $s){
+        if(($s['category']??'')!=='blocked')continue;
+        $area=$s['area']??'';$n=$s['court']??0;
+        if(!is_int($n)||!isset($known[$area.'-'.$n]))continue;
+        $a=strtotime($s['start']??'');$z=strtotime($s['end']??'');
+        if($a===false||$z===false||$a>$now||$z<=$now)continue;
+        $key=$area.'-'.$n;
+        if(!isset($closed[$key])||$closed[$key]['end']<$z)$closed[$key]=['end'=>$z,'reason'=>eb_public_reason(is_string($s['label']??null)?$s['label']:'')];
+    }
+    $courts=[];
+    foreach(['outdoor'=>7,'indoor'=>2] as $area=>$max)for($n=1;$n<=$max;$n++){
+        $key=$area.'-'.$n;$c=$closed[$key]??null;
+        $courts[]=['id'=>($area==='outdoor'?'out-':'hall-').$n,'status'=>!isset($known[$key])?'unknown':($c?'closed':'clear'),'reason'=>$c['reason']??'','until'=>$c?gmdate('Y-m-d\TH:i:s\Z',$c['end']):null];
+    }
+    return ['version'=>1,'status'=>'ok','fetched_at'=>gmdate('Y-m-d\TH:i:s\Z',$fetched),'courts'=>$courts];
+}
+// Authorization is checked on every private request before reading the occupancy cache.
 define('CD_DEVICE_LIBRARY_ONLY',true);
 require_once __DIR__.'/devices.php';
 function eb_registered_device(?PDO $db,string $token,int $now):bool{
@@ -187,10 +219,11 @@ if(($_SERVER['HTTP_HOST']??'')!=='clubdisplay.ntc93.de'||($_SERVER['REQUEST_METH
 $file=__DIR__.'/ebusy-private/config.php';
 if(!is_file($file))eb_reply(403,['status'=>'restricted']);
 $cfg=require $file;
+$publicStatus=defined('CD_EBUSY_PUBLIC_STATUS')&&CD_EBUSY_PUBLIC_STATUS===true;
 $check=isset($_SERVER['HTTP_X_CLUBDISPLAY_CHECK'])&&is_string($cfg['check']??null)&&strlen($cfg['check'])===64&&hash_equals($cfg['check'],$_SERVER['HTTP_X_CLUBDISPLAY_CHECK']);
 $ip=$cfg['ip']??'';
 $local=filter_var($ip,FILTER_VALIDATE_IP)!==false&&inet_pton($ip)===inet_pton($_SERVER['REMOTE_ADDR']??'');
-if(!$check&&!$local){
+if(!$publicStatus&&!$check&&!$local){
     $registered=false;$token=$_COOKIE['__Host-CD_TEST']??'';
     $private=__DIR__.'/devices-private';
     // Fail closed on missing/corrupt registration storage. Never trust a client-side flag.
@@ -211,6 +244,7 @@ if(!is_array($cache)||($cache['retryAt']??0)<=$now){
     rewind($lock);if(!ftruncate($lock,0)||fwrite($lock,json_encode($cache))===false||!fflush($lock)){fclose($lock);eb_reply(503,['status'=>'unavailable']);}
 }
 fclose($lock);$data=$cache['data']??['status'=>'unavailable'];
+if($publicStatus){$safe=eb_public_courts($data,time());header('Cache-Control: public, max-age=30');eb_reply($safe['status']==='ok'?200:503,$safe);}
 if($check)eb_reply(200,['status'=>$data['status'],'reason'=>$data['reason']??null,'slotCount'=>count($data['slots']??[]),'endpoints'=>$cache['diagnostics']??[],'labeledSlots'=>count(array_filter($data['slots']??[],fn($s)=>count(array_filter($s['bookings']??[],fn($b)=>($b['displayLabel']??'')!==''))>0)),'matchBookingCount'=>count($data['matchBookings']??[]),'onsiteConfigured'=>filter_var($ip,FILTER_VALIDATE_IP)!==false]);
 // The extended seven-day caretaker feed is private; the public display keeps its existing three-hour scope.
 unset($data['caretakerBookings']);

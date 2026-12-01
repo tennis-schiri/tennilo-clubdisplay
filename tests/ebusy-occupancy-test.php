@@ -25,3 +25,13 @@ $private=[];$matchRows=[];eb_slots([['id'=>11,'name'=>'Halle 1']],$rows,'indoor'
 if(count($private)!==2||!preg_match('/^[a-f0-9]{64}$/D',$private[0]['id'])||str_contains(json_encode($private),'SECRET'))throw new RuntimeException('caretaker feed');
 $private=[];eb_slots([['id'=>11,'name'=>'Halle 1']],$future,'indoor',$start,$tz,$matchRows,$private);
 if(count($private)!==2||strtotime($private[0]['start'])<=$start+10800)throw new RuntimeException('extended caretaker horizon');
+
+$now=$start+900;
+$fixture=['status'=>'ok','fetchedAt'=>$now,'slots'=>[['area'=>'outdoor','court'=>1],['area'=>'outdoor','court'=>2],['area'=>'indoor','court'=>1]],'caretakerBookings'=>[
+ ['area'=>'outdoor','court'=>1,'start'=>gmdate('c',$now-60),'end'=>gmdate('c',$now+900),'category'=>'blocked','label'=>'Regen – PRIVATE PERSON'],
+ ['area'=>'outdoor','court'=>2,'start'=>gmdate('c',$now-60),'end'=>gmdate('c',$now+900),'category'=>'match','label'=>'PRIVATE PERSON'],
+ ['area'=>'indoor','court'=>1,'start'=>gmdate('c',$now+60),'end'=>gmdate('c',$now+900),'category'=>'blocked','label'=>'PRIVATE PERSON']
+]];
+$projection=eb_public_courts($fixture,$now);
+if(count($projection['courts'])!==9||$projection['courts'][0]['status']!=='closed'||$projection['courts'][0]['reason']!=='Witterung'||$projection['courts'][1]['status']!=='clear'||$projection['courts'][2]['status']!=='unknown'||$projection['courts'][7]['status']!=='clear'||str_contains(json_encode($projection),'PRIVATE')||eb_public_courts($fixture,$now+121)['status']!=='unavailable')throw new RuntimeException('public court status privacy/time test');
+echo "Public court status projection OK\n";
