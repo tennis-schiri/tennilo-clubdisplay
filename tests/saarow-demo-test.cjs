@@ -38,7 +38,7 @@ for(const query of ['','?zeit=15:00']){
   }
   assert.equal(nodes.position.textContent,'1 / '+list.length);
   assert.equal(new Set(rendered).size,list.length,'every scene distinct');
-  assert.ok(rendered.some(s=>s.includes('route-path')));
+  if(!query)assert.ok(rendered.some(s=>s.includes('class="route-path"')));
   if(query.includes('15:00'))assert.ok(rendered.some(s=>s.includes('Platzzuordnung folgt')&&s.includes('Willkommen')&&!s.includes('class="route-path"')));
 }
 console.log('Passive monitor: automatic 12s rotation, paginated schedules, no interactive controls, pending routes OK');
