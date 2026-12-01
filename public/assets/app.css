@@ -1337,7 +1337,8 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
   html[data-demo-edition] #screen .occupancy-booking-placeholder { font-size:.78rem; }
   html[data-demo-edition] #screen .occupancy-booking-type,
   html[data-demo-edition] #screen .occupancy-booking-meta .occupancy-booking-time { font-size:.68rem; }
-  html[data-demo-edition] #screen .fixture-list { grid-template-columns:minmax(0,1fr); }
+  /* Match and event lists are single-column; standings use their dedicated responsive grid. */
+  html[data-demo-edition] #screen .fixture-list:not(.standing-list) { grid-template-columns:minmax(0,1fr); }
   html[data-demo-edition] #screen .fixture-card { min-width:0; overflow-wrap:anywhere; }
   html[data-demo-edition] #screen .fixture-content { min-width:0; }
   html[data-demo-edition] #screen .news-article-scroll { flex:none; height:auto; overflow:auto; }
