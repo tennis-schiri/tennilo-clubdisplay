@@ -2,13 +2,15 @@
 // Venue demonstration only. Fixtures and bookings are fictional and never sent to any external system.
 const COURTS=[1,2,3,4,5,6];
 const surfaces={hard:{label:'Laykold · Hartplatz',courts:[1,2,3]},carpet:{label:'Teppich · hellgrün',courts:[4,5,6]}};
+// Typical winter league allocations in Bad Saarow: courts 1/2 and 5/6.
+// Courts 3 and 4 remain available for independent bookings in this scenario.
 const entries=[
- {id:'m1',kind:'match',start:600,end:900,courts:[1,2,3],title:'TC Musterstadt – TC Beispielpark',home:'TC Musterstadt',away:'TC Beispielpark',detail:'Herren 40 · Verbandsliga',surface:'hard'},
+ {id:'m1',kind:'match',start:600,end:900,courts:[1,2],title:'TC Musterstadt – TC Beispielpark',home:'TC Musterstadt',away:'TC Beispielpark',detail:'Herren 40 · Verbandsliga',surface:'hard'},
  {id:'b1',kind:'booking',start:600,end:660,courts:[4],title:'Buchung A104',detail:'Einzel · 60 Minuten',surface:'carpet'},
- {id:'b2',kind:'booking',start:600,end:720,courts:[5],title:'Buchung B205',detail:'Doppel · 120 Minuten',surface:'carpet'},
- {id:'b3',kind:'booking',start:630,end:690,courts:[6],title:'Training C306',detail:'Training · 60 Minuten',surface:'carpet'},
+ {id:'b2',kind:'booking',start:600,end:720,courts:[3],title:'Buchung B205',detail:'Doppel · 120 Minuten',surface:'hard'},
+ {id:'b3',kind:'booking',start:720,end:780,courts:[3],title:'Training C306',detail:'Training · 60 Minuten',surface:'hard'},
  {id:'b4',kind:'booking',start:660,end:720,courts:[4],title:'Buchung D407',detail:'Einzel · 60 Minuten',surface:'carpet'},
- {id:'m2',kind:'match',start:720,end:1020,courts:[4,5,6],title:'TC Seeblick – TC Sonnenpark',home:'TC Seeblick',away:'TC Sonnenpark',detail:'Damen 30 · Verbandsliga',surface:'carpet'},
+ {id:'m2',kind:'match',start:600,end:1020,courts:[5,6],title:'TC Seeblick – TC Sonnenpark',home:'TC Seeblick',away:'TC Sonnenpark',detail:'Damen 30 · Verbandsliga',surface:'carpet'},
  {id:'m3',kind:'match',start:900,end:1200,courts:[],title:'TC Beispiel-West – TC Beispiel-Ost',home:'TC Beispiel-West',away:'TC Beispiel-Ost',detail:'Herren 50 · Verbandsliga · nach Freiwerden',surface:'hard',pending:true},
  {id:'b5',kind:'booking',start:1020,end:1080,courts:[5],title:'Buchung E508',detail:'Einzel · 60 Minuten',surface:'carpet'},
  {id:'b6',kind:'booking',start:1020,end:1140,courts:[6],title:'Buchung F609',detail:'Doppel · 120 Minuten',surface:'carpet'}
