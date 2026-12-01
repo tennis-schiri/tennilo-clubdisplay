@@ -39,6 +39,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await input.inputValue(),'preserved session');
  const full=await assertFilled();assert.ok(full>normal,'Full height grows booking viewport');
  await page.locator('#booking-expand').click();assert.equal(await input.inputValue(),'preserved session');assert.ok(Math.abs(await assertFilled()-normal)<=2,'Normal height restored');
+ // Expanded eBuSy must return to the ordinary info rotation, without replacing the
+ // iframe before the timeout. The keepalive is a real touch action.
+ await page.locator('#booking-expand').click();
+ await page.clock.fastForward(45000);
+ assert.ok(await page.locator('#booking-idle').isVisible());
+ await page.locator('#booking-idle').click();
+ await page.clock.fastForward(45000);
+ assert.equal(await input.inputValue(),'preserved session');
+ await page.clock.fastForward(16000);
+ assert.ok(await page.evaluate(()=>view==='info'&&!bookingExpanded));
+ assert.equal(await page.locator('iframe.booking-widget-frame').count(),0);
+ assert.ok(!(await page.locator('body').evaluate(e=>e.classList.contains('booking-expanded'))));
+ await page.locator('#nav button[data-action="courts"]').click();
  await page.locator('[data-action="court-mode:indoor"]').click();
  const hall=page.locator('iframe.hall-frame'),hallBody=page.frameLocator('iframe.hall-frame').locator('body');
  await hallBody.waitFor();assert.equal(await hall.getAttribute('inert'),null);assert.equal(await hall.getAttribute('src'),'https://cd-ebusy.ntc93.de/embed/court-module/3076');
@@ -53,6 +66,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await hallBody.evaluate(e=>e.ownerDocument.defaultView.scrollY)>0,'Hall schedule scrolls');
  await page.locator('#booking-expand').click();assert.ok((await hall.boundingBox()).height>hallNormal,'Hall expands');
  await page.locator('#booking-expand').click();assert.ok(Math.abs((await hall.boundingBox()).height-hallNormal)<=2,'Hall normal height restored');
+ await page.locator('#booking-expand').click();
+ await page.clock.fastForward(61000);
+ assert.ok(await page.evaluate(()=>view==='info'&&!bookingExpanded),'Expanded indoor view returns to info');
+ await page.locator('#nav button[data-action="courts"]').click();
+ await page.locator('[data-action="court-mode:indoor"]').click();
  apiAvailable=false;
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
  assert.doesNotMatch(await widget.locator('#booking-help').textContent(),/PIN-Terminal/);apiAvailable=true;

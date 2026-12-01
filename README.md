@@ -509,3 +509,6 @@ Antippen von Beschreibung oder freiwilligem Namen öffnet eine eigene Touch-Tast
 
 ## 0.5.55 – Responsive Mannschaftsübersicht
 Die allgemeine Einspaltenregel der mobilen Demo gilt nicht mehr für Mannschaftstabellen. Deren eigenes Raster bleibt mit 5/4/3/2 Spalten (1 bis 320 px) wirksam. Die bestehende Browserprüfung kontrolliert die Spaltenzahl, gleichmäßige Kachelhöhen und horizontales Überlaufen. Keine Änderungen an Buchungen oder Anmeldung.
+
+## 0.5.56 – Vollhöhenansicht mit automatischer Rückkehr
+NTC-Buchungsansicht: maximiertes eBuSy-Widget und maximierte Hallenbelegung kehren nach 60 Sekunden ohne erkannte Aktivität in den normalen Infomodus zurück. Vollhöhe wird dabei zurückgesetzt. Restzeit und Verlängern-Schaltfläche sind im erweiterten Kopf sichtbar. Die gleichursprüngliche Widget-Hülle meldet eigene Eingaben sowie Fokuswechsel in das externe Widget; der Browser erlaubt keinen vollständigen Zugriff auf Eingaben im fremden eBuSy-iframe. Normale, nicht maximierte Buchungsansicht und geschützter Platzwartmodus behalten die bisherige Logik. Browserprüfung für beide Vollhöhenansichten und Verlängerung.

@@ -19,6 +19,10 @@ header("Content-Security-Policy: default-src 'self'; script-src 'nonce-".$nonce.
 (function(){
  const status=document.getElementById('booking-status'),message=document.getElementById('booking-message'),help=document.getElementById('booking-help'),container=document.getElementById('booking-container');
  const fail=()=>{status.hidden=false;message.textContent=<?=$en?'"eBuSy widget could not be loaded."':'"eBuSy-Widget konnte nicht geladen werden."'?>;help.hidden=false;};
+ // Report observable activity only; never poll or repeatedly treat focus as activity.
+ const activity=()=>{if(parent!==window)parent.postMessage({type:'tennilo-booking-activity'},location.origin);};
+ for(const event of ['pointerdown','keydown','wheel','touchmove','input'])document.addEventListener(event,activity,{passive:true});
+ window.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.matches('#booking-container iframe'))activity();},0));
  document.getElementById('booking-retry').addEventListener('click',()=>location.reload());
  try{
   if(typeof ebusy==='undefined'||typeof ebusy.createBookingView!=='function')throw Error('widget unavailable');
