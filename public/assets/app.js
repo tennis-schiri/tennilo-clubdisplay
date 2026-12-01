@@ -1643,27 +1643,22 @@ function restSchedule(now=Date.now(),data=eventData){
     const day=restShiftDate(today,i),hours=ntcGastroHours(day);
     if(hours)ranges.push([restDateAt(day,hours[0]),restDateAt(day,hours[1])]);
   }
+  // Explicit NTC display opening on 6 December 2026, independent of the calendar and showcase.
+  if(today<='2026-12-07'&&restShiftDate(today,8)>='2026-12-06')ranges.push([restDateAt('2026-12-06',10),restDateAt('2026-12-06',16)]);
   const events=data?.status!=='unavailable'&&Array.isArray(data?.events)?data.events:[];
-  let birthdayInCalendar=false;
   for(const e of events){
     if(!restClubhouseEvent(e))continue;
     const start=Date.parse(e.start),end=Date.parse(e.end);
     if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
     if(restDateKey(start)==='2026-12-06'&&/geburtstag/i.test(e.title)){
-      birthdayInCalendar=true;
-      // The confirmed private restaurant event extends until approximately 16:00.
-      ranges.push([start-1800000,Math.max(end,restDateAt('2026-12-06',16))]);
+      // The display opens at 10:00, even if the birthday calendar appointment changes.
+      ranges.push([restDateAt('2026-12-06',10),Math.max(end,restDateAt('2026-12-06',16))]);
     }else ranges.push([start-1800000,end]);
   }
-  // Confirmed one-off club birthday; retain the appointment if the calendar cannot supply it.
-  if(!birthdayInCalendar&&data?.status!=='ok')ranges.push([restDateAt('2026-12-06',11)-1800000,restDateAt('2026-12-06',16)]);
-  // The confirmed 06.12 restaurant closure is a private event, not an ordinary closed period.
-  // If the calendar is available but the birthday is absent, do not invent a cancelled appointment.
   const value={active:ranges.some(([a,z])=>now>=a&&now<z),next:ranges.map(r=>r[0]).filter(a=>a>now).sort((a,b)=>a-b)[0]??null};
   restSchedule.cache={minute,data,value};return value;
 }
 function nightWindow(now=Date.now()){
-  if(typeof showcaseWindow==='function'&&showcaseWindow(now))return false;
   return !restSchedule(now).active;
 }
 function nightShouldSleep(now,lastInput,initial,modal){

@@ -53,10 +53,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.reload();assert.ok(await screen.isVisible(),'night startup');
  await page.waitForFunction(()=>eventData?.status==='ok');
  const before=calendarPolls;await page.clock.fastForward(301000);await page.waitForFunction(()=>!eventFetching);assert.ok(calendarPolls>before,'calendar polled in rest mode');
- // The manually launchable anniversary showcase extends the awake window to 10:00–16:00.
+ // The independently configured display opening is 10:00; the showcase is manual.
  await page.clock.setSystemTime(new Date('2026-12-06T09:59:00+01:00'));await page.clock.fastForward(1000);assert.ok(await screen.isVisible(),'standby before showcase window');
  assert.ok(await page.locator('#showcase-launch').isHidden());
- await page.clock.fastForward(60000);assert.ok(await screen.isHidden(),'showcase window wakes display at 10:00');
+ assert.match(await page.locator('#night-label').textContent(),/10:00/);
+ await page.clock.fastForward(60000);assert.ok(await screen.isHidden(),'scheduled opening wakes display at 10:00');
  assert.ok(await page.locator('#showcase-launch').isVisible());
  assert.ok(await page.locator('#showcase-dialog').isHidden(),'showcase never starts automatically');
  await page.clock.fastForward(30*60000);assert.ok(await screen.isHidden(),'birthday opening overlaps showcase window');

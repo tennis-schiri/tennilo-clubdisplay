@@ -518,3 +518,6 @@ Eindeutige Auswahl der Platzwart-Navigation im Premiere-Browsertest; isolierter 
 
 ## 0.5.58 – Sichtbarer Vollhöhen-Countdown
 Die Vollhöhen-CSS-Regel blendet den Verlängern-Knopf nicht mehr aus; der Vorführmodus nutzt dieselbe Klasse für den Vollhöhen-Schalter wie die Live-Ansicht.
+
+## 0.5.59 – NTC-Ruhemodus am 06.12.2026
+Einmalige, ausdrücklich festgelegte Aktivzeit 10:00–16:00 Uhr (Europe/Berlin), danach reguläre Gastronomie-Aktivzeit 16:00–22:00 Uhr. Unabhängig von Kalendereinträgen, deren Verfügbarkeit und der Vorführung. Der Ruhebildschirm nennt 10:00 als nächste Aktivzeit. Die Vorführung bleibt manuell. Tests prüfen 09:59:59/10:00:00, Kalender verfügbar/nicht verfügbar und den Übergang in die regulären Zeiten. Gastronomie-Öffnungszeiten unverändert.
