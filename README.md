@@ -515,3 +515,6 @@ NTC-Buchungsansicht: maximiertes eBuSy-Widget und maximierte Hallenbelegung kehr
 
 ## 0.5.57 – Testkorrekturen und Vorführmodus
 Eindeutige Auswahl der Platzwart-Navigation im Premiere-Browsertest; isolierter Expansionstest bildet die echte Aktivitätsuhr und die 60-/15-Sekunden-Anzeige ab. Auch der NTC-Vorführmodus zeigt die Verlängerungsmöglichkeit in voller Höhe. Keine Änderung der Live-PINs oder Ruhezeiten.
+
+## 0.5.58 – Sichtbarer Vollhöhen-Countdown
+Die Vollhöhen-CSS-Regel blendet den Verlängern-Knopf nicht mehr aus; der Vorführmodus nutzt dieselbe Klasse für den Vollhöhen-Schalter wie die Live-Ansicht.
