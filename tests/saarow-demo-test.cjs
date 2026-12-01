@@ -14,3 +14,31 @@ assert.equal(new Set(sceneList(600)).size,sceneList(600).length);
 assert.ok(!entries.find(e=>e.pending).courts.length);assert.equal(formatTime(930),'15:30');
 for(const n of COURTS)for(let t=0;t<1440;t++){assert.ok(entries.filter(e=>!e.pending&&e.courts.includes(n)&&e.start<=t&&t<e.end).length<=1);}
 console.log('Bad Saarow: bookings, no overlapping assignments, greetings, route and pending fixtures OK');
+const {demoMinute,scheduleRows}=require('../public/bad-saarow/app.js');
+assert.equal(demoMinute(''),600);assert.equal(demoMinute('?zeit=15:00'),900);assert.equal(demoMinute('?zeit=99:00'),600);
+assert.equal(sceneList(600).filter(s=>s.startsWith('bookings:')).length,2);
+assert.equal(scheduleRows('booking',600).length,6);
+assert.ok(sceneList(900).includes('greeting:m3'));
+const fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('public/bad-saarow/app.js','utf8');
+const markup=fs.readFileSync('public/bad-saarow/index.html','utf8');
+assert.doesNotMatch(markup,/<(?:button|select|nav|dialog|a)\b/i);
+for(const query of ['','?zeit=15:00']){
+  const nodes=Object.fromEntries(['view-title','mode-label','clock','screen','position','progress'].map(id=>[id,{textContent:'',innerHTML:'',style:{}}]));
+  let clock=0,tick;
+  const ctx=vm.createContext({document:{getElementById:id=>nodes[id]},location:{search:query},URLSearchParams,Date:{now:()=>clock},setInterval:fn=>{tick=fn;}});
+  vm.runInContext(source,ctx);
+  const list=sceneList(demoMinute(query));
+  const rendered=[];
+  for(let n=0;n<list.length;n++){
+    rendered.push(nodes['screen'].innerHTML);
+    assert.doesNotMatch(nodes['screen'].innerHTML,/<(?:button|select|a)\b|data-court=|data-entry=|tabindex=|role="button"|antippen|Wegweiser öffnen/i);
+    assert.equal(nodes.position.textContent,(n+1)+' / '+list.length);
+    clock+=12000;tick();
+  }
+  assert.equal(nodes.position.textContent,'1 / '+list.length);
+  assert.equal(new Set(rendered).size,list.length,'every scene distinct');
+  assert.ok(rendered.some(s=>s.includes('route-path')));
+  if(query.includes('15:00'))assert.ok(rendered.some(s=>s.includes('Platzzuordnung folgt')&&s.includes('Willkommen')&&!s.includes('class="route-path"')));
+}
+console.log('Passive monitor: automatic 12s rotation, paginated schedules, no interactive controls, pending routes OK');

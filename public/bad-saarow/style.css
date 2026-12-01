@@ -2,3 +2,43 @@
 @media(min-width:1050px) and (min-height:700px){body{height:100dvh;overflow:hidden}#screen{overflow:auto;scrollbar-width:thin}.overview-layout .map-panel svg{max-height:100%}.map-panel{max-height:100%}.roster{justify-content:center}.greeting-layout,.map-only{min-height:0}.schedule-grid{overflow:auto;scrollbar-width:thin}.screen-head{flex-shrink:0}}
 @media(max-width:850px){.masthead{padding:.65rem .9rem;gap:.7rem;flex-wrap:wrap}.brand-mark{width:38px;height:38px}.clock strong{font-size:1.5rem}.demo-label{order:3;flex:1;text-align:left}.demo-label span{display:inline}.clock span{font-size:.65rem}main{padding:.9rem;gap:.65rem}.overview-layout,.greeting-layout,.map-only{grid-template-columns:1fr}.map-panel svg{max-height:520px;min-height:280px}.screen-head{align-items:flex-start;flex-wrap:wrap}nav{padding:.5rem .9rem;flex-wrap:wrap}nav button{min-width:100px;font-size:.8rem;max-width:none}footer{padding:.55rem .9rem}.court-row{grid-template-columns:42px minmax(0,1fr) 94px;gap:.5rem;min-height:62px}.court-row .court-id{font-size:1.2rem}.time-state{font-size:.75rem}.greeting .chips .chip{font-size:1rem}.schedule-grid{grid-template-columns:1fr}.map-only .court-picker{order:1}.head-controls{width:100%}.head-controls select{max-width:100%}}
 @media(max-width:430px){.brand small{display:none}.brand h1{font-size:1.25rem}.clock span{max-width:120px}.masthead .icon-button{display:none}.demo-label{font-size:.65rem}.court-row .booking-copy strong{font-size:.91rem}.court-row .booking-copy small{font-size:.68rem}.court-row .time-state{font-size:.69rem}.surface-head{font-size:.72rem}.screen-head h2{font-size:1.6rem}.time-jump button{padding:.35rem .5rem}.head-controls label{font-size:.7rem}}
+/* Passive entrance monitor. No touch navigation, buttons, focus targets or links. */
+body{grid-template-rows:auto minmax(0,1fr) auto;cursor:default}
+.automatic-label{font-size:.78rem;letter-spacing:.04em;color:#aac6dc;white-space:nowrap}
+.court-row,.booking-card,.map-court{cursor:default}
+.map-court:hover .court-bg{stroke-width:1;stroke:#8caed4}
+.map-only .court-picker{display:flex;flex-direction:column;justify-content:center;gap:.8rem}
+.direction-card{border:1px solid #446078;background:#162c41;border-radius:9px;padding:1rem;display:grid;gap:.35rem}
+.direction-card strong{font-size:clamp(1.1rem,2vw,1.6rem)}
+.direction-card span{font-size:.9rem;color:#c5d8e8}
+.direction-card p{font-size:.9rem;margin:.1rem 0;color:#b9ccdb}
+.direction-card.hard{border-left:6px solid #6287bc}
+.direction-card.carpet{border-left:6px solid #9dbb94}
+.rotation-controls{flex-shrink:0}
+.credit{cursor:default}
+@media(min-width:1050px) and (min-height:600px){
+ body{height:100dvh;overflow:hidden}
+ #screen{overflow:hidden;min-height:0}
+ .overview-layout{min-height:0}
+ .map-panel{min-height:0}
+ .map-panel svg{min-height:0;height:100%;max-height:100%}
+ .roster{min-height:0;justify-content:center;gap:.45rem}
+ .surface-head{padding:.35rem .65rem}
+ .court-row{min-height:0;padding:clamp(.24rem,.8vh,.5rem) .6rem}
+ .court-row .court-id{min-height:clamp(27px,4.7vh,43px)}
+ .booking-copy strong{font-size:clamp(.78rem,1.25vw,1.2rem)}
+ .booking-copy small{font-size:clamp(.62rem,1.6vh,.75rem)}
+ .schedule-grid{overflow:hidden;align-content:center;min-height:0}
+ .booking-card{padding:clamp(.55rem,1.5vh,1rem)}
+}
+@media(max-height:700px) and (min-width:1050px){
+ .masthead{padding:.4rem 1rem}
+ main{padding:.6rem 1rem;gap:.4rem}
+ .screen-head h2{font-size:1.75rem}
+ .map-panel{padding:.45rem;gap:.25rem}
+ .greeting{padding:1rem;gap:.4rem}
+ .greeting h3{font-size:clamp(1.35rem,3vw,2.4rem)}
+ .greeting .chips .chip{padding:.4rem .65rem}
+ .direction-card{padding:.55rem}
+}
+@media(max-width:850px){.automatic-label{font-size:.66rem}.map-only .court-picker{order:0}}
