@@ -1,0 +1,49 @@
+name: ClubDisplay – Bad Saarow Demo veröffentlichen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/bad-saarow/**'
+      - 'tests/saarow-demo-test.cjs'
+      - '.github/workflows/deploy-saarow.yml'
+permissions:
+  contents: read
+concurrency:
+  group: clubdisplay-saarow
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Demo prüfen
+        run: |
+          node --check public/bad-saarow/app.js
+          node tests/saarow-demo-test.cjs
+      - name: Nur Bad-Saarow-Demo veröffentlichen
+        env:
+          FTP_HOST: ${{ secrets.TENNILO_FTP_HOST }}
+          FTP_USER: ${{ secrets.TENNILO_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.TENNILO_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${FTP_HOST:?}" "${FTP_USER:?}" "${FTP_PASSWORD:?}"
+          [[ "$FTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          upload() { curl --fail --silent --show-error --ssl-reqd --ftp-pasv --ftp-create-dirs --connect-timeout 15 --max-time 90 --user "$FTP_USER:$FTP_PASSWORD" --upload-file "$1" "ftp://$FTP_HOST:21/$2"; }
+          printf '%s\n' "TENNILO Bad Saarow $GITHUB_RUN_ID" > "$tmp/probe"
+          upload "$tmp/probe" bad-saarow/deploy-check.txt
+          curl --fail --silent --show-error --max-time 30 "https://clubdisplay.tennilo.de/bad-saarow/deploy-check.txt?run=$GITHUB_RUN_ID" -o "$tmp/remote"
+          cmp "$tmp/probe" "$tmp/remote"
+          for file in app.js style.css index.html; do
+            upload "public/bad-saarow/$file" "bad-saarow/$file"
+            curl --fail --silent --show-error --max-time 30 "https://clubdisplay.tennilo.de/bad-saarow/$file?run=$GITHUB_RUN_ID" -o "$tmp/remote"
+            cmp "public/bad-saarow/$file" "$tmp/remote"
+          done
+          echo "Bad Saarow demo published and verified over HTTPS."
