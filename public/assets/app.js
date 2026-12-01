@@ -2339,6 +2339,9 @@ function cwOpen(){
   if(demoBasic||nightActive||premiereActive||cwActive()||adminDialog.open)return;
   cwGeneration++;cwForm.hidden=false;cwStatus.textContent='';cwContent.replaceChildren();cwPin.value='';$('caretaker-title').textContent=cwText('Platzwart-Modus','Caretaker mode');
   $('caretaker-label').textContent=cwText('Platzwart- oder Admin-PIN','Caretaker or admin PIN');
+  $('caretaker-keypad').setAttribute('aria-label',cwText('PIN-Ziffernfeld','PIN keypad'));
+  $('caretaker-keypad').querySelector('[data-cw-pin-key="clear"]').setAttribute('aria-label',cwText('PIN löschen','Clear PIN'));
+  $('caretaker-keypad').querySelector('[data-cw-pin-key="backspace"]').setAttribute('aria-label',cwText('Letzte Ziffer löschen','Delete last digit'));
   $('caretaker-help').textContent=pilot?cwText('Geschützte Ansicht · Freigabe für maximal fünf Minuten.','Protected view · Access for up to five minutes.'):cwText('Fiktive Demo · PIN 123456','Fictional demo · PIN 123456');
   $('caretaker-submit').textContent=cwText('Freischalten','Unlock');$('caretaker-close').textContent=cwText('Beenden','End session');$('caretaker-countdown').textContent='';
   if(!pilot&&!ntcShowcase){try{cwDemoMarks=JSON.parse(localStorage.getItem('tennilo-caretaker-demo-v1')||'{}')||{};}catch{cwDemoMarks={};}}
@@ -2347,6 +2350,17 @@ function cwOpen(){
 $('caretaker-launch').addEventListener('click',()=>cwActive()?cwClose():cwOpen());
 $('caretaker-close').addEventListener('click',cwClose);
 document.addEventListener('keydown',e=>{if(cwActive()&&e.key==='Escape'){e.preventDefault();cwClose();}});
+// A dedicated touch keypad works even when Windows kiosk mode has no soft keyboard.
+$('caretaker-keypad').addEventListener('click',e=>{
+  const key=e.target.closest('[data-cw-pin-key]');
+  if(!key||!cwActive()||cwForm.hidden||cwBusy)return;
+  const digit=key.dataset.cwPinKey;
+  if(digit==='clear')cwPin.value='';
+  else if(digit==='backspace')cwPin.value=cwPin.value.slice(0,-1);
+  else if(/^[0-9]$/.test(digit)&&cwPin.value.length<20)cwPin.value+=digit;
+  cwStatus.textContent='';
+  infoInput();
+});
 cwForm.addEventListener('submit',async e=>{
   e.preventDefault();if(cwBusy||!cwActive())return;
   const pin=cwPin.value;cwPin.value='';const gen=cwGeneration,started=Date.now();

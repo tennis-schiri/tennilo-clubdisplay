@@ -139,7 +139,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
  await page.locator('#caretaker-launch').click();
- await page.locator('#caretaker-pin').fill('123456');await page.locator('#caretaker-submit').click();
+ const keypad=page.locator('#caretaker-keypad');
+ await keypad.waitFor();
+ assert.equal(await keypad.locator('[data-cw-pin-key]').count(),12);
+ await keypad.locator('[data-cw-pin-key="0"]').click();
+ await keypad.locator('[data-cw-pin-key="clear"]').click();
+ assert.equal(await page.locator('#caretaker-pin').inputValue(),'');
+ for(const digit of ['1','2','3','4','5','9'])await keypad.locator('[data-cw-pin-key="'+digit+'"]').click();
+ await keypad.locator('[data-cw-pin-key="backspace"]').click();
+ await keypad.locator('[data-cw-pin-key="6"]').click();
+ assert.equal(await page.locator('#caretaker-pin').inputValue(),'123456');
+ assert.equal(await page.locator('#caretaker-pin').getAttribute('type'),'password');
+ assert.ok(await keypad.locator('[data-cw-pin-key="1"]').evaluate(e=>e.getBoundingClientRect().height>=44));
+ await page.locator('#caretaker-submit').click();
  await page.locator('#caretaker-nav').waitFor();
  assert.equal(await page.locator('#nav').isHidden(),true);
  assert.equal(await page.locator('header').isVisible(),true);assert.equal(await page.locator('footer').isVisible(),true);

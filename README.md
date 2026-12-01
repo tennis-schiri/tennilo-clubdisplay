@@ -500,3 +500,6 @@ Im jeweiligen Vereinsprofil unter „Infomodus – Anzeigezeiten (Live-Display)�
 
 ## 0.5.52 – Fiktive TENNILO-Beispielanlage
 Öffentliche TENNILO-Demo: dynamische Draufsicht nach dem gewählten Entwurf, 8 offene Sandplätze (1–8), Traglufthalle (9–10), feste Halle (11–14), Clubhaus, Tenniswand, Parkplatz und Wege. ClubDisplay am linken Eingangsbereich, Blickrichtung Platz 9. Interne Hallen-IDs H1–H4 werden für die Demo als 11–14 angezeigt. Buchungsdaten, Mannschaftszuordnung, simulierte Buchung, Platzwartübersicht und Schadensmeldungen auf die 14 Plätze erweitert. NTC und Bad Saarow unverändert. Wege sind schematisch und fiktiv.
+
+## 0.5.53 – PIN-Eingabe ohne Tastatur
+Platzwartmodus (NTC, TENNILO PLUS und NTC-Vorführung): fest eingebautes Ziffernfeld 0–9, Löschen, Rücktaste und Freischalten. PIN bleibt maskiert, physische Tastatureingabe weiterhin möglich; kein neuer PIN, keine Änderung an serverseitiger Anmeldung, Versuchslimit oder fünfminütiger Sitzung. Browserprüfung nutzt das Ziffernfeld statt Tastatureingabe.
