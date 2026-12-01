@@ -160,7 +160,9 @@ assert.ok(source.includes('sectionIcon(key)')&&source.includes('sectionIcon(k)')
 console.log('Shared START and navigation icon markup OK');
 
 const expandClasses=new Set(),expandAttrs={},expandLabel={textContent:''},expandButton={setAttribute(k,v){expandAttrs[k]=v},querySelector(){return expandLabel}};
-const expandCtx=vm.createContext({pilot:true,view:'courts',lang:'de',tr:(de,en)=>de,esc:s=>String(s),button:()=>'<button>Zurück</button>',$:id=>id==='booking-expand'?expandButton:null,document:{body:{classList:{toggle(k,v){v?expandClasses.add(k):expandClasses.delete(k)}}}}});
+let expandTime=100000;
+const idleClasses=new Set(),idleButton={hidden:true,textContent:'',classList:{toggle(k,v){v?idleClasses.add(k):idleClasses.delete(k)}}};
+const expandCtx=vm.createContext({pilot:true,view:'courts',lang:'de',idle:60000,last:expandTime,Date:class extends Date{static now(){return expandTime;}},infoInput(){expandCtx.last=expandTime;},tr:(de,en)=>de,esc:s=>String(s),button:()=>'<button>Zurück</button>',$:id=>id==='booking-expand'?expandButton:id==='booking-idle'?idleButton:null,document:{body:{classList:{toggle(k,v){v?expandClasses.add(k):expandClasses.delete(k)}}}}});
 vm.runInContext(source.slice(source.indexOf("let courtMode='widget'"),source.indexOf("function courtList()")),expandCtx);
 const expandRun=s=>vm.runInContext(s,expandCtx);
 assert.match(expandRun("ebusyView()"),/data-action="booking-expand".*Volle Höhe/);
@@ -169,8 +171,11 @@ assert.match(expandRun("ebusyView()"),/Außenplätze buchen/);
 assert.doesNotMatch(expandRun("ebusyView()"),/court-mode:outdoor|terminal\.php|Außenplätze · PIN|Außenplätze · Online/);
 expandRun("toggleBookingExpansion()");
 assert.ok(expandClasses.has('booking-expanded'));assert.equal(expandAttrs['aria-pressed'],'true');assert.equal(expandLabel.textContent,'Normale Ansicht');
+assert.equal(idleButton.hidden,false);assert.equal(idleButton.textContent,'Info in 60 s · Verlängern');
+expandTime+=45000;expandRun('updateBookingIdle()');assert.equal(idleButton.textContent,'Info in 15 s · Verlängern');assert.ok(idleClasses.has('booking-idle-warning'));
+expandCtx.infoInput();expandRun('updateBookingIdle()');assert.equal(idleButton.textContent,'Info in 60 s · Verlängern');assert.ok(!idleClasses.has('booking-idle-warning'));
 expandRun("toggleBookingExpansion()");
-assert.ok(!expandClasses.has('booking-expanded'));assert.equal(expandAttrs['aria-pressed'],'false');
+assert.ok(!expandClasses.has('booking-expanded'));assert.equal(expandAttrs['aria-pressed'],'false');assert.equal(idleButton.hidden,true);
 expandRun("toggleBookingExpansion();view='home';syncBookingExpansion()");
 assert.ok(!expandClasses.has('booking-expanded'));assert.equal(expandRun('bookingExpanded'),false);
 expandRun("view='courts';courtMode='indoor';toggleBookingExpansion()");

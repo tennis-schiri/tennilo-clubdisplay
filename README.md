@@ -512,3 +512,6 @@ Die allgemeine Einspaltenregel der mobilen Demo gilt nicht mehr für Mannschafts
 
 ## 0.5.56 – Vollhöhenansicht mit automatischer Rückkehr
 NTC-Buchungsansicht: maximiertes eBuSy-Widget und maximierte Hallenbelegung kehren nach 60 Sekunden ohne erkannte Aktivität in den normalen Infomodus zurück. Vollhöhe wird dabei zurückgesetzt. Restzeit und Verlängern-Schaltfläche sind im erweiterten Kopf sichtbar. Die gleichursprüngliche Widget-Hülle meldet eigene Eingaben sowie Fokuswechsel in das externe Widget; der Browser erlaubt keinen vollständigen Zugriff auf Eingaben im fremden eBuSy-iframe. Normale, nicht maximierte Buchungsansicht und geschützter Platzwartmodus behalten die bisherige Logik. Browserprüfung für beide Vollhöhenansichten und Verlängerung.
+
+## 0.5.57 – Testkorrekturen und Vorführmodus
+Eindeutige Auswahl der Platzwart-Navigation im Premiere-Browsertest; isolierter Expansionstest bildet die echte Aktivitätsuhr und die 60-/15-Sekunden-Anzeige ab. Auch der NTC-Vorführmodus zeigt die Verlängerungsmöglichkeit in voller Höhe. Keine Änderung der Live-PINs oder Ruhezeiten.

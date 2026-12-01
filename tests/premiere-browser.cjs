@@ -52,7 +52,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#showcase-scene').selectOption('caretaker');
  await demo.locator('#caretaker-pin').fill('123456');await demo.locator('#caretaker-submit').click();
  await demo.locator('#caretaker-nav').waitFor();
- await demo.locator('[data-cw-page="block"]').click();
+ await demo.locator('#caretaker-nav [data-cw-page="block"]').click();
  await demo.locator('#showcase-block-save').click();
  assert.match(await demo.locator('#showcase-block-message').textContent(),/Simulation/);
  await page.locator('#showcase-stop').click();
