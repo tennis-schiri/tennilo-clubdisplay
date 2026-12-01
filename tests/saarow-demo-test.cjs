@@ -49,7 +49,7 @@ for(const query of ['','?zeit=15:00']){
       assert.equal((html.match(/data-booking-id="m2"/g)||[]).length,1);
     }
     clock=0; // restart this VM's clock for the normal scene-loop test
-    vm.runInContext('started=0;render()',ctx);
+    tick();
   }
   for(let n=0;n<list.length;n++){
     rendered.push(nodes['screen'].innerHTML);
