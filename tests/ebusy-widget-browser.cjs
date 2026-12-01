@@ -103,7 +103,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav button[data-action="teams"]').click();
  await page.locator('#screen [data-action="match:standings"]').click();
  // Five columns on wide displays, four on smaller laptops, two on phones.
- for(const viewport of [{width:1440,height:900,cols:5},{width:1100,height:800,cols:4},{width:390,height:844,cols:2}]){
+ for(const viewport of [{width:1440,height:900,cols:5},{width:1100,height:800,cols:4},{width:768,height:1024,cols:3},{width:390,height:844,cols:2},{width:320,height:640,cols:1}]){
    await page.setViewportSize({width:viewport.width,height:viewport.height});
    await page.evaluate(()=>fitActiveScreen());
    const grid=await page.locator('#screen .standing-list').evaluate(e=>{
@@ -111,7 +111,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
      const rects=shown.map(c=>c.getBoundingClientRect());
      return {cols:getComputedStyle(e).gridTemplateColumns.split(' ').length,count:shown.length,heights:rects.map(r=>r.height),overflow:e.scrollWidth>e.clientWidth+2};
    });
-   assert.equal(grid.cols,viewport.cols,'Responsive standings column count');
+   assert.equal(grid.cols,viewport.cols,'Responsive standings column count at '+viewport.width+'px');
    assert.ok(grid.count>=Math.min(viewport.cols,8),'At least one complete row fits');
    assert.ok(grid.heights.every(v=>Math.abs(v-grid.heights[0])<2),'Uniform team card height');
    assert.equal(grid.overflow,false);
