@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const source=fs.readFileSync('public/assets/app.js','utf8');
-const begin=source.indexOf('function infoControls(){');
+const begin=source.indexOf('function infoSlideDuration(){');
 const end=source.indexOf('function render(){',begin);
 assert(begin>=0&&end>begin);
 let now=100000;
@@ -44,3 +44,13 @@ assert.equal(ctx.slide,2);assert.equal(ctx.infoPaused,true);
 call('toggleInfoPause()');assert.equal(ctx.infoPaused,false);
 ctx.view='home';call('infoControls()');assert.equal($('info-controls').hidden,true);
 console.log('Info countdown tests OK');
+
+ctx.view='info';ctx.screens=['teams','priority:teams','greeting:test','weekend:1','holiday:advent:2','news'];
+ctx.infoTiming={dwell:10,overrides:{teams:15,greeting:8,weekend:18,'holiday:advent':7}};
+for(const [i,ms] of [[0,15000],[1,15000],[2,8000],[3,18000],[4,7000],[5,10000]]){
+ ctx.slide=i;assert.equal(call('infoSlideDuration()'),ms);
+ ctx.started=now;call('updateInfoCountdown()');assert.equal($('info-countdown').textContent,'Weiter in: '+ms/1000+' s');
+}
+ctx.slide=0;ctx.started=now;now+=14999;call('tickInfo()');assert.equal(ctx.slide,0);now+=1;call('tickInfo()');assert.equal(ctx.slide,1);
+ctx.infoTiming={dwell:4,overrides:{}};assert.equal(call('infoSlideDuration()'),12000);
+console.log('Public display timing: defaults, overrides, aliases and exact rotation boundary OK');

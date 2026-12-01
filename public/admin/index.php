@@ -34,6 +34,18 @@ if(isset($_GET['partner-maintenance'])){
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!preg_match('/^[a-f0-9]{64}$/D',$key)||!hash_equals($key,(string)($_SERVER['HTTP_X_CD_MAINTENANCE']??''))){http_response_code(403);exit;}
     try{cd_partner_cleanup($db);$count=cd_partner_outbox($db);header('Content-Type: application/json');echo json_encode(['ok'=>true,'sent'=>$count]);}catch(Throwable $e){http_response_code(503);echo '{"ok":false}';}exit;
 }
+// Public, read-only timing feed: no account, session, device or private data.
+if(isset($_GET['info-timing'])){
+    header('Content-Type: application/json; charset=utf-8');
+    if(($_SERVER['HTTP_ORIGIN']??'')==='https://clubdisplay.ntc93.de'){
+        header('Access-Control-Allow-Origin: https://clubdisplay.ntc93.de');header('Vary: Origin');
+    }
+    if(($_SERVER['REQUEST_METHOD']??'')!=='GET'){http_response_code(405);exit;}
+    try{$club=is_string($_GET['club']??null)?$_GET['club']:'';echo json_encode(cd_info_timing($db,$club),JSON_THROW_ON_ERROR);}
+    catch(InvalidArgumentException $e){http_response_code(404);echo '{"error":"unknown display"}';}
+    catch(Throwable $e){http_response_code(503);echo '{"error":"unavailable"}';}
+    exit;
+}
 if(isset($_GET['partner']))cd_partner_public($db);
 if(isset($_GET['matchball-display-pdf']))cd_matchball_public_pdf($db);
 if(isset($_GET['matchball']))cd_matchball_feed($db);
@@ -108,9 +120,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             catch(InvalidArgumentException $e){$error=$e->getMessage();}
             catch(Throwable $e){$error='Speichern fehlgeschlagen. Ist die Vereinskennung bereits vergeben?';}
         }
-        if(in_array($action,['display-create','display-save','account','brand','content','media','dining','sources','contract','device-issue','device-revoke','backup','billing','billing-export','source-test','partner-board','matchball','community'],true)){
+        if(in_array($action,['display-create','display-save','account','brand','content','media','dining','sources','contract','device-issue','device-revoke','backup','billing','billing-export','source-test','partner-board','matchball','community','info-timing'],true)){
             try{
                 if($action==='account'){if($scope!==null)throw new InvalidArgumentException('Keine Berechtigung.');cd_account($db,(string)($_POST['club']??''),(string)($_POST['new_password']??''),isset($_POST['enabled']));}
+                elseif($action==='info-timing')cd_save_info_timing($db,$_POST,$scope);
                 elseif($action==='brand')cd_save_brand($db,$_POST,$_FILES['logo']??[],$scope);
                 elseif($action==='partner-board'){
                     cd_partner_admin($db,$_POST,$scope);
@@ -208,6 +221,18 @@ function field(array $c,bool $new,string $csrf):void{
       <label>Folienwechsel (Sekunden) <input type="number" name="dwell" min="5" max="120" required value="<?=cd_h((string)($c['dwell']??12))?>"></label>
       <fieldset><legend>Module</legend><p>BASIC: automatische Infotafel ohne Bedienung. PLUS zusätzlich: Buchung, Spielpartnerbörse, SmartDisplay und interaktive Funktionen. PLUS-Module nur bei PLUS-Lizenz. Der vollständige Paketumfang ist das Ziel zum Marktstart; der NTC-Pilot und der verwaltete Player können sich noch unterscheiden.</p><?php foreach($labels as $k=>$v):?><label class="check"><input type="checkbox" name="modules[]" value="<?=$k?>" <?=in_array($k,$modules,true)?'checked':''?>><?=cd_h($v)?></label><?php endforeach?></fieldset>
       <button><?=$new?'Verein anlegen':'Änderungen speichern'?></button>
+    </form><?php
+}
+function infoTimingField(PDO $db,array $club,string $csrf):void{
+    $timing=cd_info_timing($db,$club['slug']);$overrides=(array)$timing['overrides'];
+    ?><form method="post" class="profile">
+      <input type="hidden" name="csrf" value="<?=$csrf?>"><input type="hidden" name="action" value="info-timing"><input type="hidden" name="club" value="<?=cd_h($club['slug'])?>">
+      <p class="full">Für <?=cd_h($club['slug']==='ntc93'?'das öffentliche NTC-ClubDisplay':'die öffentliche TENNILO-Demo (BASIC und PLUS)')?>. Gekoppelte Bildschirmprofile bleiben unverändert.</p>
+      <label>Standarddauer (Sekunden)<input type="number" name="info_dwell" min="5" max="120" required value="<?=$timing['dwell']?>"></label>
+      <label class="check full"><input type="checkbox" name="info_uniform" value="1"> Einheitliche Dauer für alle Folien (individuelle Werte beim Speichern löschen)</label>
+      <fieldset class="full"><legend>Individuelle Anzeigezeiten</legend><p>Leeres Feld = Standarddauer. Gilt jeweils für alle Seiten und Wiederholungen des betreffenden Folientyps.</p>
+      <?php foreach(CD_PUBLIC_INFO_SLIDES as $key=>$label):if($club['slug']==='tennilo-demo'&&$key==='holiday:ntc-birthday')continue;?><label><?=cd_h($label)?><input type="number" name="info_override[<?=cd_h($key)?>]" min="5" max="120" placeholder="Standard (<?=$timing['dwell']?> s)" value="<?=cd_h((string)($overrides[$key]??''))?>"></label><?php endforeach?>
+      </fieldset><p class="full">Die laufende Anzeige übernimmt gespeicherte Änderungen beim nächsten Abruf automatisch.</p><button class="primary" type="submit">Anzeigezeiten speichern</button>
     </form><?php
 }
 function displayField(PDO $db,array $c,array $d,bool $new,string $csrf):void{
@@ -345,7 +370,7 @@ function contentField(PDO $db,array $c,string $kind,array $row,string $csrf,arra
 <?php if($scope===null):?><details class="panel"><summary>+ Neuen Verein anlegen</summary><?php field([],true,$csrf)?></details><?php endif?>
 <?php foreach($clubs as $club):$displays=cd_displays($db,$club['slug']);?><details class="panel" <?=$scope!==null||$focusClub===$club['slug']?'open':''?>><summary><?=cd_h($club['name'])?> <small><?=cd_h(cd_plan_label($club['plan']))?> · <?=count($displays)?> Bildschirme</small></summary>
 <?php if($scope===null):?><details class="subpanel"><summary>Vereinsprofil & Lizenz</summary><?php field($club,false,$csrf)?></details><details class="subpanel"><summary>Vereinszugang</summary><?php accountField($club,cd_account_row($db,$club['slug']),$csrf)?></details><details class="subpanel"><summary>Vertrag & Bildschirmkontingent</summary><?php contractField($club,cd_contract($db,$club['slug']),$csrf)?></details><details class="subpanel" <?=$focusAction==='billing'&&$focusClub===$club['slug']?'open':''?>><summary>Abrechnungsdaten</summary><?php billingField($club,cd_billing($db,$club['slug']),$csrf)?></details><?php endif?>
-<details class="subpanel" <?=in_array($focusAction,['sources','source-test'],true)&&$focusClub===$club['slug']?'open':''?>><summary>Datenquellen & Schnittstellen</summary><?php sourceField($club,cd_sources($db,$club['slug'],$scope),$csrf,$scope)?><form method="post" class="profile"><input type="hidden" name="csrf" value="<?=$csrf?>"><input type="hidden" name="club" value="<?=cd_h($club['slug'])?>"><button name="action" value="source-test">Freigegebene Datenfeeds prüfen</button></form></details><details class="subpanel" <?=$focusAction==='partner-board'&&$focusClub===$club['slug']?'open':''?>><summary>Spielpartnerbörse</summary><?php cd_partner_field($db,$club,$csrf,$scope)?></details><?php if($club['slug']==='ntc93'):?><details class="subpanel" <?=$focusAction==='matchball'&&$focusClub===$club['slug']?'open':''?>><summary>MATCHBALL – Newsletter</summary><?php cd_matchball_field($db,$club,$csrf,$scope)?></details><details class="subpanel" <?=$focusAction==='community'&&$focusClub===$club['slug']?'open':''?>><summary>WhatsApp-Communitys</summary><?php cd_community_field($db,$club,$csrf,$scope)?></details><?php endif?><h2>Gemeinsame Vereinsinhalte</h2><p>Einmal pflegen und gezielt auf allen oder ausgewählten Bildschirmen veröffentlichen. Für gekoppelte Geräte wirksam.</p>
+<details class="subpanel" <?=in_array($focusAction,['sources','source-test'],true)&&$focusClub===$club['slug']?'open':''?>><summary>Datenquellen & Schnittstellen</summary><?php sourceField($club,cd_sources($db,$club['slug'],$scope),$csrf,$scope)?><form method="post" class="profile"><input type="hidden" name="csrf" value="<?=$csrf?>"><input type="hidden" name="club" value="<?=cd_h($club['slug'])?>"><button name="action" value="source-test">Freigegebene Datenfeeds prüfen</button></form></details><details class="subpanel" <?=$focusAction==='partner-board'&&$focusClub===$club['slug']?'open':''?>><summary>Spielpartnerbörse</summary><?php cd_partner_field($db,$club,$csrf,$scope)?></details><?php if($club['slug']==='ntc93'):?><details class="subpanel" <?=$focusAction==='matchball'&&$focusClub===$club['slug']?'open':''?>><summary>MATCHBALL – Newsletter</summary><?php cd_matchball_field($db,$club,$csrf,$scope)?></details><details class="subpanel" <?=$focusAction==='community'&&$focusClub===$club['slug']?'open':''?>><summary>WhatsApp-Communitys</summary><?php cd_community_field($db,$club,$csrf,$scope)?></details><?php endif?><?php if(in_array($club['slug'],['ntc93','tennilo-demo'],true)):?><details class="subpanel" <?=$focusAction==='info-timing'&&$focusClub===$club['slug']?'open':''?>><summary>Infomodus – Anzeigezeiten (Live-Display)</summary><?php infoTimingField($db,$club,$csrf)?></details><?php endif?><h2>Gemeinsame Vereinsinhalte</h2><p>Einmal pflegen und gezielt auf allen oder ausgewählten Bildschirmen veröffentlichen. Für gekoppelte Geräte wirksam.</p>
 <details class="subpanel" <?=$focusAction==='brand'&&$focusClub===$club['slug']?'open':''?>><summary>Logo, Farben & Begrüßung</summary><?php brandField($club,cd_brand($db,$club['slug']),$csrf)?></details>
 <?php foreach(CD_CONTENT as $kind=>$label):if(!in_array($kind,json_decode($club['modules'],true)?:[],true))continue;$rows=cd_content_rows($db,$club['slug'],$kind);?><details class="subpanel"><summary><?=cd_h($label)?> <small><?=count($rows)?> Einträge</small></summary>
 <details class="entry"><summary>+ Eintrag anlegen</summary><?php contentField($db,$club,$kind,[],$csrf,$displays)?></details>

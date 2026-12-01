@@ -494,3 +494,6 @@ Die Tabellenübersicht im Normalmodus nutzt den Aufbau der NTC-Mannschaftsübers
 
 ## 0.5.50 – Eindeutige Demo-Infoseiten
 Die öffentliche TENNILO-Produktdemo zeigt jede kanonische Infoseite nur einmal je Umlauf. Prioritätsaliasse für Heimspiele, Kalender und Veranstaltungsbegrüßungen entfallen; einzelne Mannschaftsbegrüßungen, unterschiedliche Übersichtsseiten und die situationsabhängige Produktwerbung bleiben erhalten. NTC-Live-Rotation unverändert. Regressionstest für beide Betriebsarten.
+
+## 0.5.51 – Anzeigezeiten für NTC und TENNILO-Demo
+Im jeweiligen Vereinsprofil unter „Infomodus – Anzeigezeiten (Live-Display)“: 12 Sekunden Standard, 5–120 Sekunden, optionale individuelle Folientypen; leere Felder erben den Standard. Einheitliche Dauer löscht Ausnahmen. Eigenständige Profile für die öffentlichen Displays, gekoppelte Player bleiben unverändert. Nur die Zeiten sind öffentlich lesbar; Schreibzugriff über vorhandene Anmeldung, Vereins-Scope und CSRF. Abruf jede Minute, letzter gültiger Stand bei Ausfall. Der separate NTC-Vorführmodus bleibt bei seinem festen Demo-Standard.

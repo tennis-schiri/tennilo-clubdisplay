@@ -418,3 +418,20 @@ try{cd_save($db,array_replace($in,['slug'=>'basic-plan-test','modules'=>['welcom
 check(cd_snapshot($db,'test-club','clubhaus','test-club')['plan']==='INFO');
 check(cd_snapshot($db,'ntc93','managed-one','ntc93')['plan']==='INTERACTIVE');
 echo "BASIC/PLUS entitlement tests passed\n";
+
+
+check(cd_info_timing($db,'ntc93')['dwell']===12);
+check((array)cd_info_timing($db,'ntc93')['overrides']===[]);
+$timing=['club'=>'ntc93','info_dwell'=>'10','info_override'=>['teams'=>'15','news'=>'','holiday:advent'=>'8']];
+cd_save_info_timing($db,$timing,'ntc93');
+check(cd_info_timing($db,'ntc93')['dwell']===10);
+check((array)cd_info_timing($db,'ntc93')['overrides']===['teams'=>15,'holiday:advent'=>8]);
+check(cd_info_timing($db,'tennilo-demo')['dwell']===12);
+foreach([['info_dwell'=>'4'],['info_override'=>['news'=>'121']],['info_override'=>['bad'=>'12']],['club'=>'tennilo-demo']] as $bad){
+  try{cd_save_info_timing($db,array_replace($timing,$bad),'ntc93');throw new RuntimeException('Invalid timing accepted');}catch(InvalidArgumentException $e){}
+}
+cd_save_info_timing($db,array_replace($timing,['info_uniform'=>'1']),'ntc93');
+check((array)cd_info_timing($db,'ntc93')['overrides']===[]);
+cd_save_info_timing($db,['club'=>'tennilo-demo','info_dwell'=>11],null);
+check(cd_info_timing($db,'tennilo-demo')['dwell']===11);
+echo "Public info timing: independent profiles, range, access scope, uniform reset OK\n";

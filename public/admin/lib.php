@@ -10,7 +10,7 @@ function cd_plan_modules(string $plan):array{return $plan==='INTERACTIVE'?CD_MOD
 function cd_db(string $path): PDO {
     $db=new PDO('sqlite:'.$path,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON');
-    if((int)$db->query('PRAGMA user_version')->fetchColumn()===604)return $db;
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()===605)return $db;
     $db->exec('CREATE TABLE IF NOT EXISTS clubs (slug TEXT PRIMARY KEY, name TEXT NOT NULL, plan TEXT NOT NULL, color TEXT NOT NULL, language TEXT NOT NULL, dwell INTEGER NOT NULL, modules TEXT NOT NULL, updated TEXT NOT NULL); CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT PRIMARY KEY, count INTEGER NOT NULL, since INTEGER NOT NULL)');
     $q=$db->prepare('INSERT OR IGNORE INTO clubs VALUES (?,?,?,?,?,?,?,?)');
     foreach([['tennilo-demo','TENNILO Demo','INTERACTIVE','#21d5db','de',12, json_encode(['welcome','weather','calendar','teams','news','partner','courts']),''],['ntc93','NTC 93','INTERACTIVE','#f7dc14','de',12,json_encode(CD_MODULES),'']] as $row){
@@ -26,7 +26,8 @@ function cd_db(string $path): PDO {
     CREATE TABLE IF NOT EXISTS content_audience (content_id INTEGER PRIMARY KEY REFERENCES club_content(id) ON DELETE CASCADE, mode TEXT NOT NULL CHECK(mode IN (\'all\',\'selected\')));
     CREATE TABLE IF NOT EXISTS content_targets (content_id INTEGER NOT NULL REFERENCES content_audience(content_id) ON DELETE CASCADE, club TEXT NOT NULL, display TEXT NOT NULL, PRIMARY KEY(content_id,club,display), FOREIGN KEY(club,display) REFERENCES displays(club,slug) ON DELETE CASCADE)');
     cd_partner_schema($db);
-    $db->exec('PRAGMA user_version=604');
+    $db->exec("CREATE TABLE IF NOT EXISTS public_info_timing (club TEXT PRIMARY KEY REFERENCES clubs(slug) ON DELETE CASCADE, dwell INTEGER NOT NULL CHECK(dwell BETWEEN 5 AND 120), overrides TEXT NOT NULL DEFAULT '{}')");
+    $db->exec('PRAGMA user_version=605');
     return $db;
 }
 function cd_validate(array $in): array {
@@ -308,4 +309,40 @@ function cd_validate_audience(PDO $db,string $club,array $in,array $old):array{
     $targets=array_values(array_unique($targets));
     if(!$targets)throw new InvalidArgumentException('Mindestens einen Bildschirm auswählen oder alle Displays verwenden.');
     return ['mode'=>'selected','targets'=>$targets];
+}
+
+
+// The two original public displays are not paired managed players. Their timing
+// is configured independently; the managed-player layout settings are untouched.
+const CD_PUBLIC_INFO_SLIDES=[
+ 'welcome'=>'Wer spielt wo? / Platzbelegung','court-hour-map'=>'Lageplan','greeting'=>'Mannschaftsbegrüßung',
+ 'event-greeting'=>'Veranstaltungsbegrüßung','weather'=>'Wetter und Regenradar','calendar'=>'Veranstaltungskalender',
+ 'teams'=>'Nächste Punktspiele','results'=>'Letzte Ergebnisse','weekend'=>'Wochenendvorschau',
+ 'open-countdown'=>'Turnier-Countdown','news'=>'Vereinsnachrichten / Matchball','restaurant'=>'Gastronomie',
+ 'partner'=>'Sponsoren','partners'=>'Spielpartnerbörse','product-ad'=>'TENNILO-Werbung',
+ 'holiday:ntc-birthday'=>'NTC-Vereinsgeburtstag','holiday:advent'=>'Advent','holiday'=>'Weitere Feiertage / Sonderanzeigen'
+];
+function cd_info_timing_club(string $club):void{
+    if(!in_array($club,['ntc93','tennilo-demo'],true))throw new InvalidArgumentException('Ungültiger Bildschirm.');
+}
+function cd_info_seconds(mixed $v):int{
+    if(!is_int($v)&&!is_string($v))throw new InvalidArgumentException('Anzeigezeit: ganze Sekunden von 5 bis 120.');
+    $n=filter_var($v,FILTER_VALIDATE_INT);
+    if($n===false||$n<5||$n>120)throw new InvalidArgumentException('Anzeigezeit: 5 bis 120 Sekunden.');
+    return $n;
+}
+function cd_info_timing(PDO $db,string $club):array{
+    cd_info_timing_club($club);
+    $q=$db->prepare('SELECT dwell,overrides FROM public_info_timing WHERE club=?');$q->execute([$club]);$r=$q->fetch();
+    $values=$r?json_decode($r['overrides'],true):[];
+    return ['dwell'=>$r?(int)$r['dwell']:12,'overrides'=>(object)array_intersect_key(is_array($values)?$values:[],CD_PUBLIC_INFO_SLIDES)];
+}
+function cd_save_info_timing(PDO $db,array $in,?string $scope):void{
+    $club=cd_text($in['club']??'',50,true);cd_scope($scope,$club);cd_info_timing_club($club);
+    $dwell=cd_info_seconds($in['info_dwell']??null);$values=$in['info_override']??[];
+    if(!is_array($values)||array_diff_key($values,CD_PUBLIC_INFO_SLIDES))throw new InvalidArgumentException('Ungültige Folie.');
+    $out=[];foreach($values as $k=>$v){if($v==='')continue;$out[$k]=cd_info_seconds($v);}
+    if(($in['info_uniform']??'')==='1')$out=[];
+    $q=$db->prepare('INSERT INTO public_info_timing(club,dwell,overrides) VALUES (?,?,?) ON CONFLICT(club) DO UPDATE SET dwell=excluded.dwell,overrides=excluded.overrides');
+    $q->execute([$club,$dwell,json_encode((object)$out,JSON_THROW_ON_ERROR)]);
 }
