@@ -286,7 +286,12 @@ function smartRotation(base,matches,events,matchKeys,eventKeys,now=Date.now()){
       out.push(...repeatedGreetings.map(k=>'priority:'+k));
     }
   }
-  return out;
+  // Public product demo: render every distinct scene once per cycle.
+  // Live NTC keeps its configured situational repeats. Canonical keys distinguish
+  // separate greeting IDs and individual pages, but not priority aliases.
+  return typeof demoEditionHost!=='undefined'&&demoEditionHost
+    ? [...new Set(out.map(smartScreenKey))]
+    : out;
 }
 function adventCandles(count){
   return '<svg viewBox="0 0 220 110" role="presentation"><g fill="none" stroke="#88ac79" stroke-width="2.5" stroke-linecap="round"><path d="M12 101Q110 72 208 101M30 98l-8-10m23 6-7-12m27 9-5-14m100 14 5-14m15 17 7-12m8 16 8-10"/></g>'+Array.from({length:4},(_,i)=>{

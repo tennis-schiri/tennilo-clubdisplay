@@ -491,3 +491,6 @@ Die Tabellenübersicht im Normalmodus nutzt den Aufbau der NTC-Mannschaftsübers
 
 ## 0.5.48 – NTC-Vorführmodus am 06.12.2026
 10–16 Uhr (Berlin) erscheint „Demo starten“ neben der vorhandenen Premiere. Kein automatischer Start; manuelles Beenden über feste Leiste. Vorabtest mit `?demo-vorschau=1`. Separater, gekennzeichneter NTC-Demobrowser im Overlay, automatische Infoseiten und direkte Szenenauswahl; echte Live-Anwendung bleibt unangetastet. Alle schreibenden Demoaktionen sind lokal simuliert (Platzwart-PIN 123456), echte API-Aufrufe aus dem Demoframe blockiert außer lesendem Wetter. Keine Live-Buchungen, Sperren, Schadensmeldungen oder nuScore-Übermittlungen. Beim Beenden wird der Demoframe zerstört und der normale Infomodus aktualisiert. Der tatsächliche Wetterdienst kann vorübergehend ausfallen.
+
+## 0.5.50 – Eindeutige Demo-Infoseiten
+Die öffentliche TENNILO-Produktdemo zeigt jede kanonische Infoseite nur einmal je Umlauf. Prioritätsaliasse für Heimspiele, Kalender und Veranstaltungsbegrüßungen entfallen; einzelne Mannschaftsbegrüßungen, unterschiedliche Übersichtsseiten und die situationsabhängige Produktwerbung bleiben erhalten. NTC-Live-Rotation unverändert. Regressionstest für beide Betriebsarten.

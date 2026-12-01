@@ -237,3 +237,14 @@ assert.equal(run('smartRotation(fullBase,adData,null,[],[],start).filter(k=>k===
 assert.equal(run('smartRotation(fullBase,{status:"ok",matches:[home,second]},null,[],[],start).filter(k=>k==="product-ad").length'),1);
 for(const expr of ['{status:"stale",matches:[home]}','{status:"ok",matches:[{...home,isHome:false}]}','{status:"ok",matches:[{...home,score:"6:0"}]}','{status:"ok",matches:[{...home,cancelled:true}]}','null'])assert.equal(run('productMatchActive('+expr+',start)'),false);
 console.log('Product slide: home-match window only, one slide per cycle, scored/cancelled/stale/away excluded');
+
+ // Product demo removes priority aliases, without losing distinct team welcomes,
+ // event welcomes, weekend pages or the match-day advertisement.
+ ctx.demoEditionHost=true;
+ const demoRotation=run('smartRotation(fullBase,data,eventDayData,["greeting:a","greeting:b","greeting:a"],["event-greeting:test"],start)');
+ assert.equal(new Set(demoRotation.map(k=>k.replace(/^priority:/,''))).size,demoRotation.length);
+ for(const key of ['teams','calendar','greeting:a','greeting:b','event-greeting:test','product-ad'])assert.equal(demoRotation.filter(k=>k===key).length,1,key);
+ assert.ok(!demoRotation.some(k=>k.startsWith('priority:')));
+ ctx.demoEditionHost=false;
+ assert.equal(run('smartRotation(fullBase,data,eventDayData,[],[],testNow).filter(k=>smartScreenKey(k)==="teams").length'),2,'Live NTC preserves its configured match-day priority');
+ console.log('TENNILO demo: distinct scenes only; live NTC priorities unchanged');
