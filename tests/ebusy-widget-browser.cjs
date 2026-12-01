@@ -136,6 +136,25 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.locator('#screen .standing-card').first().isVisible());
  assert.equal(await page.evaluate(()=>matchView('results').includes('standing-card')),false);
  await page.locator('#nav button[data-action="home"]').click();
+ // A complete maintenance report can be entered using only on-screen keys.
+ await page.evaluate(()=>defectOpen());
+ await page.locator('#defect-description').click();
+ const defectKeyboard=page.locator('#defect-keyboard-dialog'),draft=page.locator('#defect-keyboard-text');
+ await defectKeyboard.waitFor();
+ const defectKey=k=>defectKeyboard.locator('[data-defect-key="'+k+'"]').click();
+ for(const k of ['shift','l','ö','c','h','e','r','space','a','m','space','n','e','t','z','newline','symbols','1','2','backspace','3'])await defectKey(k);
+ assert.equal(await draft.inputValue(),'Löcher am netz\n13');
+ await defectKeyboard.locator('#defect-keyboard-done').click();
+ assert.equal(await page.locator('#defect-description').inputValue(),'Löcher am netz\n13');
+ await page.locator('#defect-name').click();
+ for(const k of ['shift','m','a','x'])await defectKey(k);
+ await defectKeyboard.locator('#defect-keyboard-done').click();
+ assert.equal(await page.locator('#defect-name').inputValue(),'Max');
+ await page.locator('#defect-description').click();await defectKey('backspace');
+ await defectKeyboard.locator('#defect-keyboard-cancel').click();
+ assert.equal(await page.locator('#defect-description').inputValue(),'Löcher am netz\n13');
+ await page.locator('#defect-close').click();
+ assert.ok(await defectKeyboard.isHidden());
  // Caretaker has its own fixed navigation, paginated lists, and never scrolls the application.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify(Array.from({length:18},(_,i)=>({id:String(i),location:'4',categories:['surface'],description:'Unebenheit '+i+' '+ 'Längere Beschreibung der Schadensstelle. '.repeat(12),reporter:'',strokes:[[[100,200],[120,230]]],created:1795940000,doneAt:null})))));
  await page.locator('#caretaker-launch').click();

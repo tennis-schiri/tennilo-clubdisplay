@@ -503,3 +503,6 @@ Im jeweiligen Vereinsprofil unter „Infomodus – Anzeigezeiten (Live-Display)�
 
 ## 0.5.53 – PIN-Eingabe ohne Tastatur
 Platzwartmodus (NTC, TENNILO PLUS und NTC-Vorführung): fest eingebautes Ziffernfeld 0–9, Löschen, Rücktaste und Freischalten. PIN bleibt maskiert, physische Tastatureingabe weiterhin möglich; kein neuer PIN, keine Änderung an serverseitiger Anmeldung, Versuchslimit oder fünfminütiger Sitzung. Browserprüfung nutzt das Ziffernfeld statt Tastatureingabe.
+
+## 0.5.54 – Bildschirmtastatur im digitalen Platzwartbuch
+Antippen von Beschreibung oder freiwilligem Namen öffnet eine eigene Touch-Tastatur mit deutscher QWERTZ-Belegung, Umlauten, Umschaltung Groß/Klein, Zahlen/Sonderzeichen, Leerzeichen, Zeilenumbruch (Beschreibung) und Rücktaste. Eingabe wird erst über „Übernehmen“ in das Formular kopiert. Abbrechen, Schließen und Leerlauf-Timeout verwerfen den offenen Entwurf; Skizze und Kategorien bleiben beim Texteingeben erhalten. Physische Tastatur bleibt nutzbar. Keine Änderung der Melde-API oder Berechtigungen. Browser-Regressionsprüfung für beide Felder, Umlaut, Zahlen, Korrektur und Abbruch.

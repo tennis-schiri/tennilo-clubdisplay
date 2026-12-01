@@ -2081,8 +2081,82 @@ function defectOpen(){
   $('defect-close').textContent=tr('Schließen','Close');
   defectResetSketch();defectDialog.showModal();defectLastInput=Date.now();infoInput();
 }
+
+// Local touch keyboard for the report description and optional name.
+// The draft stays in the dialog until explicitly accepted; no submission from a key.
+const defectKeyboard=$('defect-keyboard-dialog'),defectKeyboardText=$('defect-keyboard-text'),defectKeyboardKeys=$('defect-keyboard-keys');
+let defectKeyboardTarget=null,defectKeyboardShift=false,defectKeyboardSymbols=false;
+function defectKeyboardCount(){
+ $('defect-keyboard-count').textContent=defectKeyboardText.value.length+' / '+defectKeyboardText.maxLength;
+}
+function defectKeyboardRender(){
+ const rows=defectKeyboardSymbols?['1234567890'.split(''),['!','?','@','#','€','%','&','/','(',')'],['+','-','=',':',';','"',"'",',','.','_']]:[
+  (lang==='de'?'qwertzuiopü':'qwertyuiopü').split(''),
+  'asdfghjklöä'.split(''),
+  (lang==='de'?'yxcvbnmß':'zxcvbnmß').split('')
+ ];
+ const key=(value,label,extra='',pressed=null)=>'<button type="button" class="defect-keyboard-key '+extra+'" data-defect-key="'+esc(value)+'"'+(pressed===null?'':' aria-pressed="'+pressed+'"')+'>'+esc(label)+'</button>';
+ defectKeyboardKeys.innerHTML=rows.map((row,i)=>'<div class="defect-keyboard-row">'+(i===2&&!defectKeyboardSymbols?key('shift','⇧','key-command',defectKeyboardShift):'')+row.map(c=>key(c,!defectKeyboardSymbols&&defectKeyboardShift?c.toUpperCase():c)).join('')+(i===2?key('backspace','⌫','key-command'):'')+'</div>').join('')+
+ '<div class="defect-keyboard-row defect-keyboard-bottom">'+key('symbols',defectKeyboardSymbols?'ABC':'123','key-command')+key(', ',',','key-punctuation')+key('space',tr('Leerzeichen','Space'),'key-space')+key('.','.','key-punctuation')+(defectKeyboardTarget?.id==='defect-description'?key('newline','↵','key-command'):'')+'</div>';
+ defectKeyboardKeys.querySelector('[data-defect-key="backspace"]').setAttribute('aria-label',tr('Letztes Zeichen löschen','Delete last character'));
+ if(!defectKeyboardSymbols)defectKeyboardKeys.querySelector('[data-defect-key="shift"]').setAttribute('aria-label',tr('Großbuchstaben','Uppercase letters'));
+}
+function defectKeyboardOpen(target){
+ if(!defectDialog.open||defectBusy||defectDone||defectKeyboard.open)return;
+ defectKeyboardTarget=target;defectKeyboardShift=false;defectKeyboardSymbols=false;
+ defectKeyboardText.maxLength=target.maxLength;
+ defectKeyboardText.rows=target.id==='defect-name'?1:3;
+ defectKeyboardText.value=target.value;
+ $('defect-keyboard-title').textContent=target.id==='defect-name'?tr('Name (freiwillig)','Name (optional)'):tr('Beschreibung','Description');
+ $('defect-keyboard-cancel').textContent=tr('Abbrechen','Cancel');
+ $('defect-keyboard-done').textContent=tr('Übernehmen','Apply');
+ $('defect-keyboard-hint').textContent=tr('Text eingeben und übernehmen.','Enter text and apply.');
+ defectKeyboardKeys.setAttribute('aria-label',tr('Bildschirmtastatur','On-screen keyboard'));
+ defectKeyboardRender();defectKeyboardCount();
+ defectKeyboard.showModal();defectKeyboardText.focus({preventScroll:true});
+ defectKeyboardText.setSelectionRange(defectKeyboardText.value.length,defectKeyboardText.value.length);
+ defectLastInput=Date.now();
+}
+function defectKeyboardClose(apply=false){
+ if(!defectKeyboard.open)return;
+ if(apply&&defectKeyboardTarget&&!defectBusy&&!defectDone){
+   const value=defectKeyboardText.value;
+   defectKeyboardTarget.value=defectKeyboardTarget.id==='defect-name'?value.replace(/[\r\n]/g,' '):value;
+   defectKeyboardTarget.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ defectKeyboard.close();defectKeyboardText.value='';defectKeyboardTarget=null;defectKeyboardKeys.replaceChildren();
+ defectLastInput=Date.now();
+}
+for(const id of ['defect-description','defect-name']){
+ const field=$(id);
+ field.addEventListener('click',()=>defectKeyboardOpen(field));
+}
+defectKeyboardKeys.addEventListener('pointerdown',e=>{if(e.target.closest('[data-defect-key]'))e.preventDefault();});
+defectKeyboardKeys.addEventListener('click',e=>{
+ const button=e.target.closest('[data-defect-key]');if(!button||!defectKeyboard.open||defectBusy)return;
+ const key=button.dataset.defectKey,field=defectKeyboardText;
+ defectLastInput=Date.now();
+ if(key==='shift'){defectKeyboardShift=!defectKeyboardShift;defectKeyboardRender();return;}
+ if(key==='symbols'){defectKeyboardSymbols=!defectKeyboardSymbols;defectKeyboardShift=false;defectKeyboardRender();return;}
+ let start=field.selectionStart??field.value.length,end=field.selectionEnd??start;
+ if(key==='backspace'){if(start===end&&start>0)start-=Array.from(field.value.slice(0,start)).at(-1).length;field.setRangeText('',start,end,'end');}
+ else{
+  const value=key==='space'?' ':key==='newline'?'\n':key===', '?',':defectKeyboardShift&&!defectKeyboardSymbols?key.toUpperCase():key;
+  if(field.value.length-(end-start)+value.length<=field.maxLength)field.setRangeText(value,start,end,'end');
+  if(defectKeyboardShift){defectKeyboardShift=false;defectKeyboardRender();}
+ }
+ defectKeyboardCount();field.focus({preventScroll:true});
+});
+defectKeyboardText.addEventListener('input',()=>{defectLastInput=Date.now();defectKeyboardCount();});
+for(const event of ['pointerdown','keydown','pointermove'])defectKeyboard.addEventListener(event,()=>{defectLastInput=Date.now();});
+$('defect-keyboard-done').addEventListener('click',()=>defectKeyboardClose(true));
+$('defect-keyboard-cancel').addEventListener('click',()=>defectKeyboardClose(false));
+defectKeyboard.addEventListener('cancel',e=>{e.preventDefault();defectKeyboardClose(false);});
+defectDialog.addEventListener('close',()=>defectKeyboardClose(false));
+
 function defectClose(){
   if(defectBusy)return;
+  defectKeyboardClose(false);
   defectForm.reset();defectStrokes=[];defectPointer=null;defectSketch.replaceChildren();defectStatus.textContent='';defectDialog.close();if(defectDone)go('home');else infoInput();
 }
 $('defect-close').addEventListener('click',defectClose);
