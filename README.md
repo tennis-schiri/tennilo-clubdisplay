@@ -497,3 +497,6 @@ Die öffentliche TENNILO-Produktdemo zeigt jede kanonische Infoseite nur einmal 
 
 ## 0.5.51 – Anzeigezeiten für NTC und TENNILO-Demo
 Im jeweiligen Vereinsprofil unter „Infomodus – Anzeigezeiten (Live-Display)“: 12 Sekunden Standard, 5–120 Sekunden, optionale individuelle Folientypen; leere Felder erben den Standard. Einheitliche Dauer löscht Ausnahmen. Eigenständige Profile für die öffentlichen Displays, gekoppelte Player bleiben unverändert. Nur die Zeiten sind öffentlich lesbar; Schreibzugriff über vorhandene Anmeldung, Vereins-Scope und CSRF. Abruf jede Minute, letzter gültiger Stand bei Ausfall. Der separate NTC-Vorführmodus bleibt bei seinem festen Demo-Standard.
+
+## 0.5.52 – Fiktive TENNILO-Beispielanlage
+Öffentliche TENNILO-Demo: dynamische Draufsicht nach dem gewählten Entwurf, 8 offene Sandplätze (1–8), Traglufthalle (9–10), feste Halle (11–14), Clubhaus, Tenniswand, Parkplatz und Wege. ClubDisplay am linken Eingangsbereich, Blickrichtung Platz 9. Interne Hallen-IDs H1–H4 werden für die Demo als 11–14 angezeigt. Buchungsdaten, Mannschaftszuordnung, simulierte Buchung, Platzwartübersicht und Schadensmeldungen auf die 14 Plätze erweitert. NTC und Bad Saarow unverändert. Wege sind schematisch und fiktiv.

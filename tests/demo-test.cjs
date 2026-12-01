@@ -23,6 +23,12 @@ assert.equal(run('demoOccupancy(hours).slots.filter(s=>s.start===hours[1].start&
 assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="indoor"&&s.court===1&&s.start===hours[1].start).bookings[0].displayLabel'),/Herren 60/);
 assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===4&&s.start===hours[1].start).bookings[0].displayLabel'),/Damen 40/);
 assert.match(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===7&&s.start===hours[1].start).bookings[0].displayLabel'),/Herren 50/);
+ctx.demoEditionHost=true;
+assert.equal(run('demoOccupancy(hours).slots.length'),42);
+assert.equal(run('demoOccupancy(hours).slots.filter(s=>s.area==="indoor").length'),12);
+assert.equal(run('demoLeague().matches.find(m=>m.league==="H50 VL").courts.join(",")'),'9,10');
+assert.equal(run('demoOccupancy(hours).slots.find(s=>s.area==="outdoor"&&s.court===9&&s.start===hours[1].start).bookings[0].category'),'match');
+ctx.demoEditionHost=false;
 console.log('TENNILO demo tests OK');
 
 // Kiosk visitors must never be able to open the administration portal from the display footer.

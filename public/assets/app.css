@@ -1582,3 +1582,35 @@ html[data-ntc-showcase] #demo{background:#e8c85b;color:#073538;font-weight:800}
 .showcase-warning{font-weight:750;color:#f0d47a}
 
 html[data-ntc-showcase] .showcase-booking{min-height:0}html[data-ntc-showcase] body.booking-expanded #screen .fit-content{min-height:100%}html[data-ntc-showcase] #nuscore-demo-content .panel{margin:1rem}
+
+html[data-demo-edition] .demo-facility-map{width:100%;height:auto;max-height:100%;aspect-ratio:1000/560}
+.demo-facility-map .site-court-fill{fill:#b36d42;stroke:#e2af82;stroke-width:1.6}
+.demo-facility-map .demo-facility-dome .site-court-fill{fill:#b98669;stroke:#ebd5c6}
+.demo-facility-map .demo-facility-hall .site-court-fill{fill:#a86a46;stroke:#d9b69a}
+.demo-facility-map .site-court-active .site-court-fill{fill:#d2ed46;stroke:#f1ff9d}
+.demo-facility-map .site-booking-free .site-court-fill{fill:#598261;stroke:#a8c9a1}
+.demo-facility-map .site-booking-occupied .site-court-fill{fill:#ba894d;stroke:#e7b66a}
+.demo-facility-map .site-booking-partial .site-court-fill{fill:#b3a050;stroke:#f1d885}
+.demo-facility-map .site-booking-blocked .site-court-fill{fill:#59616b;stroke:#9da6ac}
+.demo-facility-map .site-booking-upcoming .site-court-fill{fill:#70bdd5;stroke:#c0e8f4}
+.demo-facility-map .site-court-selected .site-court-fill{stroke:#f3ed83;stroke-width:4;stroke-dasharray:none;fill:#d2ed46}
+.demo-facility-map .site-court-number{font-size:19px}
+.demo-facility-map .site-court-selected .site-number-bg{fill:#193e35}
+.demo-facility-map .site-court-selected .site-court-number{fill:#fff}
+html[data-demo-edition] .hour-map-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+html[data-demo-edition] .hour-map-roster{gap:.15rem}
+html[data-demo-edition] .hour-court-group{gap:.10rem}
+html[data-demo-edition] .hour-court-row{min-height:0;gap:.22rem}
+html[data-demo-edition] .hour-court-row .occupancy-cell{padding:.10rem .28rem}
+html[data-demo-edition] .hour-court-row .occupancy-booking-entry{font-size:clamp(.65rem,.85vw,.95rem);line-height:1.1}
+html[data-demo-edition] .hour-court-row .occupancy-booking-type{font-size:clamp(.54rem,.68vw,.72rem)}
+html[data-demo-edition] .hour-map-art{padding:.3rem}
+html[data-demo-edition] .occupancy-roster-row{min-height:0}
+html[data-demo-edition] .occupancy-roster-row .occupancy-cell{padding:.12rem .25rem}
+html[data-demo-edition] .occupancy-court-ident .occupancy-court-art{height:clamp(16px,2.5vh,30px)}
+html[data-demo-edition] .ntc-greeting-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+ html[data-demo-edition] #screen .hour-map-layout,html[data-demo-edition] #screen .ntc-greeting-layout{grid-template-columns:minmax(0,1fr)}
+ html[data-demo-edition] .demo-facility-map{max-height:none;height:auto}
+ html[data-demo-edition] .hour-court-row .occupancy-cell{padding:.3rem}
+}

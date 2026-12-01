@@ -245,6 +245,12 @@ console.log('Product slide: home-match window only, one slide per cycle, scored/
  assert.equal(new Set(demoRotation.map(k=>k.replace(/^priority:/,''))).size,demoRotation.length);
  for(const key of ['teams','calendar','greeting:a','greeting:b','event-greeting:test','product-ad'])assert.equal(demoRotation.filter(k=>k===key).length,1,key);
  assert.ok(!demoRotation.some(k=>k.startsWith('priority:')));
+ const demoMap=run('ntcCourtMap(["9","10","H3","H4"],start,true)');
+ assert.equal((demoMap.match(/data-court=/g)||[]).length,14);
+ assert.match(demoMap,/data-display-origin="clubhouse-left" data-display-faces="9"/);
+ for(const id of ['9','10','H3','H4'])assert.ok(demoMap.includes('data-arrow-to="'+id+'"'));
+ assert.equal(run('fixtureCourtNumbers(["H3","H4"]).join(",")'),'H3,H4');
+ assert.ok(run('fixtureCourtLabel("H4")').includes("14"));
  ctx.demoEditionHost=false;
  assert.equal(run('smartRotation(fullBase,data,eventDayData,[],[],testNow).filter(k=>smartScreenKey(k)==="teams").length'),2,'Live NTC preserves its configured match-day priority');
  console.log('TENNILO demo: distinct scenes only; live NTC priorities unchanged');

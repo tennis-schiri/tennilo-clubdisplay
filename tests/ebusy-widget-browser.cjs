@@ -74,10 +74,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const outdoorBooking=roster.locator('button[data-action^="hour-route:1:"]').first();await outdoorBooking.click();
  assert.equal(await outdoorBooking.getAttribute('aria-pressed'),'true');
  assert.equal(await mapArt.locator('[data-arrow-to="1"]').count(),1);
- assert.equal(await mapArt.locator('[data-arrow-to="hall"]').count(),0);
+ assert.equal(await mapArt.locator('[data-display-origin="clubhouse-left"]').count(),1);
  await outdoorBooking.click();assert.equal(await mapArt.locator('[data-arrow-to]').count(),0);
  const indoorBooking=roster.locator('button[data-action^="hour-route:H1:"]').first();await indoorBooking.click();
- assert.equal(await mapArt.locator('[data-arrow-to="hall"]').count(),1);assert.equal(await mapArt.locator('[data-arrow-to="H1"]').count(),1);
+ assert.equal(await mapArt.locator('[data-court]').count(),14);assert.equal(await mapArt.locator('[data-display-faces="9"]').count(),1);assert.equal(await mapArt.locator('[data-arrow-to="H1"]').count(),1);
  await page.locator('#nav button[data-action="home"]').click();await page.locator('#nav button[data-action="court-hour-map"]').click();assert.equal(await mapArt.locator('[data-arrow-to]').count(),0);
  // Added match annotations may not increase a row's height at any viewport.
  for(const viewport of [{width:1440,height:900},{width:768,height:1024},{width:390,height:844}]){
@@ -152,7 +152,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('[data-cw-archive="true"]').click();assert.equal(await page.locator('.cw-issue:not([hidden])').count(),1);
  await page.locator('#caretaker-nav [data-cw-page="next"]').click();assert.ok(await page.locator('.cw-page-head h1').textContent()==='Nächste Buchung je Platz');
  const booking=page.locator('.cw-next-card:not(.cw-next-empty-card):not(.cw-next-blocked)').first();await booking.waitFor();
- assert.equal(await page.locator('.cw-next-card:visible').count(),9);
+ assert.equal(await page.locator('.cw-next-card:visible').count(),14);
  assert.equal(await page.locator('.cw-next-card[data-cw-court="H1"]').count(),1);
  assert.equal(await page.locator('.cw-next-card[data-cw-court="H2"]').count(),1);
  assert.equal(await page.locator('.cw-pager').count(),0);
@@ -166,7 +166,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok((await geometry()).scroll<=(await geometry()).h+2);
  await page.setViewportSize({width:390,height:844});
  await page.waitForFunction(()=>demoResponsiveLayout()&&getComputedStyle(document.body).display==='flex');
- assert.equal(await page.locator('.cw-next-card:visible').count(),9);
+ assert.equal(await page.locator('.cw-next-card:visible').count(),14);
  await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
  assert.equal(await page.locator('.cw-issue:visible').count(),17,'All remaining issues are readable without pagination on mobile');
  assert.ok(await page.locator('.cw-pager').isHidden());
