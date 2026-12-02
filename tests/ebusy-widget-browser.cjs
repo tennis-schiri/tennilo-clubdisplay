@@ -245,6 +245,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('[data-cw-step="1"]').click();assert.match(await page.locator('.cw-page-number').textContent(),/^2 \//);
  page.once('dialog',d=>d.accept());await page.locator('.cw-issue:not([hidden]) [data-cw-issue]').first().click();
  await page.locator('[data-cw-archive="true"]').click();assert.equal(await page.locator('.cw-issue:not([hidden])').count(),1);
+ await page.locator('#caretaker-nav [data-cw-page="current"]').click();
+ assert.equal(await page.locator('.cw-current-card:visible').count(),14);
+ assert.equal(await page.locator('.cw-current-card[data-cw-court="H1"]').count(),1);
+ assert.equal(await page.locator('.cw-pager').count(),0);
+ assert.ok((await geometry()).scroll<=(await geometry()).h+2);
+ const currentCheck=await page.evaluate(()=>{
+   const now=Date.now(),start=new Date(now-60000).toISOString(),end=new Date(now+3600000).toISOString(),root=document.createElement('div');
+   root.innerHTML=cwCurrentOverview({ready:true,current:[{id:'one',area:'outdoor',court:1,start,end,label:'Training',category:'regular'},{id:'closed',area:'indoor',court:1,start,end,label:'Gesperrt',category:'blocked'}]});
+   return {cards:root.querySelectorAll('.cw-current-card').length,empty:root.querySelectorAll('.cw-next-empty-card').length,blocked:root.querySelectorAll('.cw-next-blocked').length,action:root.querySelectorAll('[data-cw-mark="one"]').length,closedAction:root.querySelectorAll('[data-cw-mark="closed"]').length};
+ });
+ assert.deepEqual(currentCheck,{cards:14,empty:12,blocked:1,action:1,closedAction:0});
  await page.locator('#caretaker-nav [data-cw-page="next"]').click();assert.ok(await page.locator('.cw-page-head h1').textContent()==='Nächste Buchung je Platz');
  const booking=page.locator('.cw-next-card:not(.cw-next-empty-card):not(.cw-next-blocked)').first();await booking.waitFor();
  assert.equal(await page.locator('.cw-next-card:visible').count(),14);

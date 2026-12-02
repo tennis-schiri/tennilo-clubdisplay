@@ -2457,6 +2457,30 @@ function cwFitPage(){
 function cwPageList(title,rows,empty,extra=''){
   return '<div class="match-heading cw-page-head"><h1>'+esc(title)+'</h1>'+extra+'</div><div class="cw-page-list">'+(rows.join('')||'<p class="muted">'+esc(empty)+'</p>')+'</div><div class="match-pages cw-pager"><button type="button" data-cw-step="-1" aria-label="'+tr('Vorherige Seite','Previous page')+'">‹</button><span class="match-page-number cw-page-number">1 / 1</span><button type="button" data-cw-step="1" aria-label="'+tr('Nächste Seite','Next page')+'">›</button></div>';
 }
+function cwCurrentOverview(data){
+  const courts=demoEditionHost?demoSiteIds():['1','2','3','4','5','6','7','H1','H2'];
+  const grouped=new Map(courts.map(id=>[id,[]]));
+  if(data.ready)for(const b of data.current||[]){
+    const id=cwCourt(b);
+    if(grouped.has(id)&&Number.isFinite(Date.parse(b.start))&&Number.isFinite(Date.parse(b.end)))grouped.get(id).push(b);
+  }
+  const cards=courts.map(id=>{
+    const bookings=grouped.get(id).sort((a,b)=>Number(b.category==='blocked')-Number(a.category==='blocked')||Date.parse(a.start)-Date.parse(b.start));
+    const blocked=bookings.some(b=>b.category==='blocked');
+    const entries=bookings.map(b=>{
+      const closed=b.category==='blocked';
+      const when='<time class="cw-next-when" datetime="'+esc(b.start)+'"><strong class="cw-time-range"><span>'+esc(occupancyTime(b.start))+'</span><span class="cw-time-dash">–</span><span>'+esc(occupancyTime(b.end))+'</span></strong></time>';
+      const label=b.label||occupancyCategoryLabel(b.category);
+      const action=closed?'<span class="cw-current-closed-label">'+tr('Gesperrt','Closed')+'</span>':'<button type="button" class="cw-absence'+(b.absent?' cw-marked':'')+'" data-cw-mark="'+esc(b.id)+'" data-absent="'+(!b.absent)+'">'+(b.absent?tr('Nicht anwesend ✓ · Rückgängig','Absent ✓ · Undo'):tr('Nicht anwesend','Mark absent'))+'</button>';
+      return '<div class="cw-current-entry'+(closed?' cw-current-closed':'')+'">'+when+'<div class="cw-next-details"><strong class="cw-booking-name">'+esc(label)+'</strong><span class="cw-booking-meta">'+esc(occupancyCategoryLabel(b.category))+'</span>'+action+'</div></div>';
+    }).join('');
+    const empty='<div class="cw-next-when"><span class="cw-next-empty">'+(data.ready?tr('Keine laufende Buchung','No current booking'):tr('Keine Daten','No data'))+'</span></div>';
+    return '<article class="fixture-card cw-next-card cw-current-card'+(!bookings.length?' cw-next-empty-card':blocked?' cw-next-blocked':'')+(bookings.length>1?' cw-current-multiple':'')+'" data-cw-court="'+esc(id)+'"><div class="fixture-court-strip cw-court-strip">'+sectionIcon('courts')+'<strong>'+esc(demoCourtNumber(id))+'</strong></div><div class="cw-next-info">'+(entries||empty)+'</div></article>';
+  });
+  const count=[...grouped.values()].filter(bs=>bs.length&&bs.every(b=>b.category!=='blocked')).length;
+  const closed=[...grouped.values()].filter(bs=>bs.some(b=>b.category==='blocked')).length;
+  return '<div class="match-heading cw-page-head"><h1>'+tr('Aktuelle Belegung','Current occupancy')+'</h1><span class="cw-next-summary">'+esc(tr('Alle '+courts.length+' Plätze','All '+courts.length+' courts')+(data.ready?' · '+tr(count+' belegt · '+closed+' gesperrt',count+' booked · '+closed+' closed'):' · '+tr('Keine Belegungsdaten','No occupancy data')))+'</span></div><div class="cw-next-grid cw-current-grid'+(courts.length>9?' cw-current-large':'')+'">'+cards.join('')+'</div><p class="cw-next-note">'+tr('Keine laufende Buchung bedeutet nicht automatisch bespielbar.','No current booking does not necessarily mean playable.')+'</p>';
+}
 function cwNextOverview(data){
   const next=new Map();
   for(const b of data.next||[]){
@@ -2478,14 +2502,6 @@ function cwRender(data){
   if(!cwActive()||!cwUntil||cwBookingOpen)return;
   cwLastData=data;
   cwRows=new Map((data.current||[]).map(b=>[b.id,b]));
-  const row=(b,current)=>{
-    const date=new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(b.start));
-    const time='<time class="fixture-date-block cw-booking-time" datetime="'+esc(b.start)+'"><span class="fixture-weekday">'+esc(date)+'</span><strong class="cw-time-range"><span>'+esc(occupancyTime(b.start))+'</span><span class="cw-time-dash">–</span><span>'+esc(occupancyTime(b.end))+'</span></strong></time>';
-    const court='<div class="fixture-court-strip cw-court-strip">'+sectionIcon('courts')+'<strong>'+esc(cwCourt(b))+'</strong></div>';
-    const label=b.label||occupancyCategoryLabel(b.category),action=current&&b.category!=='blocked'?'<button type="button" class="cw-absence'+(b.absent?' cw-marked':'')+'" data-cw-mark="'+esc(b.id)+'" data-absent="'+(!b.absent)+'">'+(b.absent?cwText('Nicht anwesend ✓ · Rückgängig','Absent ✓ · Undo'):cwText('Nicht anwesend','Mark absent'))+'</button>':'<strong>'+esc(current?tr('Gesperrt','Closed'):tr('Geplant','Scheduled'))+'</strong>';
-    return '<article class="fixture-card cw-row cw-booking-card">'+time+court+'<div class="fixture-content"><strong class="cw-booking-name">'+esc(label)+'</strong><span class="cw-booking-meta">'+esc(occupancyCategoryLabel(b.category))+' · '+esc(fixtureCourtLabel(cwCourt(b)))+'</span></div><div class="fixture-result cw-booking-action">'+action+'</div></article>';
-  };
-  const empty=data.ready?tr('Keine Buchungen in diesem Zeitraum','No bookings in this period'):tr('Belegungsdaten nicht verfügbar','Booking data unavailable');
   if(cwPage==='start'){
     const tiles=[
       ['current','cw-current',tr('Aktuelle Buchungen','Current bookings'),(data.current||[]).length,tr('Laufende Buchungen und Anwesenheit','Ongoing bookings and attendance')],
@@ -2495,7 +2511,7 @@ function cwRender(data){
       ['history','news',tr('Anwesenheitsprotokoll','Attendance log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')]
     ];
     cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart · Übersicht','Caretaker · Overview')+'</h1></div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
-  }else if(cwPage==='current')cwContent.innerHTML=cwPageList(tr('Aktuell belegte Plätze','Currently booked courts'),(data.current||[]).map(b=>row(b,true)),empty);
+  }else if(cwPage==='current')cwContent.innerHTML=cwCurrentOverview(data);
   else if(cwPage==='next')cwContent.innerHTML=cwNextOverview(data);
   else if(cwPage==='issues'){
     const issues=data.issues||[],done=data.completedIssues||[],toggle='<div class="tabs cw-filter"><button type="button" data-cw-archive="false" aria-pressed="'+!cwArchive+'">'+tr('Offen','Open')+' ('+issues.length+')</button><button type="button" data-cw-archive="true" aria-pressed="'+cwArchive+'">'+tr('Erledigt','Completed')+' ('+done.length+')</button></div>';

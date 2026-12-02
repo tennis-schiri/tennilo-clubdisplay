@@ -1801,3 +1801,30 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .h
 #defect-overview-summary{font-size:.75rem;color:var(--muted);margin:0 0 .35rem;flex:none}
 #defect-overview-legend{display:flex;flex-wrap:wrap;gap:.22rem;margin:0 0 .45rem;flex:none}
 #defect-overview-legend .defect-work-status{font-size:.65rem;padding:.14rem .3rem}
+
+/* Same court-card overview for current and next bookings. */
+#caretaker-view .cw-current-card .cw-next-info{display:flex;flex-direction:column;justify-content:center;min-height:0}
+#caretaker-view .cw-current-entry{display:flex;flex:1 1 0;flex-direction:column;min-height:0;min-width:0}
+#caretaker-view .cw-current-entry .cw-next-details{flex:1;justify-content:center;gap:.12rem}
+#caretaker-view .cw-current-entry .cw-time-range{font-size:clamp(.85rem,min(1.8vw,3.2vh),1.85rem)}
+html body.caretaker-active #caretaker-view .cw-current-card .cw-absence{align-self:flex-start;min-height:36px;font-size:clamp(.65rem,.85vw,.9rem);padding:.2rem .45rem;margin-top:.12rem}
+#caretaker-view .cw-current-card.cw-current-multiple .cw-next-info{overflow-y:auto;justify-content:flex-start}
+#caretaker-view .cw-current-card.cw-current-multiple .cw-current-entry{flex:0 0 auto;min-height:95px;border-bottom:1px solid var(--line)}
+#caretaker-view .cw-current-card.cw-next-empty-card .cw-next-when{flex:1}
+html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked{background:linear-gradient(110deg,#512c37,#402b3b);border-color:#ad676d}
+html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked .cw-court-strip{background:#a8515c;color:#fff4f3}
+#caretaker-view .cw-next-blocked .cw-next-when{background:#a8515c;color:#fff4f3}
+#caretaker-view .cw-current-closed-label{font-size:.76rem;color:#ffc4c2;font-weight:750}
+#caretaker-view .cw-next-card.cw-next-blocked .cw-booking-meta{color:#f3b2b0}
+@media(min-width:1051px) and (min-height:651px) and (orientation:landscape){
+ #caretaker-view .cw-current-grid.cw-current-large{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+ #caretaker-view .cw-current-grid.cw-current-large .cw-current-entry .cw-time-range{font-size:clamp(.75rem,1.35vw,1.35rem)}
+}
+@media(max-width:700px){
+ #caretaker-view .cw-current-entry .cw-time-range{font-size:clamp(.65rem,2.4vw,1.2rem)}
+ html body.caretaker-active #caretaker-view .cw-current-card .cw-absence{font-size:.66rem;min-height:36px;padding:.2rem}
+}
+@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+ html[data-demo-edition] #caretaker-view .cw-current-card{min-height:145px}
+ html[data-demo-edition] #caretaker-view .cw-current-card .cw-next-info{overflow:visible}
+}
