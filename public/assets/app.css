@@ -1828,3 +1828,19 @@ html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked .cw-cou
  html[data-demo-edition] #caretaker-view .cw-current-card{min-height:145px}
  html[data-demo-edition] #caretaker-view .cw-current-card .cw-next-info{overflow:visible}
 }
+
+/* Event cards: compact venue names and an offline-generated QR code. */
+:is(.event-screen,.weekend-screen) .event-card.event-card-qr{grid-template-columns:clamp(112px,13vw,190px) clamp(40px,4vw,70px) minmax(0,1fr) minmax(0,28%) clamp(82px,8vw,112px);align-items:stretch}
+.event-card-qr .event-meta{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.event-card-qr .event-qr{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.12rem;padding:.25rem;border-left:1px solid var(--line);min-width:0}
+.event-card-qr .event-qr svg{display:block;width:clamp(64px,6.1vw,90px);height:auto;max-width:100%;flex:none}
+.event-card-qr .event-qr small{font-size:clamp(.58rem,.75vw,.8rem);color:var(--ink);font-weight:600;white-space:nowrap;line-height:1.1}
+@media(max-width:699px){
+ :is(.event-screen,.weekend-screen) .event-card.event-card-qr{grid-template-columns:clamp(64px,18vw,100px) 25px minmax(0,1fr) 70px}
+ .event-card-qr .event-content{grid-column:3;grid-row:1;align-content:center}
+ .event-card-qr .event-meta{grid-column:3;grid-row:2;grid-template-columns:1fr;border-left:0}
+ .event-card-qr .fixture-date-block,.event-card-qr .fixture-venue-tile,.event-card-qr .event-qr{grid-row:1/3}
+ .event-card-qr .event-qr{grid-column:4}
+ .event-card-qr .event-qr svg{width:62px}
+ .event-card-qr .event-meta-cell{padding:.15rem .25rem}
+}

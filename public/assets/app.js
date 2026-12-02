@@ -329,20 +329,27 @@ function partnerBoardScreens(now=Date.now()){
   const count=partnerBoardRows(now).length;
   return Array.from({length:partnerBoardData?.enabled?Math.max(1,Math.ceil(count/4)):0},(_,i)=>'partners:'+i);
 }
-// Fixed QR Model 2 version 4-L, byte mode, 80 data and 20 ECC codewords.
+// QR Model 2, byte mode, versions 4–6 at error correction level L.
 function partnerQrMatrix(url){
   const data=Array.from(url,c=>c.charCodeAt(0));
-  if(data.length>78||data.some(v=>v>127))throw new Error('QR payload exceeds ASCII capacity');
+  if(data.length>134||data.some(v=>v>127))throw new Error('QR payload exceeds ASCII capacity');
+  const spec=data.length<=78?{n:33,words:80,blocks:1,ecc:20}:data.length<=106?{n:37,words:108,blocks:1,ecc:26}:{n:41,words:136,blocks:2,ecc:18};
+  const capacity=spec.words*8;
   const bits=[];const append=(value,n)=>{for(let i=n-1;i>=0;i--)bits.push((value>>>i)&1);};
-  append(4,4);append(data.length,8);data.forEach(v=>append(v,8));append(0,Math.min(4,640-bits.length));while(bits.length%8)bits.push(0);
-  const code=[];for(let i=0;i<bits.length;i+=8)code.push(bits.slice(i,i+8).reduce((v,b)=>(v<<1)|b,0));for(let i=0;code.length<80;i++)code.push(i%2?0x11:0xec);
+  append(4,4);append(data.length,8);data.forEach(v=>append(v,8));append(0,Math.min(4,capacity-bits.length));while(bits.length%8)bits.push(0);
+  const code=[];for(let i=0;i<bits.length;i+=8)code.push(bits.slice(i,i+8).reduce((v,b)=>(v<<1)|b,0));for(let i=0;code.length<spec.words;i++)code.push(i%2?0x11:0xec);
   const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11d);z^=((y>>>i)&1)*x;}return z;};
-  let divisor=[1],root=1;for(let i=0;i<20;i++){const next=Array(divisor.length+1).fill(0);divisor.forEach((v,j)=>{next[j]^=v;next[j+1]^=mul(v,root);});divisor=next;root=mul(root,2);}
-  const ecc=Array(20).fill(0);for(const v of code){const f=v^ecc.shift();ecc.push(0);for(let i=0;i<20;i++)ecc[i]^=mul(divisor[i+1],f);}code.push(...ecc);
-  const n=33,m=Array.from({length:n},()=>Array(n).fill(-1));const set=(x,y,v)=>{if(x>=0&&y>=0&&x<n&&y<n)m[y][x]=v?1:0;};
+  let divisor=[1],root=1;for(let i=0;i<spec.ecc;i++){const next=Array(divisor.length+1).fill(0);divisor.forEach((v,j)=>{next[j]^=v;next[j+1]^=mul(v,root);});divisor=next;root=mul(root,2);}
+  const blockSize=spec.words/spec.blocks,blocks=[],parity=[];
+  for(let b=0;b<spec.blocks;b++){const block=code.slice(b*blockSize,(b+1)*blockSize),ecc=Array(spec.ecc).fill(0);
+    for(const v of block){const f=v^ecc.shift();ecc.push(0);for(let i=0;i<spec.ecc;i++)ecc[i]^=mul(divisor[i+1],f);}
+    blocks.push(block);parity.push(ecc);
+  }
+  code.length=0;for(let i=0;i<blockSize;i++)for(const b of blocks)code.push(b[i]);for(let i=0;i<spec.ecc;i++)for(const b of parity)code.push(b[i]);
+  const n=spec.n,m=Array.from({length:n},()=>Array(n).fill(-1));const set=(x,y,v)=>{if(x>=0&&y>=0&&x<n&&y<n)m[y][x]=v?1:0;};
   for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
   for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4]])for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy));set(cx+dx,cy+dy,d!==2&&d!==4);}
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(26+dx,26+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(n-7+dx,n-7+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
   const fmt=0x77c4,b=i=>(fmt>>>i)&1;for(let i=0;i<=5;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));for(let i=0;i<8;i++)set(n-1-i,8,b(i));for(let i=8;i<15;i++)set(8,n-15+i,b(i));set(8,n-8,1);
   let k=0;for(let right=n-1;right>=1;right-=2){if(right===6)right=5;for(let v=0;v<n;v++){const y=((right+1)&2)===0?n-1-v:v;for(let j=0;j<2;j++){const x=right-j;if(m[y][x]!==-1)continue;const bit=k<code.length*8?(code[k>>>3]>>>(7-(k&7)))&1:0;k++;m[y][x]=bit^((x+y)%2===0?1:0);}}}
   return m;
@@ -350,7 +357,8 @@ function partnerQrMatrix(url){
 function partnerQrSvg(url,label){
   const m=partnerQrMatrix(url);
   const path=m.map((row,y)=>row.map((v,x)=>v?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'').join('')).join('');
-  return '<svg viewBox="0 0 41 41" shape-rendering="crispEdges" role="img" aria-label="'+esc(label)+'"><rect width="41" height="41" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';
+  const size=m.length+8;
+  return '<svg viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges" role="img" aria-label="'+esc(label)+'"><rect width="'+size+'" height="'+size+'" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';
 }
 
 function demoPartnerRows(){
@@ -748,6 +756,27 @@ function eventVenueTile(venue){
   const label=String(venue||'').trim()||labels[kind];
   return '<div class="fixture-venue-tile" data-venue-kind="'+kind+'" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[kind]+'</svg></div>';
 }
+function eventShortVenue(venue){
+  const value=String(venue||'').trim();
+  if(!value)return '–';
+  const parts=value.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
+  const name=parts[0]||value;
+  if(/^(?:NTC(?:\s*93)?(?:\s*e\.?\s*v\.?)?|Neuenhagener Tennisclub(?:\s*93)?(?:\s*e\.?\s*v\.?)?)$/i.test(name))return 'NTC 93';
+  if(/^(?:NTC\s*93|Neuenhagener Tennisclub(?:\s*93)?)\s+Hildesheimer\s+Straße/i.test(name))return 'NTC 93';
+  const stripped=name.replace(/\s+\d{5}\s+.*$/,'').replace(/\s+(?:[\wäöüß-]+(?:straße|strasse|str\.|weg|allee|platz))\s+\d+[\w–-]*.*$/i,'').trim();
+  if(/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(stripped))return parts.length>1&&!/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(parts.at(-1))?parts.at(-1).replace(/^\d{5}\s+/,''):tr('Externer Veranstaltungsort','External venue');
+  return stripped||name;
+}
+function eventQrTarget(e){
+  const fallback='https://neu.ntc93.de/termine/';
+  if(!pilot)return {url:'https://clubdisplay.tennilo.de/demo.php?event=1',detail:false};
+  const raw=typeof e.url==='string'?e.url.trim():'';
+  try{
+    const u=new URL(raw);
+    if(u.protocol==='https:'&&['neu.ntc93.de','ntc93.de','www.ntc93.de','ntc93.com','www.ntc93.com'].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&u.href.length<=134&&/^[\x00-\x7f]+$/.test(u.href))return {url:u.href,detail:true};
+  }catch{}
+  return {url:fallback,detail:false};
+}
 function fixtureEventCard(e,info){
   const locale=lang==='de'?'de-DE':'en-GB', fmt=(s,options)=>new Date(s).toLocaleString(locale,{timeZone:'Europe/Berlin',...options});
   const dayKey=s=>fmt(s,{year:'numeric',month:'2-digit',day:'2-digit'});
@@ -758,11 +787,13 @@ function fixtureEventCard(e,info){
   const endTime=fmt(e.end,{hour:'2-digit',minute:'2-digit'});
   const endDate=fmt(e.end,{day:'2-digit',month:'2-digit',year:'numeric'});
   const dateBlock=multi?'<strong class="fixture-day">'+esc(date)+'</strong><span class="fixture-range-separator">'+tr('bis','to')+'</span><strong class="fixture-day">'+esc(endDate)+'</strong>':'<span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(date)+'</strong>';
-  const link=!info&&!pilot&&typeof e.url==='string'&&/^https:\/\/(?:www\.)?ntc93\.com\//i.test(e.url)?'<a class="event-link" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">'+tr('Details','Details')+'</a>':'';
+  const target=eventQrTarget(e);
+  const label=target.detail?tr('Zum Termin','Event details'):pilot?tr('Termine','Events'):tr('Demo','Demo');
+  const code='<div class="event-qr" data-event-url="'+esc(target.url)+'">'+partnerQrSvg(target.url,label)+'<small>'+esc(label)+'</small></div>';
   const period=e.allDay?tr('Ganztägig','All day'):fmt(e.start,{hour:'2-digit',minute:'2-digit'})+(e.endKnown===false?'':' – '+endTime)+(lang==='de'?' Uhr':'');
   const periodLabel=tr('Zeitraum','Time');
   const cell=(label,value)=>'<div class="event-meta-cell"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
-  return '<article class="fixture-card event-card'+(link?' event-card-linked':'')+'"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time>'+eventVenueTile(e.venue)+'<div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong>'+(e.status&&e.status!=='Bestätigt'?'<small class="muted">'+esc(e.status)+'</small>':'')+'</div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),e.venue||'–')+'</div>'+link+'</article>';
+  return '<article class="fixture-card event-card event-card-qr"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time>'+eventVenueTile(e.venue)+'<div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong>'+(e.status&&e.status!=='Bestätigt'?'<small class="muted">'+esc(e.status)+'</small>':'')+'</div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),eventShortVenue(e.venue))+'</div>'+code+'</article>';
 }
 async function refreshEvents(){
   if(!pilot){
@@ -2508,7 +2539,7 @@ function cwRender(data){
       ['next','cw-next',tr('Nächste Buchungen','Next bookings'),(data.next||[]).length,tr('Nächste Buchung je Platz','Next booking per court')],
       ['issues','defect-book',tr('Platzwart-Buch','Maintenance book'),(data.issues||[]).length,tr('Offene Schäden und Aufgaben','Open defects and tasks')],
       ['block','cw-block',tr('Plätze sperren','Close courts'),null,tr('eBuSy-Onlinebuchung','eBuSy online booking')],
-      ['history','news',tr('Anwesenheitsprotokoll','Attendance log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')]
+      ['history','news',tr('Abwesenheitsprotokoll','Absence log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')]
     ];
     cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart · Übersicht','Caretaker · Overview')+'</h1></div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
   }else if(cwPage==='current')cwContent.innerHTML=cwCurrentOverview(data);
@@ -2518,7 +2549,7 @@ function cwRender(data){
     cwContent.innerHTML=cwPageList(tr('Platzwart-Buch','Maintenance book'),(cwArchive?done:issues).map(b=>cwIssueCard(b,cwArchive)),cwArchive?tr('Noch keine erledigten Meldungen.','No completed reports yet.'):tr('Keine offenen Meldungen.','No open reports.'),toggle);
   }else if(cwPage==='history'){
     const history=(data.history||[]).map(b=>'<article class="cw-history-row"><strong>'+esc(cwCourt(b))+'</strong><span>'+esc(b.label||occupancyCategoryLabel(b.category))+' · '+esc(cwDate(b.start))+'</span><span>'+cwText(b.absent?'Nicht anwesend':'Korrigiert',b.absent?'Absent':'Corrected')+' · '+esc(cwDate(Number(b.markedAt)*1000))+'</span></article>');
-    cwContent.innerHTML=cwPageList(tr('Anwesenheitsprotokoll','Attendance log'),history,tr('Noch keine Einträge.','No entries yet.'));
+    cwContent.innerHTML=cwPageList(tr('Abwesenheitsprotokoll','Absence log'),history,tr('Noch keine Einträge.','No entries yet.'));
   }
   cwNav();cwFitPage();
 }
