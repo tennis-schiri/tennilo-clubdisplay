@@ -759,10 +759,10 @@ function fixtureEventCard(e,info){
   const endDate=fmt(e.end,{day:'2-digit',month:'2-digit',year:'numeric'});
   const dateBlock=multi?'<strong class="fixture-day">'+esc(date)+'</strong><span class="fixture-range-separator">'+tr('bis','to')+'</span><strong class="fixture-day">'+esc(endDate)+'</strong>':'<span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(date)+'</strong>';
   const link=!info&&!pilot&&typeof e.url==='string'&&/^https:\/\/(?:www\.)?ntc93\.com\//i.test(e.url)?'<a class="event-link" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">'+tr('Details','Details')+'</a>':'';
-  const period=e.allDay?tr('Ganztägig','All day'):fmt(e.start,{hour:'2-digit',minute:'2-digit'})+' – '+endTime+(lang==='de'?' Uhr':'');
+  const period=e.allDay?tr('Ganztägig','All day'):fmt(e.start,{hour:'2-digit',minute:'2-digit'})+(e.endKnown===false?'':' – '+endTime)+(lang==='de'?' Uhr':'');
   const periodLabel=tr('Zeitraum','Time');
   const cell=(label,value)=>'<div class="event-meta-cell"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
-  return '<article class="fixture-card event-card'+(link?' event-card-linked':'')+'"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time>'+eventVenueTile(e.venue)+'<div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong></div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),e.venue||'–')+'</div>'+link+'</article>';
+  return '<article class="fixture-card event-card'+(link?' event-card-linked':'')+'"><time class="fixture-date-block'+(multi?' fixture-date-range':'')+'" datetime="'+esc(e.start)+'">'+dateBlock+(e.allDay?'':'<span class="fixture-time">'+esc(time)+'</span>')+'</time>'+eventVenueTile(e.venue)+'<div class="fixture-content event-content"><strong class="event-title">'+esc(e.title)+'</strong>'+(e.status&&e.status!=='Bestätigt'?'<small class="muted">'+esc(e.status)+'</small>':'')+'</div><div class="event-meta">'+cell(periodLabel,period)+cell(tr('Ort','Venue'),e.venue||'–')+'</div>'+link+'</article>';
 }
 async function refreshEvents(){
   if(!pilot){
@@ -1057,18 +1057,18 @@ function matchballReader(index){
 }
 function newsArticleView(p){
   if(p.matchballId){const i=matchballIssues.findIndex(r=>r.id===p.matchballId);if(i>=0)return matchballReader(i);return '<p>'+tr('Ausgabe nicht verfügbar.','Issue unavailable.')+'</p>';}
-  const source='<span class="news-origin">'+(pilot?tr('Originalbeitrag: ','Original article: ')+'ntc93.com':tr('Beispielartikel · TENNILO','Sample article · TENNILO'))+'</span>';
+  const source='<span class="news-origin">'+(pilot?tr('Originalbeitrag: ','Original article: ')+'neu.ntc93.de':tr('Beispielartikel · TENNILO','Sample article · TENNILO'))+'</span>';
   const image=p.image&&!(p.article||'').includes(esc(p.image))?'<figure class="news-cover"><img src="'+esc(p.image)+'" alt="'+esc(p.imageAlt||'')+'" referrerpolicy="no-referrer"></figure>':'';
   const warning=!p.complete?'<p class="news-article-warning">'+tr('Der vollständige Beitrag ist momentan nicht über die Schnittstelle verfügbar. Angezeigt wird der vorhandene Inhalt.','The complete article is currently unavailable through the feed. Available content is shown.')+'</p>':'';
-  return '<div class="news-reader-head"><div><time class="news-date" datetime="'+esc(p.date)+'">'+esc(newsDate(p))+'</time>'+source+'<h1>'+esc(p.title)+'</h1></div>'+button(tr('Zurück zu den Meldungen','Back to news'),'news-back','primary')+'</div><div id="news-article-scroll" class="panel news-article-scroll" tabindex="0" aria-label="'+tr('Artikelinhalt','Article content')+'">'+warning+image+(p.article||'<p>'+esc(p.excerpt)+'</p>')+'</div><div class="news-reader-foot"><span>'+(pilot?tr('Quelle: ntc93.com · Originaltext','Source: ntc93.com · Original text'):tr('Fiktiver Inhalt · TENNILO-Demo','Fictional content · TENNILO demo'))+'</span><div><button data-action="news-up" aria-label="'+tr('Nach oben','Scroll up')+'">↑</button><button data-action="news-down" aria-label="'+tr('Weiterlesen','Read further')+'">↓</button></div></div>';
+  return '<div class="news-reader-head"><div><time class="news-date" datetime="'+esc(p.date)+'">'+esc(newsDate(p))+'</time>'+source+'<h1>'+esc(p.title)+'</h1></div>'+button(tr('Zurück zu den Meldungen','Back to news'),'news-back','primary')+'</div><div id="news-article-scroll" class="panel news-article-scroll" tabindex="0" aria-label="'+tr('Artikelinhalt','Article content')+'">'+warning+image+(p.article||'<p>'+esc(p.excerpt)+'</p>')+'</div><div class="news-reader-foot"><span>'+(pilot?tr('Quelle: neu.ntc93.de · Originaltext','Source: neu.ntc93.de · Original text'):tr('Fiktiver Inhalt · TENNILO-Demo','Fictional content · TENNILO demo'))+'</span><div><button data-action="news-up" aria-label="'+tr('Nach oben','Scroll up')+'">↑</button><button data-action="news-down" aria-label="'+tr('Weiterlesen','Read further')+'">↓</button></div></div>';
 }
 function newsView(){
   const passive=arguments[0]===true;
   if(view==='news'&&openedNews)return newsArticleView(openedNews);
-  const title='<div class="match-heading"><h1>'+t().announcements+'</h1><span class="news-origin">'+(pilot?tr('Aktuelle Meldungen von ','Latest news from ')+'ntc93.com':tr('Fiktive Vereinsmeldungen','Fictional club news'))+'</span></div>';
+  const title='<div class="match-heading"><h1>'+t().announcements+'</h1><span class="news-origin">'+(pilot?tr('Aktuelle Meldungen von ','Latest news from ')+'neu.ntc93.de':tr('Fiktive Vereinsmeldungen','Fictional club news'))+'</span></div>';
   const d=pilot?newsData:demoNews();
   const stamp=d?.fetchedAt?new Date(d.fetchedAt*1000).toLocaleString(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'}):'';
-  const source='<p class="match-source">'+(pilot?tr('Quelle: ntc93.com','Source: ntc93.com'):tr('Beispieldaten · TENNILO','Sample data · TENNILO'))+(stamp?' · '+tr('Stand ','Updated ')+esc(stamp):'')+(pilot&&lang==='en'?' · Original German articles':'')+'</p>';
+  const source='<p class="match-source">'+(pilot?tr('Quelle: neu.ntc93.de','Source: neu.ntc93.de'):tr('Beispieldaten · TENNILO','Sample data · TENNILO'))+(stamp?' · '+tr('Stand ','Updated ')+esc(stamp):'')+(pilot&&lang==='en'?' · Original German articles':'')+'</p>';
   const newsletter=passive?'':matchballCard();
   if(!d||d.status==='unavailable')return title+'<div class="news-grid'+(newsletter?' has-matchball':'')+'"><div class="panel news-feed-placeholder">'+tr(d?'Vereinsmeldungen momentan nicht verfügbar.':'Vereinsmeldungen werden geladen …',d?'Club news currently unavailable.':'Loading club news …')+'</div>'+newsletter+'</div>'+source;
   if(!d.posts.length)return title+'<div class="news-grid'+(newsletter?' has-matchball':'')+'"><div class="panel news-feed-placeholder">'+tr('Keine veröffentlichten Meldungen gefunden.','No published news found.')+'</div>'+newsletter+'</div>'+source;

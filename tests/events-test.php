@@ -22,3 +22,14 @@ check(!eventCacheFresh(['fetchedAt'=>1000],1001),'Old six-month cache must be re
 check(eventCacheFresh(['cacheVersion'=>EVENTS_CACHE_VERSION,'fetchedAt'=>1000],1001),'New cache retained within TTL');
 check(!eventCacheFresh(['cacheVersion'=>EVENTS_CACHE_VERSION,'fetchedAt'=>1000],1000+EVENTS_TTL),'Cache expiry unchanged');
 echo "Twelve-month horizon, multi-day June events and cache migration OK\n";
+
+$feed=['version'=>1,'status'=>'ok','source'=>'ntc-cms','events'=>[
+ ['id'=>'open','title'=>'Open','url'=>'https://neu.ntc93.de/termine/detail/?slug=open','data'=>['date'=>'2027-06-15','end_date'=>'2027-06-20','time'=>'','venue'=>'NTC']],
+ ['id'=>'brunch','title'=>'Brunch','url'=>'https://neu.ntc93.de/termine/detail/?slug=brunch','data'=>['date'=>'2026-12-06','time'=>'11:00–15:00','status'=>'Bestätigt']],
+ ['id'=>'t','title'=>'Tentative','data'=>['date'=>'2026-12-19','time'=>'19:00','status'=>'Voraussichtlich']],
+ ['id'=>'cancel','title'=>'Cancelled','data'=>['date'=>'2026-12-19','status'=>'Abgesagt']]]];
+$rows=eventCms(json_encode($feed));
+check(count($rows)===3&&$rows[0]['end']==='2027-06-20T23:59:59+02:00'&&$rows[0]['allDay'],'CMS inclusive end and cancelled exclusion');
+check($rows[1]['start']==='2026-12-06T11:00:00+01:00'&&$rows[1]['end']==='2026-12-06T15:00:00+01:00','CMS time range');
+check($rows[2]['endKnown']===false&&$rows[2]['status']==='Voraussichtlich','Unknown end and tentative status');
+echo "NTC CMS calendar tests OK\n";

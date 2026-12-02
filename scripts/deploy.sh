@@ -77,6 +77,15 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
     echo "::warning::NTC matchcenter snapshot currently unavailable"
   fi
 fi
+# Do not replace the live adapters until the new website endpoint is available.
+if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
+  ready=0
+  for attempt in $(seq 1 18); do
+    if curl --fail --silent --show-error --max-time 15 'https://neu.ntc93.de/admin/?public=clubdisplay' -o "$tmp/ntc-cms" && php -r '$v=json_decode(file_get_contents($argv[1]),true);exit(($v["version"]??null)===1&&($v["status"]??null)==="ok"&&($v["source"]??null)==="ntc-cms"&&is_array($v["events"]??null)&&is_array($v["posts"]??null)?0:1);' "$tmp/ntc-cms"; then ready=1;break;fi
+    sleep 10
+  done
+  [[ "$ready" == 1 ]] || { echo "::error::New NTC website feed not yet available; retaining existing adapters";exit 1; }
+fi
 upload public/events.php events.php
 curl --fail --silent --show-error --max-time 50 --output "$tmp/events" "https://${DOMAIN}/events.php?release=${RELEASE_ID}"
 php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||!isset($v["status"],$v["events"])||!is_array($v["events"])) exit(1); echo "Calendar feed: ".$v["status"]." / ".count($v["events"])." events / ".($v["from"]??"?")." to ".($v["to"]??"?")." / ".($v["method"]??"?")."\n"; foreach($v["events"] as $e) echo "Calendar event: ".json_encode(array_intersect_key($e,array_flip(["title","start","end","allDay"])),JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE)."\n";' "$tmp/events"
@@ -91,9 +100,10 @@ upload public/weather.php weather.php
 curl --fail --silent --show-error --max-time 50 --output "$tmp/weather" "https://${DOMAIN}/weather.php"
 php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||!in_array($v["status"]??"",["ok","stale","unavailable"],true))exit(1); echo "Weather feed: ".$v["status"]."\n";' "$tmp/weather"
 if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
+  php -r '$v=json_decode(file_get_contents($argv[1]),true);if(($v["status"]??null)!=="ok"||($v["method"]??null)!=="ntc-cms")exit(1);' "$tmp/events"
   upload public/news.php news.php
   curl --fail --silent --show-error --max-time 50 --output "$tmp/news" "https://${DOMAIN}/news.php?release=${RELEASE_ID}"
-  php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||!in_array($v["status"]??"",["ok","stale","unavailable"],true)||!is_array($v["posts"]??null)||count($v["posts"])>3)exit(1); echo "News feed: ".$v["status"]." / ".count($v["posts"])." posts / ".($v["source"]??"none")."\n";' "$tmp/news"
+  php -r '$v=json_decode(file_get_contents($argv[1]),true); if(!is_array($v)||($v["status"]??null)!=="ok"||($v["source"]??null)!=="ntc-cms"||!is_array($v["posts"]??null)||count($v["posts"])>3)exit(1); echo "News feed: ".$v["status"]." / ".count($v["posts"])." posts / ".($v["source"]??"none")."\n";' "$tmp/news"
 fi
 # Match the complete Allianz card to the original image's neutral grey border.
 # Only the NTC upload needs the measured colour; a safe light-grey fallback remains in source CSS.

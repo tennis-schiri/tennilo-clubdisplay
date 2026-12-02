@@ -2,6 +2,8 @@
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO | Alle Rechte vorbehalten.
 declare(strict_types=1);
 const NEWS_SITE='https://ntc93.com';
+const NEWS_CMS_ORIGIN='https://neu.ntc93.de';
+const NEWS_CMS_FEED=NEWS_CMS_ORIGIN.'/admin/?public=clubdisplay';
 function newsText($value,int $limit):string{
     $s=preg_replace('~<(script|style)\b[^>]*>.*?</\1>~is',' ',(string)$value)??'';
     $s=trim(preg_replace('/\s+/u',' ',html_entity_decode(strip_tags($s),ENT_QUOTES|ENT_HTML5,'UTF-8'))??'');
@@ -13,9 +15,15 @@ function newsText($value,int $limit):string{
 function newsImageUrl($value):?string{
     $s=trim((string)$value);
     if(str_starts_with($s,'/wp-content/uploads/'))$s=NEWS_SITE.$s;
+    elseif(str_starts_with($s,'/media/')||preg_match('~^/admin/\?media=[1-9]\d*$~D',$s))$s=NEWS_CMS_ORIGIN.$s;
     $p=parse_url($s);
-    if(!is_array($p)||($p['scheme']??'')!=='https'||!in_array(strtolower($p['host']??''),['ntc93.com','www.ntc93.com'],true)||isset($p['user'])||isset($p['pass'])||isset($p['port'])||!str_starts_with($p['path']??'','/wp-content/uploads/'))return null;
-    if(!preg_match('/\.(?:jpe?g|png|gif|webp|avif)$/i',$p['path']))return null;
+    if(!is_array($p)||($p['scheme']??'')!=='https'||isset($p['user'])||isset($p['pass'])||isset($p['port'])||isset($p['fragment']))return null;
+    $host=strtolower($p['host']??'');$path=$p['path']??'';
+    if(in_array($host,['neu.ntc93.de','ntc93.de','www.ntc93.de'],true)){
+        if($path==='/admin/'&&preg_match('/^media=[1-9]\d*$/D',$p['query']??''))return $s;
+        if(!str_starts_with($path,'/media/')||str_contains(rawurldecode($path),'..')||str_contains(rawurldecode($path),'\\'))return null;
+    }elseif(!in_array($host,['ntc93.com','www.ntc93.com'],true)||!str_starts_with($path,'/wp-content/uploads/'))return null;
+    if(!preg_match('/\.(?:jpe?g|png|gif|webp|avif)$/i',$path))return null;
     return $s;
 }
 function newsEscape(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
@@ -48,7 +56,7 @@ function newsContent(string $raw):string{
 }
 function newsRow($title,$excerpt,$date,$link):?array{
     $title=newsText($title,180);$excerpt=newsText($excerpt,240);$p=parse_url((string)$link);
-    if($title===''||!is_array($p)||($p['scheme']??'')!=='https'||!in_array(strtolower($p['host']??''),['ntc93.com','www.ntc93.com'],true)||isset($p['user'])||isset($p['pass']))return null;
+    if($title===''||!is_array($p)||($p['scheme']??'')!=='https'||!in_array(strtolower($p['host']??''),['ntc93.com','www.ntc93.com','neu.ntc93.de','ntc93.de','www.ntc93.de'],true)||isset($p['user'])||isset($p['pass'])||isset($p['port']))return null;
     if(trim((string)$date)==='')return null;
     try{$d=new DateTimeImmutable((string)$date,new DateTimeZone('Europe/Berlin'));}catch(Throwable){return null;}
     if($d->getTimestamp()>time()+300)return null;
@@ -101,25 +109,41 @@ function newsRequest(string $url):string{
     if(!$ok||$status!==200||$body==='')throw new RuntimeException('News HTTP '.$status);
     return $body;
 }
-function newsLoad():array{
-    try{
-        $url=NEWS_SITE.'/wp-json/wp/v2/posts?'.http_build_query(['per_page'=>3,'orderby'=>'date','order'=>'desc','_embed'=>'wp:featuredmedia','_fields'=>'date,title,excerpt,link,content,_links,_embedded']);
-        $rows=newsRest(newsRequest($url));$source='wordpress';
-    }catch(Throwable){
-        $rows=newsRss(newsRequest(NEWS_SITE.'/feed/'));$source='rss';
+function newsCms(string $raw):array{
+    $v=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+    if(($v['version']??null)!==1||($v['status']??null)!=='ok'||($v['source']??null)!=='ntc-cms'||!is_array($v['posts']??null))throw new RuntimeException('Invalid NTC CMS news');
+    $rows=[];
+    foreach($v['posts'] as $p){
+        $d=$p['data']??[];
+        $r=newsRow($p['title']??'',$d['teaser']??$d['body']??$d['body_html']??'',$p['date']??'',$p['url']??'');
+        if(!$r)continue;
+        $body=trim((string)($d['body_html']??''));
+        if($body==='')$body=implode('',array_map(fn($p)=>'<p>'.nl2br(newsEscape($p)).'</p>',preg_split('/\n\s*\n/',(string)($d['body']??''))?:[]));
+        $r['article']=newsContent($body);
+        $r['image']=newsImageUrl($d['image']??'');$r['imageAlt']=$r['title'];
+        $r['complete']=trim(strip_tags($r['article']))!=='';
+        foreach(array_slice(preg_split('/\r?\n/',(string)($d['gallery']??''))?:[],0,30) as $img){
+            $url=newsImageUrl($img);
+            if($url&&$url!==$r['image']&&!str_contains($r['article'],newsEscape($url)))$r['article'].='<img src="'.newsEscape($url).'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+        }
+        $rows[]=$r;
     }
-    return ['status'=>'ok','fetchedAt'=>time(),'source'=>$source,'posts'=>$rows];
+    if(!$rows&&$v['posts'])throw new RuntimeException('No valid CMS news');
+    return newsLatest($rows);
+}
+function newsLoad():array{
+    return ['status'=>'ok','fetchedAt'=>time(),'source'=>'ntc-cms','posts'=>newsCms(newsRequest(NEWS_CMS_FEED))];
 }
 function newsCache():array{
-    $base=sys_get_temp_dir().'/clubdisplay-news-v2-'.hash('sha256',__DIR__);
+    $base=sys_get_temp_dir().'/clubdisplay-news-v3-'.hash('sha256',__DIR__);
     $read=static function()use($base){$d=json_decode((string)@file_get_contents($base.'.json'),true);return is_array($d)&&isset($d['posts'],$d['fetchedAt'])?$d:null;};
     $old=$read();$now=time();
-    if($old&&$now-$old['fetchedAt']<900)return $old;
+    if($old&&$now-$old['fetchedAt']<300)return $old;
     $lock=@fopen($base.'.lock','c');
     if($lock&&flock($lock,LOCK_EX)){
         $old=$read();
         try{
-            if($old&&$now-$old['fetchedAt']<900)return $old;
+            if($old&&$now-$old['fetchedAt']<300)return $old;
             if($now-(int)@file_get_contents($base.'.retry')>=120){
                 @file_put_contents($base.'.retry',(string)$now);
                 $result=newsLoad();

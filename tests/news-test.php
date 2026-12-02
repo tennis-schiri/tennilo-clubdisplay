@@ -20,3 +20,10 @@ if(class_exists('DOMDocument')){
     expectNews(!str_contains($content,'href=')&&!str_contains($content,'onerror')&&!str_contains($content,'example.org')&&!str_contains($content,'bad()'),'no links or active content');
 }
 echo "News tests OK\n";
+
+$feed=['version'=>1,'status'=>'ok','source'=>'ntc-cms','posts'=>[
+ ['title'=>'News','date'=>'2026-11-19 00:00:00','url'=>'https://neu.ntc93.de/test/','data'=>['body_html'=>'<p>Text</p><img src="/media/test.jpg" onerror="bad()"><img src="https://evil.example/track.jpg">','image'=>'/admin/?media=12','gallery'=>"/media/gallery.jpg\nhttps://evil.example/pic.jpg"]]]];
+$r=newsCms(json_encode($feed));
+expectNews(count($r)===1&&$r[0]['image']==='https://neu.ntc93.de/admin/?media=12'&&$r[0]['complete'],'CMS news image and full article');
+expectNews(str_contains($r[0]['article'],'https://neu.ntc93.de/media/gallery.jpg')&&!str_contains($r[0]['article'],'evil.example')&&!str_contains($r[0]['article'],'onerror'),'CMS gallery sanitization');
+echo "NTC CMS news tests OK\n";

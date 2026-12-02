@@ -2,14 +2,15 @@
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO | Alle Rechte vorbehalten.
 declare(strict_types=1);
 const EVENTS_SITE='https://ntc93.com';
-const EVENTS_TTL=1800;
-const EVENTS_CACHE_VERSION=2;
+const EVENTS_TTL=300;
+const EVENTS_CACHE_VERSION=3;
+const NTC_CMS_FEED='https://neu.ntc93.de/admin/?public=clubdisplay';
 function eventText($s): string {
     return trim(preg_replace('/\s+/u',' ',html_entity_decode(strip_tags((string)$s),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
 }
 function eventLink($s): ?string {
     $s=(string)$s; $p=parse_url($s);
-    return is_array($p)&&($p['scheme']??'')==='https'&&in_array(strtolower($p['host']??''),['ntc93.com','www.ntc93.com'],true)&&!isset($p['user'],$p['pass'])?$s:null;
+    return is_array($p)&&($p['scheme']??'')==='https'&&in_array(strtolower($p['host']??''),['ntc93.com','www.ntc93.com','neu.ntc93.de','ntc93.de','www.ntc93.de'],true)&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['port'])?$s:null;
 }
 function eventDate(string $s): ?DateTimeImmutable {
     if(!preg_match('/^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/D',$s))return null;
@@ -89,10 +90,33 @@ function eventRange(DateTimeImmutable $now): array {
 function eventCacheFresh(?array $cached,int $now): bool {
     return $cached!==null&&($cached['cacheVersion']??0)===EVENTS_CACHE_VERSION&&$now-($cached['fetchedAt']??0)<EVENTS_TTL;
 }
+function eventCms(string $raw):array{
+ $v=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+ if(($v['version']??null)!==1||($v['status']??null)!=='ok'||($v['source']??null)!=='ntc-cms'||!is_array($v['events']??null))throw new RuntimeException('Invalid NTC CMS calendar');
+ $rows=[];
+ foreach($v['events'] as $r){
+  $d=$r['data']??[];
+  $day=$d['date']??'';$endDay=$d['end_date']??$day;
+  if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$endDay))continue;
+  $status=eventText($d['status']??'');
+  if(preg_match('/absage|abgesagt|cancelled/i',$status))continue;
+  $startTime='';$endTime='';
+  if(preg_match('/^((?:[01]\d|2[0-3]):[0-5]\d)(?:\s*[–-]\s*((?:[01]\d|2[0-3]):[0-5]\d))?/',(string)($d['time']??''),$m)){$startTime=$m[1];$endTime=$m[2]??'';}
+  if(preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',(string)($d['end_time']??'')))$endTime=$d['end_time'];
+  $all=$startTime==='';
+  $start=$day.' '.($all?'00:00:00':$startTime.':00');
+  $end=max($day,$endDay).' '.($all||($endDay>$day&&$endTime==='')?'23:59:59':($endTime!==''?$endTime:$startTime).':00');
+  $row=eventRow($r['id']??'',$r['title']??'',$start,$end,$all,$d['venue']??'',$r['url']??'');
+  if($row){$row['status']=$status;$row['endKnown']=$all||$endTime!=='';$rows[]=$row;}
+ }
+ if(!$rows&&$v['events']&&count(array_filter($v['events'],fn($r)=>!preg_match('/absage|abgesagt|cancelled/i',(string)($r['data']['status']??''))))>0)throw new RuntimeException('No valid CMS events');
+ return $rows;
+}
 function fetchEvents(): array {
     $now=new DateTimeImmutable('today',new DateTimeZone('Europe/Berlin'));
     [$from,$to]=eventRange($now);
-    try{$rows=eventRest($from,$to);$method='rest';}
+    if(($_SERVER['HTTP_HOST']??'')==='clubdisplay.ntc93.de'){$rows=eventCms(eventRequest(NTC_CMS_FEED));$method='ntc-cms';}
+    else try{$rows=eventRest($from,$to);$method='rest';}
     catch(Throwable){
         $rows=[];$method='ical';$month=$now->modify('first day of this month');
         // The public calendar offers a monthly iCalendar export.
@@ -105,7 +129,7 @@ function fetchEvents(): array {
     }
     $out=[];foreach($rows as $e){
         if(substr($e['end'],0,10)<$from||substr($e['start'],0,10)>$to)continue;
-        $key=$e['title'].'|'.$e['start'].'|'.$e['end'];$out[$key]=$e;
+        $key=$method==='ntc-cms'?$e['id']:$e['title'].'|'.$e['start'].'|'.$e['end'];$out[$key]=$e;
     }
     $out=array_values($out);usort($out,fn($a,$b)=>strcmp($a['start'],$b['start']));
     return ['events'=>$out,'method'=>$method,'from'=>$from,'to'=>$to,'fetchedAt'=>time(),'cacheVersion'=>EVENTS_CACHE_VERSION];
@@ -127,11 +151,11 @@ function getEvents(): array {
                 return $data+['status'=>'ok'];
             }catch(Throwable $e){error_log('ClubDisplay events: '.$e->getMessage());}
         }
-        if(is_array($cached)&&$now-($cached['fetchedAt']??0)<=7*86400)return $cached+['status'=>'stale'];
+        if(is_array($cached)&&($cached['cacheVersion']??0)===EVENTS_CACHE_VERSION&&$now-($cached['fetchedAt']??0)<=7*86400)return $cached+['status'=>'stale'];
         return ['status'=>'unavailable','events'=>[],'fetchedAt'=>null];
     }finally{fclose($lock);}
 }
 if(defined('CLUBDISPLAY_EVENTS_TEST'))return;
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
 try{$result=getEvents();}catch(Throwable $e){error_log('ClubDisplay events: '.$e->getMessage());$result=['status'=>'unavailable','events'=>[],'fetchedAt'=>null];}
-echo json_encode($result+['source'=>EVENTS_SITE.'/events/'],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode($result+['source'=>(($_SERVER['HTTP_HOST']??'')==='clubdisplay.ntc93.de'?NTC_CMS_FEED:EVENTS_SITE.'/events/')],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
