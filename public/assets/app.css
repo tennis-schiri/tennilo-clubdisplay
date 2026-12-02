@@ -1893,3 +1893,13 @@ body.ntc-live.hour-map-screen .hour-map-roster>.hour-map-time{display:block;flex
 #showcase-shortcut[hidden]{display:none!important}
 #showcase-shortcut:not([hidden]){display:block;flex:0 0 42px;width:42px;height:24px;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;touch-action:manipulation;cursor:pointer}
 #showcase-shortcut:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+
+/* Hidden administrator exit at the bottom-left, opposite the demo shortcut. */
+#admin-exit-shortcut[hidden]{display:none!important}
+#admin-exit-shortcut:not([hidden]){display:block;flex:0 0 42px;width:42px;height:24px;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;touch-action:manipulation;cursor:pointer}
+#admin-exit-shortcut:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+#admin-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+#admin-keypad[hidden]{display:none!important}
+#admin-keypad button{min-height:48px;font-size:1.35rem}
+#admin-pin{box-sizing:border-box;min-height:3.2rem;text-align:center;overflow:hidden;white-space:nowrap;letter-spacing:.15em}
+#admin-dialog #admin-status{line-height:1.35}

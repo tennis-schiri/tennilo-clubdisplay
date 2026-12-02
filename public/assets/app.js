@@ -2036,30 +2036,68 @@ $('fullscreen').addEventListener('click',async()=>{
   }
   openAdmin();
 });
-function openAdmin(){
-  if(adminDialog.open)return;
+let adminPinDigits='',adminExitRequested=false,adminGeneration=0;
+function adminSetPin(value){
+  adminPinDigits=String(value).replace(/[^0-9]/g,'').slice(0,20);
+  adminPin.textContent='●'.repeat(adminPinDigits.length);
+  adminPin.setAttribute('aria-label',tr('PIN-Ziffern eingegeben: ','PIN digits entered: ')+adminPinDigits.length);
+}
+function openAdmin(exitRequested=false){
+  if(adminDialog.open||ntcShowcase)return;
+  adminGeneration++;adminExitRequested=exitRequested===true;
+  $('admin-submit').disabled=false;
+  $('admin-keypad').hidden=false;
   $('admin-title').textContent=tr('Admin-Freigabe','Admin approval');
   $('admin-label').textContent=tr('Admin-PIN','Admin PIN');
-  $('admin-submit').textContent=tr('Vollbild verlassen','Exit fullscreen');
+  $('admin-submit').textContent=adminExitRequested?tr('ClubDisplay verlassen','Exit ClubDisplay'):tr('Vollbild verlassen','Exit fullscreen');
   $('admin-cancel').textContent=tr('Abbrechen','Cancel');
-  adminPin.value='';adminStatus.textContent='';adminDialog.showModal();adminPin.focus();
+  adminSetPin('');adminStatus.textContent='';adminDialog.showModal();adminPin.focus();
 }
-$('admin-cancel').addEventListener('click',()=>{adminPin.value='';adminDialog.close();});
-adminDialog.addEventListener('close',()=>{adminPin.value='';adminStatus.textContent='';last=Date.now();});
+$('admin-exit-shortcut').hidden=!pilot;
+$('admin-exit-shortcut').addEventListener('click',()=>{
+  if(!pilot||nightActive||premiereActive||showcaseOuterActive||view==='caretaker'||document.querySelector('dialog[open]'))return;
+  openAdmin(true);
+});
+$('admin-keypad').addEventListener('click',e=>{
+  const k=e.target.closest('[data-admin-key]')?.dataset.adminKey;
+  if(!k||!adminDialog.open||$('admin-submit').disabled)return;
+  adminSetPin(k==='clear'?'':k==='backspace'?adminPinDigits.slice(0,-1):adminPinDigits+k);
+  adminStatus.textContent='';adminPin.focus({preventScroll:true});
+});
+adminForm.addEventListener('keydown',e=>{
+  if($('admin-submit').disabled||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();adminSetPin(adminPinDigits+e.key);}
+  else if(e.key==='Backspace'){e.preventDefault();adminSetPin(adminPinDigits.slice(0,-1));}
+  else if(e.key==='Enter'&&e.target===adminPin){e.preventDefault();$('admin-submit').click();}
+});
+$('admin-cancel').addEventListener('click',()=>{adminGeneration++;adminSetPin('');adminDialog.close();});
+adminDialog.addEventListener('close',()=>{adminGeneration++;adminSetPin('');adminStatus.textContent='';last=Date.now();});
 adminForm.addEventListener('submit',async e=>{
   e.preventDefault();
-  if(ntcShowcase||$('admin-submit').disabled)return;
+  if(ntcShowcase||$('admin-submit').disabled||!adminDialog.open)return;
+  if(adminPinDigits.length<6){adminStatus.textContent=tr('Bitte mindestens sechs PIN-Ziffern eingeben.','Enter at least six PIN digits.');return;}
   $('admin-submit').disabled=true;
-  const pin=adminPin.value;adminPin.value='';
+  const pin=adminPinDigits,gen=adminGeneration,exitRequested=adminExitRequested;adminSetPin('');
   adminStatus.textContent=tr('Prüfe …','Checking …');
   try{
     const res=await fetch('admin-pin.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(8000)});
     const data=await res.json();
-    if(!adminDialog.open)return;
-    if(res.ok&&data.ok===true){adminDialog.close();if(document.fullscreenElement)await document.exitFullscreen();return;}
+    if(!adminDialog.open||gen!==adminGeneration)return;
+    if(res.ok&&data.ok===true){
+      if(document.fullscreenElement)await document.exitFullscreen();
+      if(gen!==adminGeneration||!adminDialog.open)return;
+      if(!exitRequested){adminDialog.close();return;}
+      // A regular browser may refuse to close a tab not created by script.
+      // Never pretend that OS/browser kiosk mode has been exited.
+      try{window.close();}catch{}
+      $('admin-keypad').hidden=true;
+      $('admin-cancel').textContent=tr('Zurück zum Display','Return to display');
+      adminStatus.textContent=tr('Admin-PIN bestätigt. Falls der Browser geöffnet bleibt: Browser-Kioskmodus kann nur auf Windows-Ebene beendet werden (Strg + Alt + Entf).','Admin PIN verified. If the browser remains open, browser kiosk mode can only be exited at OS level (Ctrl + Alt + Delete).');
+      return;
+    }
     adminStatus.textContent=res.status===429?tr('Zu viele Versuche. Bitte später erneut versuchen.','Too many attempts. Try again later.'):res.status===503?tr('Admin-PIN noch nicht eingerichtet.','Admin PIN not configured.'):tr('PIN nicht korrekt.','Incorrect PIN.');
-  }catch{if(adminDialog.open)adminStatus.textContent=tr('Prüfung nicht verfügbar.','Verification unavailable.');}
-  finally{$('admin-submit').disabled=false;if(adminDialog.open)adminPin.focus();}
+  }catch{if(adminDialog.open&&gen===adminGeneration)adminStatus.textContent=tr('Prüfung nicht verfügbar.','Verification unavailable.');}
+  finally{if(gen===adminGeneration){$('admin-submit').disabled=$('admin-keypad').hidden;if(adminDialog.open&&!$('admin-keypad').hidden)adminPin.focus();}}
 });
 syncFullscreen();
 $('premiere-launch').addEventListener('click',()=>startPremiere());
