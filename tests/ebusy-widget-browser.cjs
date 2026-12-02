@@ -89,6 +89,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav button[data-action="court-hour-map"]').click();
  const mapArt=page.locator('.hour-map-art'),roster=page.locator('.hour-map-roster');
  await mapArt.waitFor();assert.ok((await mapArt.boundingBox()).x>(await roster.boundingBox()).x);
+ for(const viewport of [{width:1440,height:900},{width:1366,height:768},{width:1280,height:720}]){
+   await page.setViewportSize(viewport);
+   await page.waitForTimeout(150);
+   const layout=await page.evaluate(()=>{
+     const r=document.querySelector('.hour-map-roster').getBoundingClientRect(),m=document.querySelector('.hour-map-art').getBoundingClientRect(),f=document.querySelector('.hour-map-footer').getBoundingClientRect(),rows=[...document.querySelectorAll('.hour-court-row')].map(e=>e.getBoundingClientRect());
+     return {top:Math.abs(r.top-m.top),bottom:Math.abs(r.bottom-m.bottom),last:Math.max(...rows.map(x=>x.bottom)),footer:f.top};
+   });
+   assert.ok(layout.top<3&&layout.bottom<3,'Roster and site map aligned: '+JSON.stringify(layout));
+   assert.ok(layout.last<=layout.footer+1,'Booking rows do not overlap footer: '+JSON.stringify(layout));
+ }
+ await page.setViewportSize({width:1440,height:900});
  const outdoorBooking=roster.locator('button[data-action^="hour-route:1:"]').first();await outdoorBooking.click();
  assert.equal(await outdoorBooking.getAttribute('aria-pressed'),'true');
  assert.equal(await mapArt.locator('[data-arrow-to="1"]').count(),1);

@@ -1448,6 +1448,24 @@ function fitRestaurantScreen(screen,content,available){
 $('screen').addEventListener('load',event=>{
   if(event.target.tagName==='IMG'&&document.body.classList.contains('restaurant-screen'))requestAnimationFrame(fitActiveScreen);
 },true);
+function fitHourMapScreen(screen,content,available){
+  const layout=content.querySelector('.hour-map-layout'),roster=content.querySelector('.hour-map-roster');
+  if(!layout||!roster)return;
+  // Measure the real booking list without squeezing it into a fixed-height flex box.
+  content.style.height='auto';content.style.minHeight='0';content.style.transform='';content.dataset.hourMapNatural='1';
+  const natural=Math.max(content.scrollHeight,content.getBoundingClientRect().height);
+  const scale=Math.min(1,(available-2)/Math.max(1,natural));
+  if(scale<1){
+    // Use the full available width after scaling, and remeasure wrapping.
+    content.style.width=(screen.clientWidth/Math.max(.01,scale))+'px';
+    const adjusted=Math.max(content.scrollHeight,content.getBoundingClientRect().height);
+    const finalScale=Math.max(.01,Math.min(scale,(available-2)/Math.max(1,adjusted)));
+    content.style.transformOrigin='top left';content.style.transform='scale('+finalScale+')';
+  }else{
+    delete content.dataset.hourMapNatural;
+    content.style.height=available+'px';
+  }
+}
 function fitActiveScreen(){
   const screen=$('screen'), content=screen.querySelector('.fit-content');
   if(!content)return;
@@ -1457,6 +1475,7 @@ function fitActiveScreen(){
   const available=screen.clientHeight;
   if(available<=0)return;
   if(document.body.classList.contains('restaurant-screen')){fitRestaurantScreen(screen,content,available);return;}
+  if(document.body.classList.contains('hour-map-screen')){fitHourMapScreen(screen,content,available);return;}
   if(document.body.classList.contains('match-screen')||document.body.classList.contains('event-screen')){
     const isEvent=document.body.classList.contains('event-screen'),prefix=isEvent?'event':'match';
     const list=content.querySelector('.fixture-list'),pager=content.querySelector('.match-pages');

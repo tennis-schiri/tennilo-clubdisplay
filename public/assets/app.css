@@ -1700,3 +1700,27 @@ html[data-demo-edition] .hour-court-row .occupancy-cell{padding:0}
 #caretaker-view .cw-issue-state[aria-pressed=true]{background:#9cd5ec;color:#153a4a;border-color:#9cd5ec}
 #caretaker-view .cw-issue-state[data-cw-state="working"][aria-pressed=true]{background:#e0d26c;color:#39320b;border-color:#e0d26c}
 @media(max-width:600px){.defect-overview-row{grid-template-columns:minmax(0,1fr) auto}.defect-overview-row>small{grid-column:1;grid-row:2}.defect-overview-row .defect-work-status{grid-column:2;grid-row:1/3}#defect-overview-list{max-height:30dvh}}
+
+/* Site map: the roster determines minimum layout height. Keep the footer in flow,
+   and stretch the map to the exact top and bottom of the booking roster. */
+.hour-map-layout{align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.hour-map-roster{justify-content:space-between;align-self:stretch}
+.hour-court-group{flex:1 0 auto;min-height:max-content}
+.hour-court-row{flex:1 0 auto;min-height:0}
+.hour-court-row .occupancy-cell{min-height:max-content;overflow:visible}
+.hour-booking-group{min-height:max-content}
+.hour-booking-next:not(:empty){border-radius:0 5px 5px 0}
+.hour-map-art{align-self:stretch;position:relative;overflow:hidden}
+.hour-map-art .ntc-site-map{position:absolute;inset:.3rem;width:calc(100% - .6rem);height:calc(100% - .6rem);max-width:100%;max-height:100%}
+.hour-map-footer{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:.22rem;padding-top:.12rem;line-height:1.2}
+.hour-map-footer p,.hour-map-footer .hour-route-help{margin:0;line-height:1.25}
+.hour-map-legend{line-height:1.2;row-gap:.2rem}
+.hour-map-legend span{white-space:nowrap}
+body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural]{height:auto;min-height:0}
+body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .hour-map-layout{flex:0 0 auto;grid-template-rows:auto}
+body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .hour-map-roster{min-height:max-content}
+@media(max-width:700px){.hour-map-art{min-height:0}.hour-map-layout{grid-template-rows:auto}.hour-map-roster{justify-content:flex-start}.hour-court-group,.hour-court-row{flex:0 0 auto}.hour-booking-next:not(:empty){border-radius:0 0 5px 5px}}
+@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+ html[data-demo-edition] #screen .hour-map-art{min-height:300px;aspect-ratio:1.4}
+ html[data-demo-edition] #screen .hour-map-layout{grid-template-rows:auto auto}
+}
