@@ -1218,10 +1218,10 @@ html body.fixed-screen.caretaker-active.cw-booking-expanded{grid-template-rows:a
 #caretaker-view .cw-booking-frame{flex:1 1 0;min-height:0;max-height:none;height:auto;width:100%;display:block}
 
 
-/* 0.5.40 – Responsive public demo. The actual NTC kiosk retains its fixed-screen layout.
-   Use normal document flow on narrow, portrait and short viewports instead of shrinking
+/* Responsive public demo. The actual NTC kiosk retains its fixed-screen layout.
+   Use normal document flow on narrow and portrait viewports instead of shrinking
    a whole slide into the remaining pixels. The desktop kiosk simulation stays intact. */
-@media (max-width:1050px), (max-height:650px), (orientation:portrait) {
+@media (max-width:900px), (orientation:portrait) {
   html[data-demo-edition] { overflow-x:clip; }
   html[data-demo-edition] body.fixed-screen {
     display:flex; flex-direction:column; width:100%; min-width:0;
@@ -1610,7 +1610,7 @@ html[data-demo-edition] .occupancy-roster-row{min-height:0}
 html[data-demo-edition] .occupancy-roster-row .occupancy-cell{padding:.12rem .25rem}
 html[data-demo-edition] .occupancy-court-ident .occupancy-court-art{height:clamp(16px,2.5vh,30px)}
 html[data-demo-edition] .ntc-greeting-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
-@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+@media (max-width:900px), (orientation:portrait){
  html[data-demo-edition] #screen .hour-map-layout,html[data-demo-edition] #screen .ntc-greeting-layout{grid-template-columns:minmax(0,1fr)}
  html[data-demo-edition] .demo-facility-map{max-height:none;height:auto}
  html[data-demo-edition] .hour-court-row .occupancy-cell{padding:.3rem}
@@ -1720,7 +1720,7 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural]{he
 body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .hour-map-layout{flex:0 0 auto;grid-template-rows:auto}
 body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .hour-map-roster{min-height:max-content}
 @media(max-width:700px){.hour-map-art{min-height:0}.hour-map-layout{grid-template-rows:auto}.hour-map-roster{justify-content:flex-start}.hour-court-group,.hour-court-row{flex:0 0 auto}.hour-booking-next:not(:empty){border-radius:0 0 5px 5px}}
-@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+@media (max-width:900px), (orientation:portrait){
  html[data-demo-edition] #screen .hour-map-art{min-height:300px;aspect-ratio:1.4}
  html[data-demo-edition] #screen .hour-map-layout{grid-template-rows:auto auto}
 }
@@ -1824,7 +1824,7 @@ html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked .cw-cou
  #caretaker-view .cw-current-entry .cw-time-range{font-size:clamp(.65rem,2.4vw,1.2rem)}
  html body.caretaker-active #caretaker-view .cw-current-card .cw-absence{font-size:.66rem;min-height:36px;padding:.2rem}
 }
-@media(max-width:1050px),(max-height:650px),(orientation:portrait){
+@media (max-width:900px), (orientation:portrait){
  html[data-demo-edition] #caretaker-view .cw-current-card{min-height:145px}
  html[data-demo-edition] #caretaker-view .cw-current-card .cw-next-info{overflow:visible}
 }
@@ -1903,3 +1903,45 @@ body.ntc-live.hour-map-screen .hour-map-roster>.hour-map-time{display:block;flex
 #admin-keypad button{min-height:48px;font-size:1.35rem}
 #admin-pin{box-sizing:border-box;min-height:3.2rem;text-align:center;overflow:hidden;white-space:nowrap;letter-spacing:.15em}
 #admin-dialog #admin-status{line-height:1.35}
+
+/* Desktop demo: keep the complete display visible in ordinary landscape
+   laptop windows, even with browser chrome reducing the available height. */
+@media (min-width:901px) and (orientation:landscape) {
+ html[data-demo-edition] .ntc-greeting-layout .demo-facility-map {
+   flex:1 1 0; width:100%; height:100%; min-height:0; max-height:100%; aspect-ratio:auto;
+ }
+ html[data-demo-edition] .ntc-greeting-layout {grid-template-rows:minmax(0,1fr)}
+}
+@media (min-width:901px) and (max-width:1350px) and (orientation:landscape) {
+ html[data-demo-edition] body.fixed-screen>header{gap:.4rem;padding:.4rem 1.7vw}
+ html[data-demo-edition] body.fixed-screen>header .brand{min-width:0}
+ html[data-demo-edition] body.fixed-screen>header .brand img{width:min(235px,100%);max-height:42px}
+ html[data-demo-edition] body.fixed-screen>header .brand-subline{font-size:.72rem;gap:.3rem}
+ html[data-demo-edition] body.fixed-screen>header .clock{padding:.25rem .4rem}
+ html[data-demo-edition] body.fixed-screen>header #weather-head{gap:.35rem;padding:.25rem .4rem}
+ html[data-demo-edition] body.fixed-screen>header .wx-head-extra{display:none}
+ html[data-demo-edition] body.fixed-screen>header .wx-head-range{display:none}
+ html[data-demo-edition] body.fixed-screen>header .tools{gap:.2rem}
+ html[data-demo-edition] body.fixed-screen>header .tools button,html[data-demo-edition] body.fixed-screen>header #demo-edition{font-size:.74rem;min-height:36px;padding:.3rem .4rem}
+}
+@media (min-width:901px) and (max-height:650px) and (orientation:landscape) {
+ html[data-demo-edition] body.fixed-screen>header{height:68px;min-height:0}
+ html[data-demo-edition] body.fixed-screen>main{padding:.3rem 2vw .2rem;gap:.2rem;grid-template-rows:23px minmax(0,1fr) 32px}
+ html[data-demo-edition] body.fixed-screen>main>.eyebrow{height:23px}
+ html[data-demo-edition] body.fixed-screen>#nav{padding:.25rem 2vw;grid-template-rows:38px;gap:.2rem}
+ html[data-demo-edition] body.fixed-screen>#nav button{min-height:0;height:100%;padding:.2rem .25rem;font-size:clamp(.65rem,.9vw,.86rem);gap:.25rem}
+ html[data-demo-edition] body.fixed-screen>#nav button .section-icon{width:18px;height:18px}
+ html[data-demo-edition] body.fixed-screen>footer{height:24px;min-height:24px;padding:.15rem 2vw}
+ html[data-demo-edition] #info-controls button{min-height:30px;height:30px;width:32px;min-width:32px}
+ html[data-demo-edition] .ntc-greeting-layout .greeting-hero{padding:.5rem;gap:.3rem}
+ html[data-demo-edition] .greeting-kicker{font-size:clamp(.65rem,1.8dvh,.95rem);gap:.45rem}
+ html[data-demo-edition] .greeting-kicker span+span{padding-left:.45rem}
+ html[data-demo-edition] .ntc-greeting-layout .greeting-welcome{font-size:clamp(1.05rem,4dvh,2rem)}
+ html[data-demo-edition] .greeting-category{font-size:clamp(.75rem,2.1dvh,1.1rem)}
+ html[data-demo-edition] .greeting-home,html[data-demo-edition] .greeting-away{padding:.35rem;gap:.15rem}
+ html[data-demo-edition] .ntc-greeting-layout .greeting-pair strong{font-size:clamp(.85rem,2.9dvh,1.5rem)}
+ html[data-demo-edition] .greeting-assignment h2{font-size:clamp(.75rem,2.1dvh,1.1rem);margin-bottom:.2rem}
+ html[data-demo-edition] .greeting-court-summary{gap:.25rem}
+ html[data-demo-edition] .greeting-court-summary span{font-size:clamp(.7rem,2dvh,1.05rem);padding:.2em .45em}
+ html[data-demo-edition] .greeting-farewell{font-size:clamp(.65rem,1.65dvh,.9rem)}
+}

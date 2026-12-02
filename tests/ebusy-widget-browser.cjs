@@ -75,6 +75,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('[data-action="court-mode:widget"]').click();await widget.locator('#booking-help').waitFor();
  assert.doesNotMatch(await widget.locator('#booking-help').textContent(),/PIN-Terminal/);apiAvailable=true;
  await page.goto('https://clubdisplay.tennilo.de/');await page.locator('#nav button[data-action="courts"]').click();assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
+ // Laptop-sized browser windows must retain desktop display mode despite reduced height.
+ for(const viewport of [{width:1280,height:600},{width:1024,height:560}]){
+   await page.setViewportSize(viewport);
+   await page.waitForFunction(()=>!demoResponsiveLayout()&&getComputedStyle(document.body).display==='grid');
+   await page.evaluate(()=>{go('info');const key=[...greetingMatches.keys()][0];if(!key)throw Error('Missing demo greeting');slide=screens.indexOf(key);render();toggleInfoPause();});
+   const greeting=page.locator('.ntc-greeting-layout'),map=greeting.locator('.ntc-greeting-map');
+   await greeting.waitFor();
+   assert.ok((await map.boundingBox()).x>(await greeting.locator('.greeting-hero').boundingBox()).x);
+   const bounds=await page.evaluate(()=>{const screen=document.querySelector('#screen').getBoundingClientRect(),nav=document.querySelector('#nav').getBoundingClientRect(),footer=document.querySelector('footer').getBoundingClientRect(),map=document.querySelector('.ntc-greeting-map').getBoundingClientRect(),farewell=document.querySelector('.greeting-farewell').getBoundingClientRect();return {screenBottom:screen.bottom,navTop:nav.top,footerBottom:footer.bottom,mapBottom:map.bottom,farewellBottom:farewell.bottom,height:innerHeight};});
+   assert.ok(bounds.mapBottom<=bounds.screenBottom+2&&bounds.farewellBottom<=bounds.screenBottom+2&&bounds.navTop>=bounds.screenBottom-1&&bounds.footerBottom<=bounds.height+2,JSON.stringify(bounds));
+ }
+ await page.setViewportSize({width:1440,height:900});
+ await page.locator('#nav button[data-action="home"]').click();
  // Product brochure opens from footer without navigating away; same QR and first slide as match-time ad.
  await page.locator('#footer-product').click();
  await page.locator('#product-dialog').waitFor();

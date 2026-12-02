@@ -1469,7 +1469,7 @@ $('language').disabled=pilot&&view==='courts'&&interactiveCourtMode();const embe
 
 // Compact public demo follows the matching CSS media query; never shrink text to fit a phone.
 function demoResponsiveLayout(){
-  return demoEditionHost&&window.matchMedia('(max-width:1050px), (max-height:650px), (orientation:portrait)').matches;
+  return demoEditionHost&&window.matchMedia('(max-width:900px), (orientation:portrait)').matches;
 }
 function fitResponsiveDemo(screen,content){
   content.style.height='';content.style.minHeight='';content.style.transform='';content.style.width='100%';
