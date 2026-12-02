@@ -101,7 +101,7 @@ function eventCms(string $raw):array{
   $status=eventText($d['status']??'');
   if(preg_match('/absage|abgesagt|cancelled/i',$status))continue;
   $startTime='';$endTime='';
-  if(preg_match('/^((?:[01]\d|2[0-3]):[0-5]\d)(?:\s*[–-]\s*((?:[01]\d|2[0-3]):[0-5]\d))?/',(string)($d['time']??''),$m)){$startTime=$m[1];$endTime=$m[2]??'';}
+  if(preg_match('/^((?:[01]\d|2[0-3]):[0-5]\d)(?:\s*[–-]\s*((?:[01]\d|2[0-3]):[0-5]\d))?/u',(string)($d['time']??''),$m)){$startTime=$m[1];$endTime=$m[2]??'';}
   if(preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',(string)($d['end_time']??'')))$endTime=$d['end_time'];
   $all=$startTime==='';
   $start=$day.' '.($all?'00:00:00':$startTime.':00');
