@@ -1,6 +1,6 @@
 'use strict';
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO
-function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigate}) {
+function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigate, status=()=>{}}) {
   const valid = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
   let pending = false, running = false, navigating = false;
   async function check(quick = false) {
@@ -16,6 +16,7 @@ function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigat
       const release = await response.json();
       if (!valid(release.build)) throw Error('invalid release');
       pending = release.build !== build;
+      status(pending?'pending':'current',release.build);
       if (!pending || !safe()) return;
       current.searchParams.set('cd-release', release.build);
       // A stale marker, incomplete upload, or connectivity failure must not trigger navigation.
@@ -23,10 +24,12 @@ function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigat
       if (!page.ok || parseBuild(await page.text()) !== release.build) throw Error('release not ready');
       if (!safe()) return;
       navigating = true;
+      status('updating',release.build);
       navigate(current.href);
     } catch {
-      pending = false;
+      // Preserve a known pending update through transient errors.
       navigating = false;
+      status(pending?'pending':'unavailable');
     } finally { running = false; }
   }
   return {check};
@@ -37,19 +40,41 @@ if (typeof module !== 'undefined' && module.exports) {
   (() => {
     if(typeof ntcShowcase!=='undefined'&&ntcShowcase)return;
     const build = document.querySelector('meta[name="clubdisplay-build"]')?.content;
-    // The Fullscreen API cannot be re-entered without user activation after navigation.
-    // Chrome F11 and --kiosk are browser-level modes and do not set fullscreenElement.
-    const safe = () => !(typeof ntcShowcase!=='undefined'&&ntcShowcase) && !(typeof showcaseOuterActive!=='undefined'&&showcaseOuterActive) && navigator.onLine !== false &&
-      document.visibilityState === 'visible' && !document.fullscreenElement &&
-      typeof view !== 'undefined' && view === 'info' && !infoPaused &&
-      !adminDialog.open && !document.getElementById('product-dialog')?.open && document.getElementById('caretaker-view')?.hidden !== false && !document.getElementById('defect-dialog')?.open && !document.getElementById('nuscore-demo-frame') && !(typeof premiereActive!=='undefined'&&premiereActive) && !document.getElementById('personal-demo-dialog')?.open && !(typeof personalDemo!=='undefined'&&personalDemo) && Date.now() - last >= idle;
+    // Browser-level kiosk/F11 survives navigation; DOM fullscreen does not.
+    const blockReason = () => {
+      if(navigator.onLine===false)return 'Offline';
+      if(document.visibilityState!=='visible')return 'Browser nicht sichtbar';
+      if(document.fullscreenElement)return 'Website-Vollbild aktiv – Browser-Kioskmodus verwenden';
+      if(typeof showcaseOuterActive!=='undefined'&&showcaseOuterActive)return 'Demo läuft';
+      if(typeof premiereActive!=='undefined'&&premiereActive)return 'Präsentation läuft';
+      if(typeof personalDemo!=='undefined'&&personalDemo)return 'Persönliche Demo läuft';
+      if(document.getElementById('nuscore-demo-frame'))return 'nuScore-Testansicht noch geöffnet – nach dem Speichern vollständig schließen';
+      if(document.querySelector('dialog[open]'))return 'Dialog geöffnet';
+      if(document.getElementById('caretaker-view')?.hidden===false)return 'Platzwart-Modus aktiv';
+      if(typeof view==='undefined'||view!=='info'||infoPaused||Date.now()-last<idle)return 'Warte auf unbedienten Infomodus';
+      return '';
+    };
+    const safe=()=>!blockReason();
+    const version=document.querySelector('footer .version');
+    const originalVersion=version?.textContent||'';
+    const report=(state,release)=>{
+      if(!version)return;
+      version.dataset.updateStatus=state;
+      if(release)version.dataset.availableBuild=release;
+      version.title=state==='pending'?'Update verfügbar: '+(blockReason()||'wird erneut geprüft'):state==='updating'?'Update wird geladen':state==='unavailable'?'Versionsprüfung derzeit nicht erreichbar':'Versionsprüfung aktuell';
+      version.textContent=originalVersion+(state==='pending'?' · Update wartet':state==='updating'?' · Update…':'');
+    };
     const updater = cdCreateAutoUpdater({
       build, safe, request: (...args) => fetch(...args),
       pageUrl: () => location.href,
       parseBuild: html => new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="clubdisplay-build"]')?.content,
-      navigate: url => location.replace(url)
+      navigate: url => location.replace(url), status:report
     });
-    setInterval(() => updater.check(), 300000);
+    updater.check();
+    setInterval(() => updater.check(), 60000);
     setInterval(() => updater.check(true), 10000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updater.check();});
+    window.addEventListener('online',()=>updater.check());
+    document.addEventListener('fullscreenchange',()=>updater.check(true));
   })();
 }

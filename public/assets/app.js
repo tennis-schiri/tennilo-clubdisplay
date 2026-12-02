@@ -2007,7 +2007,7 @@ function openNuscoreDemo(){
   if((!pilot&&!ntcShowcase)||nightActive||premiereActive||!nuscoreDialog||nuscoreDialog.open)return;
   if(ntcShowcase){showcaseNuscore();return;}
   $('nuscore-demo-title').textContent=tr('nuScore 2.0 · Testzugang','nuScore 2.0 · Test access');
-  $('nuscore-demo-note').textContent=tr('Nur Testdaten verwenden. Vor dem Verlassen in nuScore speichern. Die Demo-Adresse ist noch nicht bestätigt.','Use test data only. Save in nuScore before leaving. Demo address is not yet confirmed.');
+  $('nuscore-demo-note').textContent=tr('Nur Testdaten verwenden. Vor dem Verlassen in nuScore speichern. Für automatische Updates anschließend die Testansicht vollständig schließen.','Use test data only. Save in nuScore before leaving. Fully close the test view afterwards to allow automatic updates.');
   $('nuscore-demo-back').textContent=tr('Zurück zu ClubDisplay','Back to ClubDisplay');
   $('nuscore-demo-end').textContent=tr('Testansicht schließen','Close test view');
   if(!$('nuscore-demo-frame')){
