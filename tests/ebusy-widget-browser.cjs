@@ -168,7 +168,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  // Current maintenance reports: separate right column, location priority and duplicate guard.
  await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify([
    {id:'a',location:'2',categories:['net'],created:1795940000,doneAt:null},
-   {id:'b',location:'1',categories:['surface'],created:1795940001,doneAt:null},
+   {id:'b',location:'1',categories:['surface'],created:1795940001,doneAt:null,strokes:[[[100,200],[120,230]],[[900,100]]]},
    {id:'c',location:'1',categories:['net'],created:1795940002,doneAt:null},
    ...Array.from({length:8},(_,i)=>({id:'extra'+i,location:'3',categories:['line'],created:1795940003+i,doneAt:null}))
  ])));
@@ -177,6 +177,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await publicReports.locator('.defect-overview-row').first().waitFor();
  assert.equal(await publicReports.locator('.defect-overview-row').count(),11);
  assert.equal(await publicReports.locator('.defect-overview-match').count(),2);
+ assert.equal(await publicReports.locator('.defect-overview-sketch').count(),11);
+ assert.equal(await publicReports.locator('.defect-overview-sketch .defect-mini-zones circle').count(),2);
+ assert.equal(await publicReports.locator('.defect-overview-sketch [id="defect-draw"]').count(),0);
  assert.equal(await publicReports.locator('.defect-overview-row').first().getAttribute('data-defect-location'),'1');
  assert.ok((await page.locator('#defect-overview').boundingBox()).x>(await reportForm.boundingBox()).x);
  assert.ok(await publicReports.evaluate(e=>e.scrollHeight>e.clientHeight));

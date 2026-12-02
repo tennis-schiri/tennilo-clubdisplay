@@ -93,14 +93,30 @@ function cw_defects(PDO $db,bool $done=false):array{
     foreach($rows as &$b){$b['categories']=json_decode($b['categories'],true)?:[];$b['strokes']=json_decode($b['strokes'],true)?:[];}
     unset($b);return $rows;
 }
-// Public projection: never expose user-written text, names, sketches, IDs or internal roles.
+// Anonymous damage zones, not a reconstruction of the original freehand drawing.
+function cw_damage_zones(string $location, $strokes):array{
+    if(!preg_match('/^(?:[1-7]|H[12])$/D',$location)||!is_array($strokes))return [];
+    $zones=[];
+    foreach(array_slice($strokes,0,20) as $stroke){
+        if(!is_array($stroke))continue;
+        foreach(array_slice($stroke,0,200) as $p){
+            if(!is_array($p)||!array_is_list($p)||count($p)!==2||!is_int($p[0])||!is_int($p[1])||$p[0]<0||$p[0]>1000||$p[1]<0||$p[1]>560)continue;
+            $x=min(7,(int)floor($p[0]*8/1000));$y=min(3,(int)floor($p[1]*4/560));
+            $zones[$y*8+$x]=true;
+        }
+    }
+    $out=array_keys($zones);sort($out,SORT_NUMERIC);return $out;
+}
+// Public projection: no raw drawings, names, descriptions, IDs or internal roles.
 function cw_defect_public(PDO $db):array{
-    $rows=$db->query('SELECT location,categories,created,workStatus FROM defects WHERE doneAt IS NULL ORDER BY created,id')->fetchAll(PDO::FETCH_ASSOC);
+    $rows=$db->query('SELECT location,categories,created,workStatus,strokes FROM defects WHERE doneAt IS NULL ORDER BY created,id')->fetchAll(PDO::FETCH_ASSOC);
     $allowed=['line','surface','hose','net','fence','other'];
     foreach($rows as &$b){
         $b['categories']=array_values(array_intersect(json_decode($b['categories'],true)?:[],$allowed));
         $b['workStatus']=in_array($b['workStatus'],['new','seen','working'],true)?$b['workStatus']:'new';
         $b['created']=(int)$b['created'];
+        $b['damageZones']=cw_damage_zones($b['location'],json_decode($b['strokes'],true));
+        unset($b['strokes']);
     }
     unset($b);return $rows;
 }

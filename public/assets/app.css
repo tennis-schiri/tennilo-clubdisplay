@@ -1770,3 +1770,12 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .h
  #defect-dialog #defect-overview{order:1;position:static;max-height:28dvh}
  #defect-dialog #defect-sketch .defect-court-svg{max-height:none}
 }
+
+/* Compact court previews in the public report list. */
+#defect-dialog .defect-overview-row.has-court-sketch{grid-template-columns:minmax(0,1fr) clamp(82px,8.5vw,120px);align-items:start}
+#defect-dialog .defect-overview-row.has-court-sketch>div{grid-column:1;grid-row:1}
+#defect-dialog .defect-overview-row.has-court-sketch .defect-work-status{grid-column:1;grid-row:2;justify-self:start}
+#defect-dialog .defect-overview-row.has-court-sketch .defect-overview-date{grid-column:1;grid-row:3;text-align:left}
+#defect-dialog .defect-overview-sketch{grid-column:2;grid-row:1/4;align-self:center;min-width:0;margin:0}
+#defect-dialog .defect-overview-sketch svg{display:block;width:100%;height:auto;border-radius:4px;pointer-events:none}
+@media(max-width:700px){#defect-dialog .defect-overview-row.has-court-sketch{grid-template-columns:minmax(0,1fr) 92px}}
