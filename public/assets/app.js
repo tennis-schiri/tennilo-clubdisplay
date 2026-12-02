@@ -518,33 +518,58 @@ function demoFacilityMap(courts,occupancy=null,routeCourt=null){
  const origin='<g data-display-origin="clubhouse-left" data-display-faces="9"><rect x="471" y="438" width="20" height="13" rx="2" fill="#f3ed83" stroke="#20392e" stroke-width="1.5"/><path d="M481 437V410m-6 7 6-7 6 7" stroke="#f3ed83" stroke-width="3" fill="none" stroke-linejoin="round"/><rect x="501" y="421" width="119" height="35" rx="5" fill="#173a36" stroke="#d2ed46"/><text x="509" y="434" font-size="12" font-weight="800" fill="#eaf3bb">ClubDisplay</text><text x="509" y="447" font-size="10" fill="#eaf3bb">'+tr('Ihr seid hier · Blick zu 9','You are here · facing 9')+'</text></g>';
  return '<svg class="ntc-site-map demo-facility-map" viewBox="0 0 1000 560" role="img" aria-label="'+esc(tr('Fiktive Tennisanlage mit 14 Plätzen. ClubDisplay links am Clubhauseingang, Blickrichtung Platz 9.','Fictional 14-court facility. ClubDisplay at the left of the clubhouse entrance, facing court 9.'))+'"><defs><marker id="demo-facility-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#f3ed83"/></marker></defs>'+base+courtMarkup+'<g fill="none" stroke="#f3ed83" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+routeMarkup+'</g>'+origin+'</svg>';
 }
+// NTC approved site plan, draft 09. Coordinates are those of the original SVG
+// (without its print header, footer and uniform translation).
 function ntcCourtMap(courts,now=Date.now(),showFullDemoSite=false,occupancy=null,routeCourt=null){
-  if((typeof demoEditionHost!=='undefined'&&demoEditionHost))return demoFacilityMap(courts,occupancy,routeCourt);
-  const active=new Set(courts.map(String).filter(n=>/^(?:[1-7]|H[12])$/.test(n)));
-  const routeTargets=occupancy?(routeCourt&&/^(?:[1-7]|H[12])$/.test(routeCourt)?[routeCourt]:[]):[...active];
-  const hallActive=routeTargets.filter(n=>/^H[12]$/.test(n));
-  const showHall=showFullDemoSite||smartSeason(now)==='winter'||hallActive.length>0||!!(occupancy&&['H1','H2'].some(id=>['partial','blocked'].includes(occupancy[id])));
-  const stateClass=id=>occupancy?' site-booking-'+(['free','occupied','partial','blocked','upcoming'].includes(occupancy[id])?occupancy[id]:'unknown'):'';
-  const hallY=506;
-  const positions=[8,70,120,230,280,395,445];
-  const court=(y,i)=>{
-    const n=String(i+1),selected=active.has(n);
-    return '<g class="site-court'+(selected?' site-court-active':'')+stateClass(n)+(routeCourt===n?' site-court-selected':'')+'" data-court="'+n+'"><title>'+esc(fixtureCourtLabel(n))+(selected?' · '+tr('Euer Platz','Your court'):'')+'</title><rect class="site-court-fill" x="12" y="'+y+'" width="184" height="44" rx="4"/><g class="site-court-lines" fill="none" stroke-width="1"><rect x="20" y="'+(y+6)+'" width="168" height="32"/><path d="M20 '+(y+11)+'h168M20 '+(y+33)+'h168M60 '+(y+11)+'v22M148 '+(y+11)+'v22M60 '+(y+22)+'h88M104 '+(y+3)+'v38"/></g><rect class="site-number-bg" x="89" y="'+(y+9)+'" width="30" height="26" rx="4"/><text class="site-court-number" x="104" y="'+(y+23)+'" text-anchor="middle" dominant-baseline="middle">'+n+'</text></g>';
+  if(typeof demoEditionHost!=='undefined'&&demoEditionHost)return demoFacilityMap(courts,occupancy,routeCourt);
+  const positions={'1':[180,81],'2':[165,182],'3':[165,269],'4':[132,497],'5':[132,584],'6':[120,737],'7':[120,824],'H1':[284,950],'H2':[191,950]};
+  const active=new Set(courts.map(String).filter(id=>Object.hasOwn(positions,id)));
+  const targets=(occupancy?(routeCourt?[routeCourt]:[]):[...active]).filter(id=>Object.hasOwn(positions,id));
+  const rect=(x,y,w,h,fill,stroke='none',sw=1,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+  const path=(d,stroke,w,extra='')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
+  const label=(x,y,value,size=13,fill='#fff',weight=650,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+esc(value)+'</text>';
+  const court=id=>{
+    const [x,y]=positions[id],indoor=id.startsWith('H'),cx=x+(indoor?43.5:90.5),cy=y+(indoor?90.5:43.5);
+    const state=occupancy?' site-booking-'+(['free','occupied','partial','blocked','upcoming'].includes(occupancy[id])?occupancy[id]:'unknown'):'';
+    const classes='site-court'+(indoor?' site-indoor-court':'')+(active.has(id)?' site-court-active':'')+state+(routeCourt===id?' site-court-selected':'');
+    const geom='<rect class="site-court-fill" x="'+x+'" y="'+y+'" width="'+(indoor?87:181)+'" height="'+(indoor?181:87)+'" rx="3"/>';
+    const lines='<g class="site-court-lines" fill="none" stroke-width="1.1" transform="translate('+cx+' '+cy+')'+(indoor?' rotate(90)':'')+'"><rect x="-78.5" y="-35.5" width="157" height="71"/><path d="M-78.5 -24.85h157 M-78.5 24.85h157 M-42.39 -24.85v49.7 M42.39 -24.85v49.7 M-42.39 0h84.78 M0 -37.5v75"/></g>';
+    return '<g class="'+classes+'" data-court="'+id+'"><title>'+esc(fixtureCourtLabel(id))+'</title>'+geom+lines+'<rect class="site-number-bg" x="'+(cx-17)+'" y="'+(cy-13)+'" width="34" height="26" rx="5"/><text class="site-court-number" x="'+cx+'" y="'+(cy+6)+'" text-anchor="middle">'+id+'</text></g>';
   };
-  const above=routeTargets.filter(n=>/^[1-3]$/.test(n)),below=routeTargets.filter(n=>/^[4-7]$/.test(n));
-  const routes=(list,direction)=>{
-    if(!list.length)return '';
-    const ys=list.map(n=>positions[Number(n)-1]+22);
-    const far=direction==='up'?Math.min(...ys):Math.max(...ys);
-    return '<g class="site-route" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M230 201 H250 V'+far+'"/>'+ys.map(y=>'<path data-arrow-to="'+(positions.indexOf(y-22)+1)+'" d="M250 '+y+'H204" marker-end="url(#ntc-site-arrow)"/>').join('')+'<path d="M268 '+(direction==='up'?183:219)+'v'+(direction==='up'?-25:25)+'" marker-end="url(#ntc-site-arrow)"/></g>';
+  const walkways=['M273 363 H352 V175 H270','M273 363 L284 425 H421 L453 434','M273 363 L236 435 L243 491 H325','M284 425 L325 491 V694 H277','M325 694 H382 L434 687','M408 690 L404 741 L360 870','M277 693 L265 720 L250 737','M236 435 L284 425'];
+  const approach=['M270 175V168','M270 175V182','M273 363V356','M243 491V497','M277 693L290 671','M360 870V879'];
+  const access=['M263 168h14','M263 182h14','M266 356h14','M236 497h14','M283 671h14','M243 737h14'];
+  const parking='M321 745H434V854H438V1145H449V1185H181V1145H385V867H321Z';
+  const road='M458 80 L450 261 L461 439 L434 678 L451 874 L459 1187';
+  const fence=['M165 81 V165 H145 V356 H98 V912 H183','M430 81 L420 235 V400','M420 460 L405 565 L382 660','M382 722 V728 H315 V850'];
+  const base=rect(35,65,480,1135,'#082e34','none',1,12)+rect(95,77,354,1110,'#123f3c','none',1,12)+rect(52,77,28,1110,'#35484d','none',1,2)+path('M59 83V1180 M73 83V1180','#7e8d8e',2)+Array.from({length:74},(_,i)=>path('M55 '+(86+i*15)+'h22','#5c6e71',1.5)).join('')+'<g transform="rotate(-90 43 560)">'+label(43,560,tr('Bahntrasse','Railway'),12,'#9fb6b8',400)+'</g>'+path(road,'#53636b',27)+path(road,'#859498',1.1,'stroke-dasharray="9 10"')+path('M452 272H505 M451 548H505','#53636b',17)+'<g transform="rotate(90 484 520)">'+label(484,520,'Hildesheimer Straße',13,'#d5dfe0',600)+'</g>'+
+  rect(119,375,117,112,'#658087','#98b0b1',1.1,5)+rect(119,432,117,55,'#536e77','none',1,4)+label(177,403,tr('Clubhaus','Clubhouse'),15)+label(177,469,'Due Fratelli',13)+rect(134,683,72,44,'#526e58','#819882',1,4)+label(170,710,tr('Ballwand','Practice wall'),12,'#e7ede3')+rect(276,704,36,25,'#526e58','#819882',1,4)+label(294,720,tr('Pavillon','Pavilion'),8.5,'#e7ede3')+
+  '<path d="'+parking+'" fill="#465c65" stroke="#829497" stroke-width="1.3" stroke-linejoin="round"/><path class="site-hall-building" d="M183 918 H308 V870 H378 V1146 H183 Z"/>'+label(280,941,tr('Tennishalle','Indoor hall'),15)+rect(337,760,26,26,'#2778ac','none',1,4)+label(350,780,'P',19,'#fff',800)+label(350,802,tr('Parkplätze','Parking'),10,'#e1ecec')+
+  ['M448 775h-15m5 -4 -5 4 5 4','M451 834h-15m5 -4 -5 4 5 4','M459 1166h-15m5 -4 -5 4 5 4'].map(d=>path(d,'#c5d5d6',1.8)).join('');
+  const boundaries=fence.map(d=>path(d,'#91a7a3',2.4,'stroke-dasharray="5 4" opacity=".9"')).join('');
+  const ways=walkways.map(d=>path(d,'#213d3e',11)).join('')+walkways.map(d=>path(d,'#a8b9b1',5.5)).join('')+approach.map(d=>path(d,'#a8b9b1',5)).join('');
+  const gates=access.map(d=>path(d,'#f0dc78',3.5)).join('')+'<g data-hall-entrance="360,870"><title>'+tr('Halleneingang','Hall entrance')+'</title>'+path('M353 870h14','#f0dc78',3.5)+'</g>'+path('M420 411v9 M420 434v9 M382 678v9 M382 701v9','#e6d677',4)+['M461 434H445 M451 428L445 434L451 440','M442 687H426 M432 681L426 687L432 693'].map(d=>path(d,'#102e33',6)+path(d,'#e6d677',3,'data-site-entrance="true"')).join('');
+  const routePaths={
+    '1':'M236 435 L273 363 H352 V175 H270 V168',
+    '2':'M236 435 L273 363 H352 V175 H270 V182',
+    '3':'M236 435 L273 363 V356',
+    '4':'M236 435 L243 491 V497',
+    '5':'M236 435 L284 425 L325 491 V694 H277 L290 671',
+    '6':'M236 435 L284 425 L325 491 V694 H277 L265 720 L250 737',
+    // 7 uses the marked access to the 6/7 pair; no unmarked gate is added.
+    '7':'M236 435 L284 425 L325 491 V694 H277 L265 720 L250 737'
   };
-  // The hall is slightly to the right behind court 7. The two labels are schematic, not a surveyed indoor layout.
-  const hall=showHall?'<g class="site-hall"><rect class="site-hall-building" x="48" y="'+hallY+'" width="184" height="114" rx="5"/><path d="M207 '+hallY+'h18" stroke="#073538" stroke-width="4"/><path d="M207 '+hallY+'v8h18v-8" fill="none" stroke="'+(hallActive.length?'#d2ed46':'#dbe9ef')+'" stroke-width="2"><title>'+tr('Halleneingang','Hall entrance')+'</title></path><text class="site-label" x="140" y="'+(hallY+16)+'" text-anchor="middle">'+tr('Tennishalle','Indoor hall')+'</text>'+[1,2].map(n=>{
-    const id='H'+n,x=70+(2-n)*86,selected=active.has(id);
-    return '<g class="site-court site-indoor-court'+(selected?' site-court-active':'')+stateClass(id)+(routeCourt===id?' site-court-selected':'')+'" data-court="'+id+'"><title>'+esc(fixtureCourtLabel(id))+'</title><rect class="site-court-fill" x="'+x+'" y="'+(hallY+24)+'" width="52" height="82" rx="3"/><g class="site-court-lines" fill="none" stroke-width="1"><rect x="'+(x+6)+'" y="'+(hallY+29)+'" width="40" height="72"/><path d="M'+(x+12)+' '+(hallY+29)+'v72M'+(x+40)+' '+(hallY+29)+'v72M'+(x+12)+' '+(hallY+47)+'h28M'+(x+12)+' '+(hallY+83)+'h28M'+(x+26)+' '+(hallY+47)+'v36M'+(x+3)+' '+(hallY+65)+'h46"/></g><rect class="site-number-bg" x="'+(x+8)+'" y="'+(hallY+53)+'" width="36" height="24" rx="4"/><text class="site-court-number" x="'+(x+26)+'" y="'+(hallY+66)+'" text-anchor="middle" dominant-baseline="middle">'+id+'</text></g>';
-  }).join('')+'</g>':'';
-  const hallRoute=hallActive.length?'<g class="site-route" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M230 201H250V'+(hallY-10)+'H216V'+(hallY-2)+'" marker-end="url(#ntc-site-arrow)" data-arrow-to="hall"/>'+(!below.length?'<path d="M268 219v25" marker-end="url(#ntc-site-arrow)"/>':'')+'</g>':'';
-  return '<svg class="ntc-site-map" viewBox="0 0 282 '+(showHall?628:497)+'" role="img" aria-label="'+esc(occupancy?tr('Lageplan mit Buchungsstatus der aktuellen Stunde','Site map showing current-hour booking status'):tr('Schematischer Lageplan. ClubDisplay blickt zu Platz 3. Eure Plätze: ','Schematic site plan. Display faces court 3. Your courts: ')+[...active].join(', '))+'"><defs><marker id="ntc-site-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#d2ed46"/></marker></defs>'+positions.map(court).join('')+'<rect class="site-clubhouse" x="12" y="170" width="184" height="54" rx="5"/><text class="site-label" x="104" y="189" text-anchor="middle">'+tr('Clubhaus','Clubhouse')+'</text><rect x="22" y="196" width="15" height="10" rx="1" fill="#d2ed46"/><path d="M29.5 196v-12m-5 5 5-5 5 5" stroke="#d2ed46" fill="none" stroke-width="1.8"/><text class="site-here" x="42" y="205">'+tr('Ihr seid hier','You are here')+'</text><rect class="site-lawn" x="12" y="332" width="184" height="55" rx="4"/><text class="site-label" x="104" y="354" text-anchor="middle">'+tr('Ballwand','Practice wall')+'</text><text class="site-label" x="104" y="372" text-anchor="middle">'+tr('Pavillon','Pavilion')+'</text>'+hall+routes(above,'up')+routes(below,'down')+hallRoute+(occupancy&&hallActive.length?'<g class="site-route" fill="none"><path data-arrow-to="'+hallActive[0]+'" d="M'+(96+(2-Number(hallActive[0].slice(1)))*86)+' '+(hallY+19)+'v12" marker-end="url(#ntc-site-arrow)"/></g>':'')+'</svg>';
+  const arrow=(id,d)=>path(d,'#d2ed46',6,'data-arrow-to="'+id+'" marker-end="url(#ntc-site-arrow)"');
+  let routes=targets.filter(id=>!id.startsWith('H')).map(id=>arrow(id,routePaths[id])).join('');
+  const halls=targets.filter(id=>id.startsWith('H'));
+  if(halls.length){
+    // End the external route at the approved hall door. The selected indoor
+    // court is indicated separately, not by an invented interior walking path.
+    routes+=arrow('hall','M236 435 L284 425 L325 491 V694 H382 L408 690 L404 741 L360 870');
+    routes+=halls.map(id=>arrow(id,'M'+(id==='H1'?327.5:234.5)+' 942v8')).join('');
+  }
+  const origin='<g data-display-origin="clubhouse-right"><circle cx="236" cy="435" r="8" fill="#f2e65c" stroke="#183e40" stroke-width="2"/>'+path('M236 423V408m-5 5 5-5 5 5','#f2e65c',2)+path('M228 435H212','#f2e65c',1.5)+label(208,429,'ClubDisplay',10,'#f2e65c',750,'end')+label(208,441,tr('Ihr seid hier','You are here'),9,'#f2e65c',650,'end')+'</g>';
+  return '<svg class="ntc-site-map ntc-site-map-v09" viewBox="35 65 480 1135" role="img" aria-label="'+esc(tr('NTC 93 Lageplan mit neun Plätzen und eingezeichneten Zugängen','NTC 93 site map with nine courts and marked access points'))+'"><defs><marker id="ntc-site-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#d2ed46"/></marker></defs>'+base+Object.keys(positions).map(court).join('')+boundaries+ways+gates+'<g class="site-route">'+routes+'</g>'+origin+'</svg>';
 }
 function matchGreetingView(key){
   const m=greetingMatches.get(key);

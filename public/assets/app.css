@@ -1844,3 +1844,25 @@ html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked .cw-cou
  .event-card-qr .event-qr svg{width:62px}
  .event-card-qr .event-meta-cell{padding:.15rem .25rem}
 }
+
+/* NTC plan v09: equal clay-coloured courts in normal state; booking colours
+   retain the meaning of the existing occupancy legend. */
+.ntc-site-map-v09 .site-court-fill{fill:#a65e40;stroke:#d5a28a;stroke-width:1.2}
+.ntc-site-map-v09 .site-court-lines{stroke:#ead9ba;opacity:1}
+.ntc-site-map-v09 .site-court-number,.ntc-site-map-v09 .site-indoor-court .site-court-number{font-size:18px;font-weight:750}
+.ntc-site-map-v09 .site-number-bg{fill:#163d40}
+.ntc-site-map-v09 .site-hall-building{fill:#354f5a;stroke:#9ab1b7;stroke-width:2.3}
+.ntc-site-map-v09 .site-booking-free .site-court-fill{fill:#926446;stroke:#b88b69}
+.ntc-site-map-v09 .site-court-active .site-court-fill,.ntc-site-map-v09 .site-booking-occupied .site-court-fill{fill:#d2ed46;stroke:#f1ff9d}
+.ntc-site-map-v09 .site-court-active .site-court-lines,.ntc-site-map-v09 .site-booking-occupied .site-court-lines{stroke:#36552c}
+.ntc-site-map-v09 .site-booking-partial .site-court-fill{fill:#e5b64f;stroke:#ffe09a}
+.ntc-site-map-v09 .site-booking-partial .site-court-lines{stroke:#59441d}
+.ntc-site-map-v09 .site-booking-blocked .site-court-fill{fill:#626e78;stroke:#9aabb5}
+.ntc-site-map-v09 .site-booking-unknown .site-court-fill{fill:#34474f;stroke:#82949d;stroke-dasharray:3 2}
+.ntc-site-map-v09 .site-booking-upcoming .site-court-fill{fill:#70bdd5;stroke:#c0e8f4}
+.ntc-site-map-v09 .site-booking-upcoming .site-court-lines{stroke:#103444}
+.ntc-site-map-v09 .site-booking-blocked .site-court-lines,.ntc-site-map-v09 .site-booking-unknown .site-court-lines{opacity:.35}
+.ntc-site-map-v09 .site-court-selected .site-court-fill{stroke:#fff;stroke-width:3;stroke-dasharray:5 2}
+.ntc-site-map-v09 .site-court-selected .site-number-bg{fill:#fff}
+.ntc-site-map-v09 .site-court-selected .site-court-number{fill:#153c34}
+.ntc-site-map-v09 .site-route path{stroke-width:6}
