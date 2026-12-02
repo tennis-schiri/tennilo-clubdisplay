@@ -1866,3 +1866,24 @@ html body.caretaker-active #caretaker-view .cw-next-card.cw-next-blocked .cw-cou
 .ntc-site-map-v09 .site-court-selected .site-number-bg{fill:#fff}
 .ntc-site-map-v09 .site-court-selected .site-court-number{fill:#153c34}
 .ntc-site-map-v09 .site-route path{stroke-width:6}
+
+/* NTC live: remove the pilot banner, not the information-mode controls.
+   On the wayfinding page the map spans the entire content height without
+   changing the existing left/right column ratio or distorting the SVG. */
+body.ntc-live #demo[hidden]{display:none!important}
+body.ntc-live>main:has(>.eyebrow #mode[hidden])>.eyebrow{display:none}
+body.fixed-screen.ntc-live>main:has(>.eyebrow #mode[hidden]){grid-template-rows:minmax(0,1fr) 42px}
+body.ntc-live.hour-map-screen .hour-map-roster>.hour-map-time{display:block;flex:none;align-self:flex-start;margin:0 0 .15rem;line-height:1.15}
+@media(min-width:701px){
+ body.fixed-screen.ntc-live.hour-map-screen #screen .fit-content{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:clamp(.4rem,1.5vw,1.4rem);row-gap:.3rem;align-items:stretch}
+ body.fixed-screen.ntc-live.hour-map-screen #screen .fit-content[data-hour-map-natural]{grid-template-rows:auto auto auto}
+ body.fixed-screen.ntc-live.hour-map-screen .fit-content>.occupancy-heading{grid-column:1;grid-row:1;margin:0;min-width:0}
+ body.fixed-screen.ntc-live.hour-map-screen .fit-content>.hour-map-layout{display:contents}
+ body.fixed-screen.ntc-live.hour-map-screen .hour-map-roster{grid-column:1;grid-row:2}
+ body.fixed-screen.ntc-live.hour-map-screen .hour-map-art{grid-column:2;grid-row:1/4;min-height:0;padding:.15rem}
+ body.fixed-screen.ntc-live.hour-map-screen .hour-map-art .ntc-site-map{inset:.15rem;width:calc(100% - .3rem);height:calc(100% - .3rem)}
+ body.fixed-screen.ntc-live.hour-map-screen .fit-content>.hour-map-footer{grid-column:1;grid-row:3;min-width:0;padding-top:.12rem}
+}
+@media(max-width:700px){
+ body.fixed-screen.ntc-live>main:has(>.eyebrow #mode[hidden]){grid-template-rows:minmax(0,1fr) 36px}
+}

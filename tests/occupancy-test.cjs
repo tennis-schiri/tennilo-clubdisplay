@@ -69,7 +69,7 @@ assert.doesNotMatch(split,/<button[^>]*occupancy-booking-entry/);
 console.log('Separate current and upcoming bookings, single external route button OK');
 
 check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'outdoor',court:3,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Test Spieler',category:'regular'}]},{area:'indoor',court:2,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Halle Test',category:'training'}]}]}");
-const routeInitial=check('courtHourMapView()');assert.ok(routeInitial.indexOf('class="hour-map-roster"')<routeInitial.indexOf('class="hour-map-art"'));assert.ok(!routeInitial.includes('data-arrow-to='));
+const routeInitial=check('courtHourMapView()');assert.match(routeInitial,/<div class="hour-map-roster"><span class="hour-map-time">[^<]+<\/span><section class="hour-court-group">/);assert.doesNotMatch(routeInitial,/<\/h1><span class="hour-map-time">/);assert.ok(routeInitial.indexOf('class="hour-map-roster"')<routeInitial.indexOf('class="hour-map-art"'));assert.ok(!routeInitial.includes('data-arrow-to='));
 check("hourMapSelection=hourBookingKey('3',courtHourSnapshot().records['3'].bookings[0])");
 const routeOutdoor=check('courtHourMapView()');assert.match(routeOutdoor,/data-arrow-to="3"/);assert.match(routeOutdoor,/site-court-selected" data-court="3"/);assert.equal((routeOutdoor.match(/data-arrow-to=/g)||[]).length,1);assert.match(routeOutdoor,/aria-pressed="true"/);
 check("hourMapSelection=hourBookingKey('H2',courtHourSnapshot().records.H2.bookings[0])");
