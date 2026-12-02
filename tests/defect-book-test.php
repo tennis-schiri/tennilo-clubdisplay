@@ -8,7 +8,12 @@ if(cw_defects($db)[0]['strokes']!==$b['strokes']||cw_defects($db)[0]['reporter']
 foreach([['location'=>'H3'],['strokes'=>[[[1001,0]]]],['strokes'=>[[['1',0]]]],['categories'=>['invalid']],['location'=>'clubhouse'],['categories'=>[],'description'=>'']] as $bad){
   try{cw_defect_validate(array_replace($b,$bad));throw new RuntimeException('invalid report accepted');}catch(InvalidArgumentException $e){}
 }
+if(cw_defects($db)[0]['workStatus']!=='new'||!cw_defect_status($db,$b['id'],'seen')||cw_defects($db)[0]['workStatus']!=='seen')throw new RuntimeException('seen status');
+if(!cw_defect_status($db,$b['id'],'working')||cw_defects($db)[0]['workStatus']!=='working'||cw_defect_status($db,$b['id'],'invalid'))throw new RuntimeException('working status');
+$public=cw_defect_public($db);
+if(count($public)!==1||$public[0]['workStatus']!=='working'||array_keys($public[0])!==['location','categories','created','workStatus'])throw new RuntimeException('public projection');
 if(!cw_defect_done($db,$b['id'],'caretaker',$now+60)||cw_defects($db)||count(cw_defects($db,true))!==1||cw_defect_done($db,$b['id'],'admin',$now+61))throw new RuntimeException('completion');
+if(cw_defect_public($db)||cw_defect_status($db,$b['id'],'seen'))throw new RuntimeException('completed issue excluded');
 for($i=0;$i<19;$i++){ $b['id']=str_pad(dechex($i+1),32,'0',STR_PAD_LEFT);if(cw_defect_add($db,$b,'source',$now)!=='saved')throw new RuntimeException('rate count');}
 $b['id']=str_repeat('f',32);if(cw_defect_add($db,$b,'source',$now)!=='rate')throw new RuntimeException('rate limit');
 echo "Defect book: anonymous report, drawing validation, duplicate prevention, completion and rate limit OK\n";

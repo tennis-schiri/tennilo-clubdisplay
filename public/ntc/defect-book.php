@@ -1,10 +1,18 @@
 <?php
 declare(strict_types=1);
-// Public, login-free submission only. No listing or mutation of existing entries.
+// Public submission and restricted-field, read-only overview. Mutations remain PIN-protected.
 ini_set('display_errors','0');
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex, nofollow');
 function dbk_reply(int $status,array $body):never{http_response_code($status);echo json_encode($body);exit;}
 if(($_SERVER['HTTP_HOST']??'')!=='clubdisplay.ntc93.de'||empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off')dbk_reply(404,['ok'=>false]);
+if(($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['overview']??'')==='1'){
+    try{
+        $private=__DIR__.'/devices-private';
+        if(!is_file($private.'/.htaccess')||!is_file($private.'/config.php'))dbk_reply(503,['ok'=>false]);
+        define('CW_LIBRARY_ONLY',true);require_once __DIR__.'/caretaker.php';
+        dbk_reply(200,['ok'=>true,'issues'=>cw_defect_public(cw_db($private.'/caretaker.sqlite'))]);
+    }catch(Throwable $e){dbk_reply(503,['ok'=>false]);}
+}
 if(($_SERVER['REQUEST_METHOD']??'')!=='POST')dbk_reply(405,['ok'=>false]);
 if(($_SERVER['HTTP_ORIGIN']??'')!=='https://clubdisplay.ntc93.de'||!str_starts_with(strtolower($_SERVER['CONTENT_TYPE']??''),'application/json'))dbk_reply(403,['ok'=>false]);
 if((int)($_SERVER['CONTENT_LENGTH']??0)>32768)dbk_reply(413,['ok'=>false]);

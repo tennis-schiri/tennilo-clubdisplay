@@ -9,6 +9,16 @@ function cw_db(string $path):PDO{
     $db->exec('CREATE TABLE IF NOT EXISTS attendance (id TEXT PRIMARY KEY, area TEXT NOT NULL, court INTEGER NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, label TEXT NOT NULL, category TEXT NOT NULL, absent INTEGER NOT NULL, markedAt INTEGER NOT NULL, role TEXT NOT NULL)');
     $db->exec('CREATE TABLE IF NOT EXISTS defects (id TEXT PRIMARY KEY, location TEXT NOT NULL, categories TEXT NOT NULL, description TEXT NOT NULL, reporter TEXT NOT NULL, strokes TEXT NOT NULL, created INTEGER NOT NULL, doneAt INTEGER, doneRole TEXT)');
     $db->exec('CREATE TABLE IF NOT EXISTS defect_attempts (at INTEGER NOT NULL, source TEXT NOT NULL)');
+    // In-place migration preserves existing reports and their completion history.
+    $columns=array_column($db->query('PRAGMA table_info(defects)')->fetchAll(PDO::FETCH_ASSOC),'name');
+    if(!in_array('workStatus',$columns,true)){
+        $db->exec('BEGIN IMMEDIATE');
+        try{
+            $columns=array_column($db->query('PRAGMA table_info(defects)')->fetchAll(PDO::FETCH_ASSOC),'name');
+            if(!in_array('workStatus',$columns,true))$db->exec("ALTER TABLE defects ADD COLUMN workStatus TEXT NOT NULL DEFAULT 'new'");
+            $db->exec('COMMIT');
+        }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
+    }
     return $db;
 }
 function cw_auth(PDO $db,string $token,int $now):?array{
@@ -83,6 +93,22 @@ function cw_defects(PDO $db,bool $done=false):array{
     foreach($rows as &$b){$b['categories']=json_decode($b['categories'],true)?:[];$b['strokes']=json_decode($b['strokes'],true)?:[];}
     unset($b);return $rows;
 }
+// Public projection: never expose user-written text, names, sketches, IDs or internal roles.
+function cw_defect_public(PDO $db):array{
+    $rows=$db->query('SELECT location,categories,created,workStatus FROM defects WHERE doneAt IS NULL ORDER BY created,id')->fetchAll(PDO::FETCH_ASSOC);
+    $allowed=['line','surface','hose','net','fence','other'];
+    foreach($rows as &$b){
+        $b['categories']=array_values(array_intersect(json_decode($b['categories'],true)?:[],$allowed));
+        $b['workStatus']=in_array($b['workStatus'],['new','seen','working'],true)?$b['workStatus']:'new';
+        $b['created']=(int)$b['created'];
+    }
+    unset($b);return $rows;
+}
+function cw_defect_status(PDO $db,string $id,string $status):bool{
+    if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!in_array($status,['seen','working'],true))return false;
+    $q=$db->prepare('UPDATE defects SET workStatus=? WHERE id=? AND doneAt IS NULL');$q->execute([$status,$id]);
+    return $q->rowCount()===1;
+}
 function cw_defect_done(PDO $db,string $id,string $role,int $now):bool{
     if(!preg_match('/^[a-f0-9]{32}$/D',$id))return false;
     $q=$db->prepare('UPDATE defects SET doneAt=?,doneRole=? WHERE id=? AND doneAt IS NULL');$q->execute([$now,$role,$id]);
@@ -123,6 +149,10 @@ try{
     }
     $token=$body['token']??'';$auth=is_string($token)?cw_auth($db,$token,$now):null;if(!$auth)cw_reply(401);
     if($action==='logout'){$db->prepare('DELETE FROM sessions WHERE digest=?')->execute([hash('sha256',$token)]);cw_reply(200,['ok'=>true]);}
+    if($action==='defect-status'){
+        if(!is_string($body['id']??null)||!is_string($body['status']??null)||!cw_defect_status($db,$body['id'],$body['status']))cw_reply(409,['error'=>'defect']);
+        cw_reply(200,['ok'=>true,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true)]);
+    }
     if($action==='defect-done'){
         if(!is_string($body['id']??null)||!cw_defect_done($db,$body['id'],$auth['role'],$now))cw_reply(409,['error'=>'defect']);
         cw_reply(200,['ok'=>true,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true)]);

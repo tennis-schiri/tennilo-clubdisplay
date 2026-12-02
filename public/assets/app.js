@@ -1395,7 +1395,7 @@ case 'home':{
     ['news',l.announcements,tr('Vereinsmeldungen, Hinweise und Informationen aus dem Club.','Read club announcements, notices and information.')]
   ];
   if(partnerBoardData?.enabled)tiles.push(['partners',tr('Spielpartner gesucht','Find a partner'),tr('Gesuch erstellen oder Spielpartner finden.','Create a request or find a partner.')]);
-  tiles.push(['defect-book',tr('Platzwart-Buch','Maintenance book'),tr('Schäden und notwendige Arbeiten melden – ohne Anmeldung.','Report damage and maintenance needs – no login.')]);
+  tiles.push(['defect-book',tr('Platzwart-Buch','Maintenance book'),tr('Schäden melden und den Bearbeitungsstand ansehen.','Report damage and check progress.')]);
   html='<div class="home-welcome"><h1>'+esc(l.welcome)+'</h1><p>'+esc(l.intro)+'</p></div><div class="home-tiles'+(tiles.length>=6?' home-tiles-six home-tiles-maintenance':'')+'">'+tiles.map(([key,title,description])=>'<button type="button" class="tile home-tile" data-action="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(key)+'<strong>'+esc(title)+'</strong></span><svg class="home-tile-arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>'+communityStart()+(pilot?'<div class="premiere-home-links"><button data-action="intro">'+tr('So funktioniert ClubDisplay','How ClubDisplay works')+'</button><button data-action="feedback">'+tr('Feedback geben','Give feedback')+'</button></div>':'');
   break;
 }
@@ -2055,6 +2055,23 @@ function defectLocationLabel(id){
   if(/^H[12]$/.test(id))return tr('Hallenplatz ','Indoor court ')+id;
   return {clubhouse:tr('Clubhaus','Clubhouse'),grounds:tr('Vereinsanlage','Club grounds'),other:tr('Sonstiger Ort','Other location')}[id]||tr('Ort','Location');
 }
+function defectWorkState(b){return b.doneAt?'done':['seen','working'].includes(b.workStatus)?b.workStatus:'new';}
+function defectWorkLabel(state){return ({new:tr('Neu','New'),seen:tr('Gesehen','Seen'),working:tr('In Arbeit','In progress'),done:tr('Erledigt','Completed')})[state]||tr('Neu','New');}
+function defectWorkBadge(b){const state=defectWorkState(b);return '<span class="defect-work-status defect-work-'+state+'">'+esc(defectWorkLabel(state))+'</span>';}
+let defectOverviewBusy=false,defectOverviewLast=0;
+async function defectOverviewRefresh(){
+  const target=$('defect-overview-list');if(!defectDialog.open||defectOverviewBusy)return;
+  defectOverviewBusy=true;defectOverviewLast=Date.now();
+  try{
+    let rows;
+    if(pilot){const r=await fetch('defect-book.php?overview=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('load');const data=await r.json();if(!data.ok||!Array.isArray(data.issues))throw Error('load');rows=data.issues;}
+    else rows=defectDemoGet().filter(b=>!b.doneAt);
+    if(!defectDialog.open)return;
+    $('defect-overview-count').textContent=String(rows.length);
+    target.innerHTML=rows.map(b=>'<article class="defect-overview-row"><div><strong>'+esc(defectLocationLabel(b.location))+'</strong><span>'+esc((b.categories||[]).map(defectKindLabel).join(' · ')||tr('Sonstiges','Other'))+'</span></div><small>'+esc(cwDate(Number(b.created)*1000))+'</small>'+defectWorkBadge(b)+'</article>').join('')||'<p class="muted">'+tr('Keine offenen Meldungen.','No open reports.')+'</p>';
+  }catch{if(defectDialog.open){$('defect-overview-count').textContent='–';target.textContent=tr('Übersicht derzeit nicht verfügbar.','Overview currently unavailable.');}}
+  finally{defectOverviewBusy=false;}
+}
 function defectIsCourt(id){return ((typeof demoEditionHost!=='undefined'&&demoEditionHost)?/^(?:[1-9]|10|H[1-4])$/:/^(?:[1-7]|H[12])$/).test(id);}
 function defectStrokeMarkup(strokes){
   return (Array.isArray(strokes)?strokes:[]).slice(0,20).map(s=>{
@@ -2102,10 +2119,11 @@ function defectOpen(){
   $('defect-undo').textContent=tr('Rückgängig','Undo');$('defect-clear').textContent=tr('Markierungen löschen','Clear marks');
   $('defect-description-label').textContent=tr('Beschreibung','Description');$('defect-description').placeholder=tr('Was ist zu tun? Wo genau?','What needs fixing? Where exactly?');
   $('defect-name-label').textContent=tr('Name (freiwillig)','Name (optional)');$('defect-name').placeholder=tr('Dein Name','Your name');
-  $('defect-privacy').textContent=tr('Die Meldung ist für Platzwart und Admin bestimmt. Bitte keine unnötigen persönlichen Angaben.','Reports are for the caretaker and admin. Please avoid unnecessary personal details.');
+  $('defect-privacy').textContent=tr('Ort, Kategorie und Bearbeitungsstand sind öffentlich sichtbar. Beschreibung, Name und Skizze bleiben intern.','Location, category and status are public. Description, name and drawing remain private.');
   $('defect-submit').textContent=tr('Meldung abschicken','Submit report');$('defect-submit').disabled=false;
   $('defect-close').textContent=tr('Schließen','Close');
-  defectResetSketch();defectDialog.showModal();defectLastInput=Date.now();infoInput();
+  $('defect-overview-title').textContent=tr('Aktuelle Meldungen','Current reports');$('defect-overview-count').textContent='–';$('defect-overview-list').textContent=tr('Wird geladen …','Loading …');$('defect-new-title').textContent=tr('Neue Meldung','New report');
+  defectResetSketch();defectDialog.showModal();defectOverviewRefresh();defectLastInput=Date.now();infoInput();
 }
 
 // Local touch keyboard for the report description and optional name.
@@ -2209,14 +2227,15 @@ defectForm.addEventListener('submit',async e=>{
   try{
     if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
     else{const rows=defectDemoGet();if(!rows.some(r=>r.id===body.id)){rows.push({...body,reporter:name,created:Math.floor(Date.now()/1000),doneAt:null});defectDemoSave(rows);}}
-    defectDone=true;defectForm.reset();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
+    defectOverviewLast=0;defectOverviewRefresh();defectDone=true;defectForm.reset();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
   }catch(err){defectStatus.textContent=err.message==='rate'?tr('Zu viele Meldungen in kurzer Zeit. Bitte später erneut versuchen.','Too many reports. Try again later.'):tr('Meldung nicht gespeichert. Bitte erneut versuchen.','Report not saved. Please try again.');}
   finally{defectBusy=false;$('defect-submit').disabled=false;$('defect-close').disabled=false;defectLastInput=Date.now();}
 });
-setInterval(()=>{if(defectDialog.open&&!defectBusy&&Date.now()-defectLastInput>180000)defectClose();},1000);
+setInterval(()=>{if(defectDialog.open&&!defectBusy){if(Date.now()-defectLastInput>180000)defectClose();else if(Date.now()-defectOverviewLast>=30000)defectOverviewRefresh();}},1000);
 function cwIssueCard(b,done){
   const cats=(b.categories||[]).map(k=>esc(defectKindLabel(k))).join(' · ');
-  return '<article class="cw-issue"><div class="cw-issue-copy"><strong>'+esc(defectLocationLabel(b.location))+'</strong><span class="cw-issue-categories">'+cats+'</span>'+(b.description?'<p>'+esc(b.description)+'</p>':'')+'<small>'+esc(cwDate(Number(b.created)*1000))+' · '+esc(b.reporter||tr('Ohne Namen','Anonymous'))+'</small>'+(done?'<small>'+tr('Erledigt ','Completed ')+esc(cwDate(Number(b.doneAt)*1000))+'</small>':'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button>')+'</div>'+(b.strokes?.length&&defectIsCourt(b.location)?'<div class="cw-issue-sketch">'+defectCourtSvg(b.strokes)+'</div>':'')+'</article>';
+  const actions='<div class="cw-issue-actions">'+['seen','working'].map(state=>'<button type="button" class="cw-issue-state" data-cw-state="'+state+'" data-cw-state-id="'+esc(b.id)+'" aria-pressed="'+(defectWorkState(b)===state)+'">'+esc(defectWorkLabel(state))+'</button>').join('')+'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button></div>';
+  return '<article class="cw-issue"><div class="cw-issue-copy"><strong>'+esc(defectLocationLabel(b.location))+'</strong>'+defectWorkBadge(b)+'<span class="cw-issue-categories">'+cats+'</span>'+(b.description?'<p>'+esc(b.description)+'</p>':'')+'<small>'+esc(cwDate(Number(b.created)*1000))+' · '+esc(b.reporter||tr('Ohne Namen','Anonymous'))+'</small>'+(done?'<small>'+tr('Erledigt ','Completed ')+esc(cwDate(Number(b.doneAt)*1000))+'</small>':actions)+'</div>'+(b.strokes?.length&&defectIsCourt(b.location)?'<div class="cw-issue-sketch">'+defectCourtSvg(b.strokes)+'</div>':'')+'</article>';
 }
 
 
@@ -2484,6 +2503,18 @@ cwContent.addEventListener('click',async e=>{
   if(page){cwNavigate(page.dataset.cwPage);return;}
   if(step){cwPageIndex+=Number(step.dataset.cwStep);cwFitPage();return;}
   if(archive){cwArchive=archive.dataset.cwArchive==='true';cwPageIndex=0;cwRender(cwLastData);return;}
+  const statusButton=e.target.closest('[data-cw-state]');
+  if(statusButton){
+    const id=statusButton.dataset.cwStateId,status=statusButton.dataset.cwState;
+    if(cwBusy||!['seen','working'].includes(status)||!cwLastData?.issues?.some(b=>b.id===id))return;
+    const gen=cwGeneration;cwBusy=true;statusButton.disabled=true;
+    try{
+      if(pilot){const r=await cwCall('defect-status',{id,status});if(gen!==cwGeneration)return;if(r.code===401){cwClose();return;}if(r.code!==200)throw Error('save');cwRender({...cwLastData,issues:r.data.issues,completedIssues:r.data.completedIssues});}
+      else{const rows=defectDemoGet(),b=rows.find(x=>x.id===id&&!x.doneAt);if(!b)throw Error('save');b.workStatus=status;defectDemoSave(rows);cwRender(cwDemoData());}
+      cwStatus.textContent=tr('Bearbeitungsstand gespeichert.','Status saved.');
+    }catch{if(gen===cwGeneration)cwStatus.textContent=tr('Nicht gespeichert. Bitte erneut versuchen.','Not saved. Try again.');}
+    finally{if(gen===cwGeneration){cwBusy=false;statusButton.disabled=false;}}return;
+  }
   if(issue){
     if(cwBusy||!cwLastData?.issues?.some(b=>b.id===issue.dataset.cwIssue))return;
     if(!window.confirm(tr('Meldung als erledigt abhaken?','Mark report as completed?')))return;
