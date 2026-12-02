@@ -60,6 +60,13 @@ check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'indoor
 assert.ok(check('courtHourMapView()').includes('Laufend'));assert.ok(check('courtHourMapView()').includes('Gleich'));assert.ok(!check('courtHourMapView()').includes('Noch nicht'));assert.equal(check('courtHourSnapshot(Date.now()).records.H1.bookings[1].upcoming'),true);assert.equal(check('courtHourSnapshot(Date.now()).records.H2.status'),'free');assert.equal(check('courtHourSnapshot(Date.now()+1).records.H2.status'),'upcoming');
 check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'indoor',court:1,...occupancyHours()[0],status:'free',bookings:[]},{area:'indoor',court:1,...occupancyHours()[1],status:'occupied',bookings:[{displayLabel:'Nächste Stunde',category:'regular',start:occupancyHours()[1].start,end:occupancyHours()[1].end}]}]}");assert.equal(check('courtHourSnapshot(Date.parse(occupancyHours()[1].start)-900001).records.H1.status'),'free');assert.equal(check('courtHourSnapshot(Date.parse(occupancyHours()[1].start)-900000).records.H1.status'),'upcoming');
 console.log('Booking preview at exact 15-minute boundary, hall and next-hour data OK');
+check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'indoor',court:1,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Laufend',category:'regular',start:new Date(Date.now()-60000).toISOString(),end:new Date(Date.now()+900000).toISOString()},{displayLabel:'Gleich',category:'regular',start:new Date(Date.now()+900000).toISOString(),end:new Date(Date.now()+3600000).toISOString()}]}]}");
+const split=check('courtHourMapView()');
+assert.match(split,/hour-booking-current[^]*?Laufend[^]*?Aktuell[^]*?hour-booking-next[^]*?Gleich[^]*?Danach/);
+assert.equal((split.match(/data-action="hour-route:H1:/g)||[]).length,1);
+assert.match(split,/<\/div><\/div><\/div><button type="button" class="hour-court-route" data-action="hour-route:H1:/);
+assert.doesNotMatch(split,/<button[^>]*occupancy-booking-entry/);
+console.log('Separate current and upcoming bookings, single external route button OK');
 
 check("occupancyData={status:'ok',fetchedAt:Date.now()/1000,slots:[{area:'outdoor',court:3,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Test Spieler',category:'regular'}]},{area:'indoor',court:2,...occupancyHours()[0],status:'occupied',bookings:[{displayLabel:'Halle Test',category:'training'}]}]}");
 const routeInitial=check('courtHourMapView()');assert.ok(routeInitial.indexOf('class="hour-map-roster"')<routeInitial.indexOf('class="hour-map-art"'));assert.ok(!routeInitial.includes('data-arrow-to='));

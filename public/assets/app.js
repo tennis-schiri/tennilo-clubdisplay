@@ -1197,20 +1197,25 @@ function occupancyBookingText(area,court,hour,override,wayfinding=false){
   const fallback={unknown:tr('Noch keine Daten','No data yet'),free:pilot?tr('Nicht gebucht','Not booked'):tr('Frei','Free'),occupied:tr('Belegt','Occupied'),partial:tr('Teilbelegt','Partly occupied'),blocked:tr('Gesperrt','Closed'),upcoming:tr('Buchung beginnt gleich','Booking starting soon')};
   // Each approved label may describe a player pair, team, training group or closure.
   const entries=(status==='occupied'||status==='partial'||status==='blocked'||status==='upcoming')&&Array.isArray(record?.bookings)?record.bookings.filter(r=>typeof r?.displayLabel==='string'&&(r.displayLabel.trim()||r.category)):[];
-  const body=entries.length?entries.map(r=>{
+  const renderEntry=r=>{
     const category=occupancyCategory(r.category||(status==='blocked'?'blocked':'regular'));
     const bookingType=lang==='de'&&typeof r.bookingType==='string'&&r.bookingType.trim()?r.bookingType.trim():occupancyCategoryLabel(category);
     const label=r.displayLabel.trim();
     const name=label&&label.toLocaleLowerCase('de-DE')!==bookingType.toLocaleLowerCase('de-DE')?'<span class="occupancy-booking-name">'+esc(label)+'</span>':'';
-    const kind='<span class="occupancy-booking-type">'+esc(bookingType)+'</span>'+(r.upcoming?'<span class="hour-upcoming-label">'+tr('Ab ','From ')+esc(occupancyTime(r.start))+'</span>':'');
     const timed=typeof r.start==='string'&&typeof r.end==='string'&&Number.isFinite(Date.parse(r.start))&&Number.isFinite(Date.parse(r.end))&&Date.parse(r.start)<Date.parse(r.end);
-    const extra=timed&&(entries.length>1||status==='partial')?'<span class="occupancy-booking-time">'+esc(occupancyTime(r.start)+'–'+occupancyTime(r.end))+'</span>':'';
-    if(wayfinding&&category!=='blocked'&&hourBookingSelectable(r)){
-      const id=area==='indoor'?'H'+court:String(court),key=hourBookingKey(id,r),selected=hourMapSelection===key;
-      return '<button type="button" class="occupancy-booking-entry hour-booking-select booking-kind-'+category+'" data-action="hour-route:'+esc(key)+'" aria-pressed="'+selected+'" title="'+esc(tr('Weg zum Platz anzeigen','Show route to court'))+'">'+name+'<span class="occupancy-booking-meta">'+kind+extra+'</span><svg class="hour-route-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 10 5l3 6 8 3-18 5z"/></svg></button>';
+    if(wayfinding){
+      const phase=r.upcoming?tr('Danach','Next'):tr('Aktuell','Current');
+      const time=timed?'<span class="occupancy-booking-time">'+esc(occupancyTime(r.start)+'–'+occupancyTime(r.end))+'</span>':'';
+      const title=name||'<span class="occupancy-booking-name">'+esc(bookingType)+'</span>';
+      const kind=name?'<span class="occupancy-booking-type">'+esc(bookingType)+'</span>':'';
+      return '<div class="occupancy-booking-entry booking-kind-'+category+'">'+title+'<div class="occupancy-booking-meta"><span class="hour-booking-phase">'+esc(phase)+'</span>'+time+kind+'</div></div>';
     }
+    const kind='<span class="occupancy-booking-type">'+esc(bookingType)+'</span>'+(r.upcoming?'<span class="hour-upcoming-label">'+tr('Ab ','From ')+esc(occupancyTime(r.start))+'</span>':'');
+    const extra=timed&&(entries.length>1||status==='partial')?'<span class="occupancy-booking-time">'+esc(occupancyTime(r.start)+'–'+occupancyTime(r.end))+'</span>':'';
     return '<div class="occupancy-booking-entry booking-kind-'+category+'">'+name+'<div class="occupancy-booking-meta">'+kind+extra+'</div></div>';
-  }).join(''):'<span class="occupancy-booking-placeholder">'+fallback[status]+'</span>';
+  };
+  const group=(upcoming,cls)=>'<div class="hour-booking-group '+cls+'">'+entries.filter(r=>Boolean(r.upcoming)===upcoming).map(renderEntry).join('')+'</div>';
+  const body=entries.length?(wayfinding?group(false,'hour-booking-current')+group(true,'hour-booking-next'):entries.map(renderEntry).join('')):'<span class="occupancy-booking-placeholder">'+fallback[status]+'</span>';
   const kinds=[...new Set(entries.map(r=>occupancyCategory(r.category||(status==='blocked'?'blocked':'regular'))))];
   return '<div class="occupancy-cell occupancy-'+status+(kinds.length===1?' booking-kind-'+kinds[0]:kinds.length>1?' booking-kind-multiple':'')+'">'+body+'</div>';
 }
@@ -1264,10 +1269,15 @@ function courtHourMapView(){
   const legend=Object.entries(labels).map(([state,label])=>'<span><i class="hour-key hour-key-'+state+'"></i>'+esc(label)+'</span>').join('');
   const row=(area,n)=>{
     const id=area==='indoor'?'H'+n:String(n);
-    return '<div class="hour-court-row"><strong class="hour-court-id hour-key-'+states[id]+'">'+demoCourtNumber(id)+'</strong>'+occupancyBookingText(area,n,hour,records[id],true)+'</div>';
+    const bookings=records[id].bookings.filter(hourBookingSelectable);
+    const target=bookings.find(b=>!b.upcoming)||bookings[0];
+    const key=target?hourBookingKey(id,target):'',selected=selectedCourt===id;
+    const routeLabel=tr('Weg zu ','Route to ')+fixtureCourtLabel(id);
+    const route=target?'<button type="button" class="hour-court-route" data-action="hour-route:'+esc(key)+'" aria-pressed="'+selected+'" aria-label="'+esc(routeLabel)+'" title="'+esc(routeLabel)+'"><svg class="hour-route-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 10 5l3 6 8 3-18 5z"/></svg></button>':'';
+    return '<div class="hour-court-row"><strong class="hour-court-id hour-key-'+states[id]+'">'+demoCourtNumber(id)+'</strong>'+occupancyBookingText(area,n,hour,records[id],true)+route+'</div>';
   };
   const group=(area,title)=>'<section class="hour-court-group"><h2>'+title+'</h2>'+occupancyCourts[area].map(n=>row(area,n)).join('')+'</section>';
-  return '<div class="match-heading occupancy-heading"><h1>'+tr('Wer spielt wo? · Lageplan','Who is playing where? · Site map')+'</h1><span class="hour-map-time">'+esc(occupancyTime(hour.start)+' – '+occupancyTime(hour.end))+(lang==='de'?' Uhr':'')+'</span></div><div class="hour-map-layout"><div class="hour-map-roster">'+(smartSeason(now)==='winter'&&showHall?group('indoor',demoEditionHost?tr('Tennishalle 11–14','Indoor hall 11–14'):tr('Hallenplätze','Indoor courts')):'')+group('outdoor',demoEditionHost?tr('Außenplätze 1–8 · Traglufthalle 9–10','Outdoor courts 1–8 · Air dome 9–10'):tr('Außenplätze','Outdoor courts'))+(smartSeason(now)!=='winter'&&showHall?group('indoor',demoEditionHost?tr('Tennishalle 11–14','Indoor hall 11–14'):tr('Hallenplätze','Indoor courts')):'')+'</div><aside class="hour-map-art">'+ntcCourtMap(active,now,showHall,states,routeCourts)+'</aside></div><div class="hour-map-footer"><p class="hour-route-help">'+(selectedCourt?tr('Weg zu ','Route to ')+esc(fixtureCourtLabel(selectedCourt)):tr('Buchung antippen, um den Weg zum Platz anzuzeigen.','Tap a booking to show the route to its court.'))+'</p><div class="hour-map-legend">'+legend+'</div><p>'+(!pilot?tr('Fiktive Buchungen · TENNILO-Demo','Fictional bookings · TENNILO demo'):ready?tr('Laufende Buchungen + 15 Min. Vorschau · eBuSy','Current bookings + 15 min preview · eBuSy'):occupancyRestricted?tr('Live-Belegung nur auf freigegebenen Geräten','Live occupancy on authorized devices only'):tr('Belegungsdaten derzeit nicht verfügbar','Occupancy data currently unavailable'))+' · '+tr('Vorschau: 15 Minuten vor Buchungsbeginn. Nicht gebucht bedeutet nicht automatisch bespielbar.','Preview: 15 minutes before booking starts. Not booked does not guarantee availability.')+'</p></div>';
+  return '<div class="match-heading occupancy-heading"><h1>'+tr('Wer spielt wo? · Lageplan','Who is playing where? · Site map')+'</h1><span class="hour-map-time">'+esc(occupancyTime(hour.start)+' – '+occupancyTime(hour.end))+(lang==='de'?' Uhr':'')+'</span></div><div class="hour-map-layout"><div class="hour-map-roster">'+(smartSeason(now)==='winter'&&showHall?group('indoor',demoEditionHost?tr('Tennishalle 11–14','Indoor hall 11–14'):tr('Hallenplätze','Indoor courts')):'')+group('outdoor',demoEditionHost?tr('Außenplätze 1–8 · Traglufthalle 9–10','Outdoor courts 1–8 · Air dome 9–10'):tr('Außenplätze','Outdoor courts'))+(smartSeason(now)!=='winter'&&showHall?group('indoor',demoEditionHost?tr('Tennishalle 11–14','Indoor hall 11–14'):tr('Hallenplätze','Indoor courts')):'')+'</div><aside class="hour-map-art">'+ntcCourtMap(active,now,showHall,states,routeCourts)+'</aside></div><div class="hour-map-footer"><p class="hour-route-help">'+(selectedCourt?tr('Weg zu ','Route to ')+esc(fixtureCourtLabel(selectedCourt)):tr('Weg-Symbol neben dem Platz antippen.','Tap the route icon next to a court.'))+'</p><div class="hour-map-legend">'+legend+'</div><p>'+(!pilot?tr('Fiktive Buchungen · TENNILO-Demo','Fictional bookings · TENNILO demo'):ready?tr('Laufende Buchungen + 15 Min. Vorschau · eBuSy','Current bookings + 15 min preview · eBuSy'):occupancyRestricted?tr('Live-Belegung nur auf freigegebenen Geräten','Live occupancy on authorized devices only'):tr('Belegungsdaten derzeit nicht verfügbar','Occupancy data currently unavailable'))+' · '+tr('Vorschau: 15 Minuten vor Buchungsbeginn. Nicht gebucht bedeutet nicht automatisch bespielbar.','Preview: 15 minutes before booking starts. Not booked does not guarantee availability.')+'</p></div>';
 }
 function refreshOccupancyHour(now){
   const active=view==='info'?smartScreenKey(screens[slide]):view;

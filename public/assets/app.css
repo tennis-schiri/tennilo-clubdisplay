@@ -1649,3 +1649,33 @@ body.fixed-screen.caretaker-active>#caretaker-view:has(#caretaker-form:not([hidd
 #booking-idle[hidden]{display:none!important}
 #booking-idle{font-variant-numeric:tabular-nums;white-space:nowrap;min-height:36px;font-size:clamp(.65rem,.85vw,.9rem);padding:.35rem .55rem;touch-action:manipulation}
 #booking-idle.booking-idle-warning{border-color:#e5b967;color:#e5b967}
+
+/* Site map: current and upcoming bookings share one consistent layout.
+   Wayfinding has a separate court-level touch target, not a clickable booking. */
+.hour-court-row,html[data-demo-edition] #screen .hour-court-row{grid-template-columns:clamp(34px,4vw,60px) minmax(0,1fr) clamp(36px,3.2vw,48px)}
+.hour-court-row .occupancy-cell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:0;padding:0;overflow:hidden;font-weight:400}
+html[data-demo-edition] .hour-court-row .occupancy-cell{padding:0}
+.hour-court-row .occupancy-booking-placeholder{grid-column:1/-1;align-self:center;padding:.18rem .45rem}
+.hour-booking-group{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.hour-booking-group:empty{visibility:hidden}
+.hour-booking-next:not(:empty){border-left:1px solid #70bdd5;background:rgba(112,189,213,.10)}
+.hour-court-row .hour-booking-group .occupancy-booking-entry{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.12rem;padding:.23rem .45rem;min-width:0;line-height:1.15;flex:1}
+.hour-booking-group .occupancy-booking-entry+.occupancy-booking-entry{border-top:1px solid var(--line)}
+.hour-court-row .occupancy-booking-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:.08rem .4rem;min-width:0;line-height:1.15}
+.hour-court-row .occupancy-booking-meta .occupancy-booking-time{white-space:nowrap;font-variant-numeric:tabular-nums;opacity:1}
+.hour-booking-phase{font-size:clamp(.54rem,.75vw,.78rem);font-weight:750;color:var(--muted);white-space:nowrap}
+.hour-booking-next .hour-booking-phase{color:#9edff2}
+.hour-court-row .occupancy-booking-name{font-weight:500;overflow-wrap:anywhere}
+.hour-court-row .occupancy-booking-type{font-weight:400;overflow-wrap:anywhere;opacity:.86}
+.hour-court-row .hour-court-route,html[data-club="ntc"] .hour-court-row .hour-court-route{display:grid;place-items:center;min-width:0;min-height:36px;padding:0;border:1px solid var(--line);border-radius:6px;color:var(--cyan);background:var(--panel);touch-action:manipulation}
+.hour-court-route .hour-route-icon{width:clamp(18px,1.8vw,25px)}
+.hour-court-row .hour-court-route[aria-pressed=true],html[data-club="ntc"] .hour-court-row .hour-court-route[aria-pressed=true]{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+.hour-court-route[aria-pressed=true] .hour-route-icon{color:inherit}
+@media(max-width:700px){
+ .hour-court-row,html[data-demo-edition] #screen .hour-court-row{grid-template-columns:26px minmax(0,1fr) 34px}
+ .hour-court-row .occupancy-cell{grid-template-columns:minmax(0,1fr)}
+ .hour-booking-group:empty{display:none}
+ .hour-booking-next:not(:empty){border-left:0;border-top:1px solid #70bdd5}
+ .hour-court-row .hour-booking-group .occupancy-booking-entry{padding:.16rem .25rem}
+ .hour-court-row .occupancy-booking-meta{gap:.1rem .25rem}
+}
