@@ -2077,7 +2077,29 @@ function defectLocationLabel(id){
 function defectWorkState(b){return b.doneAt?'done':['seen','working'].includes(b.workStatus)?b.workStatus:'new';}
 function defectWorkLabel(state){return ({new:tr('Neu','New'),seen:tr('Gesehen','Seen'),working:tr('In Arbeit','In progress'),done:tr('Erledigt','Completed')})[state]||tr('Neu','New');}
 function defectWorkBadge(b){const state=defectWorkState(b);return '<span class="defect-work-status defect-work-'+state+'">'+esc(defectWorkLabel(state))+'</span>';}
-let defectOverviewBusy=false,defectOverviewLast=0;
+let defectOverviewBusy=false,defectOverviewLast=0,defectOverviewRows=null,defectDuplicateSignature='';
+function defectSelectedCategories(){return [...$('defect-categories').querySelectorAll('input:checked')].map(x=>x.value);}
+function defectOverviewRender(resetScroll=false){
+  if(!defectDialog.open)return;
+  const target=$('defect-overview-list'),focus=$('defect-overview-focus'),confirm=$('defect-duplicate-confirm'),ack=$('defect-duplicate-ack');
+  const location=defectLocation.value,categories=defectSelectedCategories(),active=!defectDone;
+  const same=active&&Array.isArray(defectOverviewRows)?defectOverviewRows.filter(b=>b.location===location):[];
+  const duplicate=same.filter(b=>(b.categories||[]).some(k=>categories.includes(k)));
+  const signature=JSON.stringify([location,categories,duplicate.map(b=>[b.created,b.categories])]);
+  if(signature!==defectDuplicateSignature){ack.checked=false;defectDuplicateSignature=signature;}
+  confirm.hidden=!duplicate.length||!active;
+  if(!Array.isArray(defectOverviewRows)){focus.textContent='';return;}
+  const rows=[...same,...defectOverviewRows.filter(b=>!same.includes(b))];
+  $('defect-overview-count').textContent=String(rows.length);
+  focus.classList.toggle('has-matches',same.length>0);
+  focus.textContent=!active?'':duplicate.length?tr('Gleiche Kategorie bereits gemeldet. Bitte nur einen neuen Schaden melden.','Same category already reported. Only report a different issue.'):same.length?tr('Bereits gemeldet für ','Already reported for ')+defectLocationLabel(location)+': '+same.length:tr('Keine offene Meldung für ','No open reports for ')+defectLocationLabel(location)+'.';
+  const markup=rows.map(b=>{
+    const matched=same.includes(b),overlap=duplicate.includes(b);
+    return '<article class="defect-overview-row'+(matched?' defect-overview-match':'')+(overlap?' defect-overview-duplicate':'')+'" data-defect-location="'+esc(b.location)+'"><div><strong>'+esc(defectLocationLabel(b.location))+'</strong><span>'+esc((b.categories||[]).map(defectKindLabel).join(' · ')||tr('Sonstiges','Other'))+'</span>'+(overlap?'<small class="defect-duplicate-note">'+tr('Gleiche Kategorie','Same category')+'</small>':'')+'</div>'+defectWorkBadge(b)+'<small class="defect-overview-date">'+esc(cwDate(Number(b.created)*1000))+'</small></article>';
+  }).join('')||'<p class="muted">'+tr('Keine offenen Meldungen.','No open reports.')+'</p>';
+  if(target.innerHTML!==markup)target.innerHTML=markup;
+  if(resetScroll)target.scrollTop=0;
+}
 async function defectOverviewRefresh(){
   const target=$('defect-overview-list');if(!defectDialog.open||defectOverviewBusy)return;
   defectOverviewBusy=true;defectOverviewLast=Date.now();
@@ -2086,9 +2108,8 @@ async function defectOverviewRefresh(){
     if(pilot){const r=await fetch('defect-book.php?overview=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('load');const data=await r.json();if(!data.ok||!Array.isArray(data.issues))throw Error('load');rows=data.issues;}
     else rows=defectDemoGet().filter(b=>!b.doneAt);
     if(!defectDialog.open)return;
-    $('defect-overview-count').textContent=String(rows.length);
-    target.innerHTML=rows.map(b=>'<article class="defect-overview-row"><div><strong>'+esc(defectLocationLabel(b.location))+'</strong><span>'+esc((b.categories||[]).map(defectKindLabel).join(' · ')||tr('Sonstiges','Other'))+'</span></div><small>'+esc(cwDate(Number(b.created)*1000))+'</small>'+defectWorkBadge(b)+'</article>').join('')||'<p class="muted">'+tr('Keine offenen Meldungen.','No open reports.')+'</p>';
-  }catch{if(defectDialog.open){$('defect-overview-count').textContent='–';target.textContent=tr('Übersicht derzeit nicht verfügbar.','Overview currently unavailable.');}}
+    defectOverviewRows=rows;defectOverviewRender();
+  }catch{if(defectDialog.open){$('defect-overview-count').textContent='–';if(defectOverviewRows===null){target.textContent=tr('Übersicht derzeit nicht verfügbar.','Overview currently unavailable.');}else{$('defect-overview-focus').textContent=tr('Letzter bekannter Stand – Aktualisierung nicht verfügbar.','Last known status – update unavailable.');}}}
   finally{defectOverviewBusy=false;}
 }
 function defectIsCourt(id){return ((typeof demoEditionHost!=='undefined'&&demoEditionHost)?/^(?:[1-9]|10|H[1-4])$/:/^(?:[1-7]|H[12])$/).test(id);}
@@ -2142,6 +2163,8 @@ function defectOpen(){
   $('defect-submit').textContent=tr('Meldung abschicken','Submit report');$('defect-submit').disabled=false;
   $('defect-close').textContent=tr('Schließen','Close');
   $('defect-overview-title').textContent=tr('Aktuelle Meldungen','Current reports');$('defect-overview-count').textContent='–';$('defect-overview-list').textContent=tr('Wird geladen …','Loading …');$('defect-new-title').textContent=tr('Neue Meldung','New report');
+  defectOverviewRows=null;defectDuplicateSignature='';$('defect-overview-focus').textContent='';$('defect-overview-focus').classList.remove('has-matches');$('defect-duplicate-confirm').hidden=true;$('defect-duplicate-ack').checked=false;
+  $('defect-duplicate-label').textContent=tr('Das ist ein weiterer, noch nicht gemeldeter Schaden.','This is a different issue that has not been reported.');
   defectResetSketch();defectDialog.showModal();defectOverviewRefresh();defectLastInput=Date.now();infoInput();
 }
 
@@ -2225,7 +2248,8 @@ function defectClose(){
 $('defect-close').addEventListener('click',defectClose);
 defectDialog.addEventListener('cancel',e=>{e.preventDefault();defectClose();});
 for(const event of ['pointerdown','pointermove','keydown','input'])defectDialog.addEventListener(event,()=>{defectLastInput=Date.now();});
-defectLocation.addEventListener('change',defectResetSketch);
+defectLocation.addEventListener('change',()=>{defectResetSketch();defectOverviewRender(true);});
+$('defect-categories').addEventListener('change',()=>defectOverviewRender(true));
 $('defect-undo').addEventListener('click',()=>{if(!defectBusy){defectStrokes.pop();defectUpdateDrawing();}});
 $('defect-clear').addEventListener('click',()=>{if(!defectBusy){defectStrokes=[];defectUpdateDrawing();}});
 defectSketch.addEventListener('pointerdown',e=>{
@@ -2241,12 +2265,13 @@ defectForm.addEventListener('submit',async e=>{
   e.preventDefault();if(defectBusy||defectDone)return;
   const categories=[...$('defect-categories').querySelectorAll('input:checked')].map(x=>x.value),description=$('defect-description').value.trim(),name=$('defect-name').value.trim();
   if(!categories.length&&!description){defectStatus.textContent=tr('Bitte mindestens eine Kategorie auswählen oder den Schaden beschreiben.','Choose at least one category or describe the damage.');return;}
+  if(!$('defect-duplicate-confirm').hidden&&!$('defect-duplicate-ack').checked){defectStatus.textContent=tr('Bitte zuerst prüfen, ob der Schaden bereits gemeldet wurde.','Please check whether the issue has already been reported.');$('defect-duplicate-ack').focus();return;}
   const body={id:defectId,location:defectLocation.value,categories,description,name,strokes:defectIsCourt(defectLocation.value)?defectStrokes:[]};
   defectBusy=true;$('defect-submit').disabled=true;$('defect-close').disabled=true;defectStatus.textContent=tr('Meldung wird gespeichert …','Saving report …');
   try{
     if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
     else{const rows=defectDemoGet();if(!rows.some(r=>r.id===body.id)){rows.push({...body,reporter:name,created:Math.floor(Date.now()/1000),doneAt:null});defectDemoSave(rows);}}
-    defectOverviewLast=0;defectOverviewRefresh();defectDone=true;defectForm.reset();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
+    defectDone=true;defectForm.reset();defectOverviewLast=0;defectOverviewRefresh();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
   }catch(err){defectStatus.textContent=err.message==='rate'?tr('Zu viele Meldungen in kurzer Zeit. Bitte später erneut versuchen.','Too many reports. Try again later.'):tr('Meldung nicht gespeichert. Bitte erneut versuchen.','Report not saved. Please try again.');}
   finally{defectBusy=false;$('defect-submit').disabled=false;$('defect-close').disabled=false;defectLastInput=Date.now();}
 });

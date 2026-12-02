@@ -165,6 +165,34 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.locator('#screen .standing-card').first().isVisible());
  assert.equal(await page.evaluate(()=>matchView('results').includes('standing-card')),false);
  await page.locator('#nav button[data-action="home"]').click();
+ // Current maintenance reports: separate right column, location priority and duplicate guard.
+ await page.evaluate(()=>localStorage.setItem('tennilo-defect-book-v1',JSON.stringify([
+   {id:'a',location:'2',categories:['net'],created:1795940000,doneAt:null},
+   {id:'b',location:'1',categories:['surface'],created:1795940001,doneAt:null},
+   {id:'c',location:'1',categories:['net'],created:1795940002,doneAt:null},
+   ...Array.from({length:8},(_,i)=>({id:'extra'+i,location:'3',categories:['line'],created:1795940003+i,doneAt:null}))
+ ])));
+ await page.evaluate(()=>defectOpen());
+ const publicReports=page.locator('#defect-overview-list'),reportForm=page.locator('#defect-form');
+ await publicReports.locator('.defect-overview-row').first().waitFor();
+ assert.equal(await publicReports.locator('.defect-overview-row').count(),11);
+ assert.equal(await publicReports.locator('.defect-overview-match').count(),2);
+ assert.equal(await publicReports.locator('.defect-overview-row').first().getAttribute('data-defect-location'),'1');
+ assert.ok((await page.locator('#defect-overview').boundingBox()).x>(await reportForm.boundingBox()).x);
+ assert.ok(await publicReports.evaluate(e=>e.scrollHeight>e.clientHeight));
+ await page.locator('#defect-location').selectOption('2');
+ assert.equal(await publicReports.locator('.defect-overview-match').count(),1);
+ assert.equal(await publicReports.locator('.defect-overview-row').first().getAttribute('data-defect-location'),'2');
+ await page.locator('#defect-categories input[value="net"]').check();
+ assert.equal(await publicReports.locator('.defect-overview-duplicate').count(),1);
+ assert.ok(await page.locator('#defect-duplicate-confirm').isVisible());
+ await page.locator('#defect-submit').click();
+ assert.match(await page.locator('#defect-status').textContent(),/Bitte zuerst prüfen/);
+ assert.equal(await page.evaluate(()=>defectDemoGet().length),11);
+ await page.locator('#defect-location').selectOption('3');
+ assert.ok(await page.locator('#defect-duplicate-confirm').isHidden());
+ await page.locator('#defect-close').click();
+ await page.evaluate(()=>localStorage.removeItem('tennilo-defect-book-v1'));
  // A complete maintenance report can be entered using only on-screen keys.
  await page.evaluate(()=>defectOpen());
  await page.locator('#defect-description').click();

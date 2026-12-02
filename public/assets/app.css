@@ -1724,3 +1724,49 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .h
  html[data-demo-edition] #screen .hour-map-art{min-height:300px;aspect-ratio:1.4}
  html[data-demo-edition] #screen .hour-map-layout{grid-template-rows:auto auto}
 }
+
+/* Maintenance book: separate entry and live report overview, independently scrollable. */
+#defect-dialog{box-sizing:border-box;width:min(1560px,96vw);max-width:96vw;max-height:94dvh;padding:clamp(.65rem,1.3vw,1.2rem)}
+#defect-dialog .defect-layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);align-items:stretch;gap:clamp(.65rem,1.2vw,1.1rem);margin-top:.65rem;min-width:0}
+#defect-dialog .defect-entry{min-width:0}
+#defect-dialog #defect-form{margin:0}
+#defect-dialog .defect-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:.65rem}
+#defect-dialog .defect-fields{gap:.3rem}
+#defect-dialog .defect-fields>label,#defect-dialog .defect-fields legend{font-size:.84rem}
+#defect-dialog .defect-fields select,#defect-dialog .defect-fields textarea,#defect-dialog .defect-fields input:not([type=checkbox]){font-size:clamp(.88rem,1.2vw,1.1rem);padding:.4rem}
+#defect-dialog .defect-fields textarea{min-height:60px;height:clamp(60px,10dvh,90px)}
+#defect-dialog #defect-categories{gap:.25rem;margin:.2rem 0}
+#defect-dialog .defect-chip{min-height:40px;padding:.3rem;font-size:clamp(.68rem,.85vw,.8rem)}
+#defect-dialog #defect-sketch-wrap h3{font-size:clamp(.95rem,1.4vw,1.2rem)}
+#defect-dialog #defect-sketch-help,#defect-dialog #defect-privacy{font-size:.73rem;margin:.3rem 0}
+#defect-dialog #defect-sketch .defect-court-svg{max-height:35dvh}
+#defect-dialog #defect-status:empty{display:none}
+#defect-dialog #defect-status{margin:.4rem 0 0}
+#defect-dialog #defect-overview{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0;padding:.65rem;max-height:min(67dvh,560px)}
+#defect-dialog .defect-overview-head{flex:0 0 auto}
+#defect-dialog #defect-overview-focus{flex:none;color:var(--muted);font-size:.8rem;margin:.1rem 0 .45rem;line-height:1.3}
+#defect-dialog #defect-overview-focus:empty{display:none}
+#defect-dialog #defect-overview-focus.has-matches{color:var(--cyan);font-weight:650}
+#defect-dialog #defect-overview-list{display:flex;flex-direction:column;gap:.4rem;max-height:none;min-height:0;flex:1;overflow-y:auto;scrollbar-gutter:stable;align-items:stretch}
+#defect-dialog .defect-overview-row{flex:none;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .4rem;padding:.45rem;min-width:0}
+#defect-dialog .defect-overview-row>div{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+#defect-dialog .defect-overview-row .defect-work-status{grid-column:2;grid-row:1;align-self:start;justify-self:end}
+#defect-dialog .defect-overview-date{grid-column:1/-1;grid-row:2;text-align:right;font-size:.7rem}
+#defect-dialog .defect-overview-match{border-color:var(--cyan);background:var(--panel);box-shadow:inset 4px 0 0 var(--cyan)}
+#defect-dialog .defect-overview-match>div>strong{color:var(--cyan)}
+#defect-dialog .defect-overview-duplicate{border-width:2px;box-shadow:inset 4px 0 0 var(--cyan)}
+#defect-dialog .defect-duplicate-note{color:var(--cyan);font-weight:700;font-size:.72rem}
+#defect-dialog .defect-duplicate-confirm{display:flex;align-items:center;gap:.45rem;padding:.3rem .5rem;margin:.35rem 0;border:1px solid var(--cyan);border-radius:6px;color:var(--cyan);font-size:.8rem;cursor:pointer}
+#defect-dialog .defect-duplicate-confirm[hidden]{display:none}
+#defect-dialog .defect-duplicate-confirm input{width:20px;height:20px;flex:none;accent-color:var(--cyan)}
+@media(max-width:1050px){
+ #defect-dialog .defect-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ #defect-dialog .defect-grid{grid-template-columns:minmax(0,1fr)}
+ #defect-dialog #defect-overview{max-height:68dvh;position:sticky;top:0}
+}
+@media(max-width:700px),(orientation:portrait){
+ #defect-dialog .defect-layout{grid-template-columns:minmax(0,1fr)}
+ #defect-dialog .defect-entry{order:2}
+ #defect-dialog #defect-overview{order:1;position:static;max-height:28dvh}
+ #defect-dialog #defect-sketch .defect-court-svg{max-height:none}
+}
