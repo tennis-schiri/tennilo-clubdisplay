@@ -2092,9 +2092,27 @@ function defectDamageZones(strokes){
 }
 function defectOverviewMini(b){
   if(!defectIsCourt(b.location))return '';
+  const shared=Array.isArray(b.sharedSketch)?b.sharedSketch:(!pilot&&b.shareSketch===true?b.strokes:null);
+  if(Array.isArray(shared)&&shared.length)return '<figure class="defect-overview-sketch">'+defectCourtSvg(shared)+'</figure>';
   const zones=Array.isArray(b.damageZones)?b.damageZones:(!pilot?defectDamageZones(b.strokes):[]);
-  const marks=[...new Set(zones.filter(z=>Number.isInteger(z)&&z>=0&&z<32))].map(z=>'<circle cx="'+((z%8+.5)*125)+'" cy="'+((Math.floor(z/8)+.5)*140)+'" r="44" fill="#e93b39" fill-opacity=".72" stroke="#fff" stroke-width="9"/>').join('');
-  return '<figure class="defect-overview-sketch">'+defectCourtSvg().replace('</svg>','<g class="defect-mini-zones">'+marks+'</g></svg>')+'</figure>';
+  const valid=[...new Set(zones.filter(z=>Number.isInteger(z)&&z>=0&&z<32))];
+  const pending=new Set(valid),groups=[];
+  while(pending.size){
+    const first=pending.values().next().value,group=[first];pending.delete(first);
+    for(let i=0;i<group.length;i++){
+      const n=group[i],x=n%8,y=Math.floor(n/8);
+      for(const z of [...pending])if(Math.abs(z%8-x)+Math.abs(Math.floor(z/8)-y)===1){pending.delete(z);group.push(z);}
+    }
+    groups.push(group);
+  }
+  const outlines=groups.map(g=>{
+    const xs=g.map(z=>z%8),ys=g.map(z=>Math.floor(z/8));
+    const x0=Math.min(...xs)*125,x1=(Math.max(...xs)+1)*125,y0=Math.min(...ys)*140,y1=(Math.max(...ys)+1)*140;
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)*.47,ry=(y1-y0)*.47;
+    const geom=' cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'"';
+    return '<ellipse'+geom+' fill="none" stroke="#fff" stroke-width="23"/><ellipse'+geom+' fill="none" stroke="#f33232" stroke-width="15"/>';
+  }).join('');
+  return '<figure class="defect-overview-sketch">'+defectCourtSvg().replace('</svg>','<g class="defect-mini-zones">'+outlines+'</g></svg>')+'</figure>';
 }
 function defectOverviewRender(resetScroll=false){
   if(!defectDialog.open)return;
@@ -2149,6 +2167,8 @@ function defectUpdateDrawing(){
   if(target)target.innerHTML=defectStrokeMarkup(defectStrokes);
   $('defect-undo').disabled=!defectStrokes.length||defectBusy;
   $('defect-clear').disabled=!defectStrokes.length||defectBusy;
+  $('defect-share-sketch').hidden=!defectStrokes.length;
+  if(!defectStrokes.length)$('defect-share-ack').checked=false;
 }
 function defectResetSketch(){
   defectStrokes=[];defectPointer=null;
@@ -2176,12 +2196,14 @@ function defectOpen(){
   $('defect-undo').textContent=tr('Rückgängig','Undo');$('defect-clear').textContent=tr('Markierungen löschen','Clear marks');
   $('defect-description-label').textContent=tr('Beschreibung','Description');$('defect-description').placeholder=tr('Was ist zu tun? Wo genau?','What needs fixing? Where exactly?');
   $('defect-name-label').textContent=tr('Name (freiwillig)','Name (optional)');$('defect-name').placeholder=tr('Dein Name','Your name');
-  $('defect-privacy').textContent=tr('Ort, Kategorie, Bearbeitungsstand und ungefähre Schadensbereiche sind sichtbar. Beschreibung, Name und Originalskizze bleiben intern.','Location, category, status and approximate damage areas are visible. Description, name and original drawing remain private.');
+  $('defect-privacy').textContent=tr('Ort, Kategorie, Bearbeitungsstand und Schadensbereiche sind sichtbar. Die Originalskizze wird nur mit Freigabe gezeigt. Name und Beschreibung bleiben intern.','Location, category, status and damage areas are visible. Original drawings are shown only with permission. Names and descriptions stay private.');
   $('defect-submit').textContent=tr('Meldung abschicken','Submit report');$('defect-submit').disabled=false;
   $('defect-close').textContent=tr('Schließen','Close');
   $('defect-overview-title').textContent=tr('Aktuelle Meldungen','Current reports');$('defect-overview-count').textContent='–';$('defect-overview-list').textContent=tr('Wird geladen …','Loading …');$('defect-new-title').textContent=tr('Neue Meldung','New report');
   defectOverviewRows=null;defectDuplicateSignature='';$('defect-overview-focus').textContent='';$('defect-overview-focus').classList.remove('has-matches');$('defect-duplicate-confirm').hidden=true;$('defect-duplicate-ack').checked=false;
   $('defect-duplicate-label').textContent=tr('Das ist ein weiterer, noch nicht gemeldeter Schaden.','This is a different issue that has not been reported.');
+  $('defect-share-label').textContent=tr('Meine Skizze darf öffentlich angezeigt werden (keine persönlichen Angaben einzeichnen).','My drawing may be displayed publicly (do not draw personal information).');
+  $('defect-share-ack').checked=false;
   defectResetSketch();defectDialog.showModal();defectOverviewRefresh();defectLastInput=Date.now();infoInput();
 }
 
@@ -2283,7 +2305,7 @@ defectForm.addEventListener('submit',async e=>{
   const categories=[...$('defect-categories').querySelectorAll('input:checked')].map(x=>x.value),description=$('defect-description').value.trim(),name=$('defect-name').value.trim();
   if(!categories.length&&!description){defectStatus.textContent=tr('Bitte mindestens eine Kategorie auswählen oder den Schaden beschreiben.','Choose at least one category or describe the damage.');return;}
   if(!$('defect-duplicate-confirm').hidden&&!$('defect-duplicate-ack').checked){defectStatus.textContent=tr('Bitte zuerst prüfen, ob der Schaden bereits gemeldet wurde.','Please check whether the issue has already been reported.');$('defect-duplicate-ack').focus();return;}
-  const body={id:defectId,location:defectLocation.value,categories,description,name,strokes:defectIsCourt(defectLocation.value)?defectStrokes:[]};
+  const body={id:defectId,location:defectLocation.value,categories,description,name,strokes:defectIsCourt(defectLocation.value)?defectStrokes:[],shareSketch:defectIsCourt(defectLocation.value)&&defectStrokes.length>0&&$('defect-share-ack').checked};
   defectBusy=true;$('defect-submit').disabled=true;$('defect-close').disabled=true;defectStatus.textContent=tr('Meldung wird gespeichert …','Saving report …');
   try{
     if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
@@ -2340,6 +2362,12 @@ setInterval(()=>{if(productDialog.open&&Date.now()-productLastInput>=60000)produ
 
 /* Caretaker session: no live token or PIN in persistent browser storage. */
 const cwPanel=$('caretaker-view'),cwForm=$('caretaker-form'),cwPin=$('caretaker-pin'),cwContent=$('caretaker-content'),cwStatus=$('caretaker-status');
+let cwPinDigits='';
+function cwSetPin(value){
+  cwPinDigits=String(value).replace(/[^0-9]/g,'').slice(0,20);
+  cwPin.textContent='●'.repeat(cwPinDigits.length);
+  cwPin.setAttribute('aria-label',tr('PIN-Ziffern eingegeben: ','PIN digits entered: ')+cwPinDigits.length);
+}
 let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={},cwLoginAt=0,cwPage='start',cwPageIndex=0,cwArchive=false;
 function cwActive(){return view==='caretaker'&&!cwPanel.hidden;}
 const cwHeaderInert=new Map();
@@ -2510,14 +2538,14 @@ async function cwRefresh(){
 function cwClose(){
   const token=cwToken,wasOpen=cwActive();
   cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwSetBookingExpanded(false);cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
-  cwContent.replaceChildren();cwPin.value='';cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
+  cwContent.replaceChildren();cwSetPin('');cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
   if(wasOpen){cwPanel.hidden=true;document.body.classList.remove('caretaker-active');cwLockHeader(false);}
   if(pilot&&token)cwCall('logout',{},token).catch(()=>{});
   if(wasOpen){go('info');if(pilot)refreshOccupancy();$('caretaker-launch').focus({preventScroll:true});}
 }
 function cwOpen(){
   if(demoBasic||nightActive||premiereActive||cwActive()||adminDialog.open)return;
-  cwGeneration++;cwForm.hidden=false;cwStatus.textContent='';cwContent.replaceChildren();cwPin.value='';$('caretaker-title').textContent=cwText('Platzwart-Modus','Caretaker mode');
+  cwGeneration++;cwForm.hidden=false;cwStatus.textContent='';cwContent.replaceChildren();cwSetPin('');$('caretaker-title').textContent=cwText('Platzwart-Modus','Caretaker mode');
   $('caretaker-label').textContent=cwText('Platzwart- oder Admin-PIN','Caretaker or admin PIN');
   $('caretaker-keypad').setAttribute('aria-label',cwText('PIN-Ziffernfeld','PIN keypad'));
   $('caretaker-keypad').querySelector('[data-cw-pin-key="clear"]').setAttribute('aria-label',cwText('PIN löschen','Clear PIN'));
@@ -2535,15 +2563,22 @@ $('caretaker-keypad').addEventListener('click',e=>{
   const key=e.target.closest('[data-cw-pin-key]');
   if(!key||!cwActive()||cwForm.hidden||cwBusy)return;
   const digit=key.dataset.cwPinKey;
-  if(digit==='clear')cwPin.value='';
-  else if(digit==='backspace')cwPin.value=cwPin.value.slice(0,-1);
-  else if(/^[0-9]$/.test(digit)&&cwPin.value.length<20)cwPin.value+=digit;
+  if(digit==='clear')cwSetPin('');
+  else if(digit==='backspace')cwSetPin(cwPinDigits.slice(0,-1));
+  else if(/^[0-9]$/.test(digit))cwSetPin(cwPinDigits+digit);
   cwStatus.textContent='';
   infoInput();
 });
-cwForm.addEventListener('submit',async e=>{
-  e.preventDefault();if(cwBusy||!cwActive())return;
-  const pin=cwPin.value;cwPin.value='';const gen=cwGeneration,started=Date.now();
+cwForm.addEventListener('keydown',e=>{
+  if(!cwActive()||cwForm.hidden||cwBusy||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();cwSetPin(cwPinDigits+e.key);}
+  else if(e.key==='Backspace'){e.preventDefault();cwSetPin(cwPinDigits.slice(0,-1));}
+  else if(e.key==='Enter'&&e.target===cwPin){e.preventDefault();$('caretaker-submit').click();}
+});
+$('caretaker-submit').addEventListener('click',async e=>{
+  e.preventDefault();if(cwBusy||!cwActive()||cwForm.hidden)return;
+  if(cwPinDigits.length<6){cwStatus.textContent=tr('Bitte mindestens sechs PIN-Ziffern eingeben.','Enter at least six PIN digits.');return;}
+  const pin=cwPinDigits;cwSetPin('');const gen=cwGeneration,started=Date.now();
   cwBusy=true;$('caretaker-submit').disabled=true;cwStatus.textContent=cwText('Prüfe …','Checking …');
   try{
     if(!pilot){if(pin!=='123456')throw Error('pin');cwToken='demo';}

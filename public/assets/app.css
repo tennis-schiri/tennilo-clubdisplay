@@ -1779,3 +1779,9 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .h
 #defect-dialog .defect-overview-sketch{grid-column:2;grid-row:1/4;align-self:center;min-width:0;margin:0}
 #defect-dialog .defect-overview-sketch svg{display:block;width:100%;height:auto;border-radius:4px;pointer-events:none}
 @media(max-width:700px){#defect-dialog .defect-overview-row.has-court-sketch{grid-template-columns:minmax(0,1fr) 92px}}
+
+/* PIN display is not a browser password field. The real digits exist only in transient JS state. */
+#caretaker-form #caretaker-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+#caretaker-form #caretaker-label{grid-column:1/-1}
+#defect-dialog #defect-share-sketch{margin:.25rem 0;font-size:.75rem}
+#defect-dialog .defect-overview-sketch .defect-strokes{filter:drop-shadow(0 0 1px #fff)}

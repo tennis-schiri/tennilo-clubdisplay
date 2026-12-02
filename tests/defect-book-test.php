@@ -12,8 +12,11 @@ if(cw_defects($db)[0]['workStatus']!=='new'||!cw_defect_status($db,$b['id'],'see
 if(!cw_defect_status($db,$b['id'],'working')||cw_defects($db)[0]['workStatus']!=='working'||cw_defect_status($db,$b['id'],'invalid'))throw new RuntimeException('working status');
 $public=cw_defect_public($db);
 if(count($public)!==1||$public[0]['workStatus']!=='working'||array_keys($public[0])!==['location','categories','created','workStatus','damageZones']||$public[0]['damageZones']!==[7,8,17])throw new RuntimeException('public projection');
+if(isset($public[0]['sharedSketch']))throw new RuntimeException('legacy sketch remains private');
 if(!cw_defect_done($db,$b['id'],'caretaker',$now+60)||cw_defects($db)||count(cw_defects($db,true))!==1||cw_defect_done($db,$b['id'],'admin',$now+61))throw new RuntimeException('completion');
 if(cw_defect_public($db)||cw_defect_status($db,$b['id'],'seen'))throw new RuntimeException('completed issue excluded');
 for($i=0;$i<19;$i++){ $b['id']=str_pad(dechex($i+1),32,'0',STR_PAD_LEFT);if(cw_defect_add($db,$b,'source',$now)!=='saved')throw new RuntimeException('rate count');}
 $b['id']=str_repeat('f',32);if(cw_defect_add($db,$b,'source',$now)!=='rate')throw new RuntimeException('rate limit');
+$consentDb=cw_db(':memory:');$consent=$b;$consent['shareSketch']=true;
+if(cw_defect_add($consentDb,$consent,'source',$now)!=='saved'||cw_defect_public($consentDb)[0]['sharedSketch']!==$consent['strokes'])throw new RuntimeException('explicit sketch permission');
 echo "Defect book: anonymous report, drawing validation, duplicate prevention, completion and rate limit OK\n";

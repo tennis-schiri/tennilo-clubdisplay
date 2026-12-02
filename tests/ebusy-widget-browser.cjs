@@ -178,7 +178,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await publicReports.locator('.defect-overview-row').count(),11);
  assert.equal(await publicReports.locator('.defect-overview-match').count(),2);
  assert.equal(await publicReports.locator('.defect-overview-sketch').count(),11);
- assert.equal(await publicReports.locator('.defect-overview-sketch .defect-mini-zones circle').count(),2);
+ assert.equal(await publicReports.locator('.defect-overview-sketch .defect-mini-zones ellipse').count(),4);
  assert.equal(await publicReports.locator('.defect-overview-sketch [id="defect-draw"]').count(),0);
  assert.equal(await publicReports.locator('.defect-overview-row').first().getAttribute('data-defect-location'),'1');
  assert.ok((await page.locator('#defect-overview').boundingBox()).x>(await reportForm.boundingBox()).x);
@@ -223,12 +223,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await keypad.locator('[data-cw-pin-key]').count(),12);
  await keypad.locator('[data-cw-pin-key="0"]').click();
  await keypad.locator('[data-cw-pin-key="clear"]').click();
- assert.equal(await page.locator('#caretaker-pin').inputValue(),'');
+ assert.equal(await page.locator('#caretaker-pin').textContent(),'');
  for(const digit of ['1','2','3','4','5','9'])await keypad.locator('[data-cw-pin-key="'+digit+'"]').click();
  await keypad.locator('[data-cw-pin-key="backspace"]').click();
  await keypad.locator('[data-cw-pin-key="6"]').click();
- assert.equal(await page.locator('#caretaker-pin').inputValue(),'123456');
- assert.equal(await page.locator('#caretaker-pin').getAttribute('type'),'password');
+ assert.equal(await page.locator('#caretaker-pin').textContent(),'●●●●●●');
+ assert.equal(await page.locator('#caretaker-view input[type="password"]').count(),0);
  assert.ok(await keypad.locator('[data-cw-pin-key="1"]').evaluate(e=>e.getBoundingClientRect().height>=44));
  await page.locator('#caretaker-submit').click();
  await page.locator('#caretaker-nav').waitFor();
@@ -269,6 +269,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#cw-expand').click();assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'false');
  await page.locator('#cw-expand').click();assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'true');
  await page.locator('#caretaker-nav [data-cw-page="end"]').click();assert.equal(await page.locator('#caretaker-view').isHidden(),true);assert.equal(await page.locator('#nav').isVisible(),true);
- await page.locator('#caretaker-launch').click();await page.locator('#caretaker-pin').fill('123456');await page.locator('#caretaker-submit').click();await page.clock.fastForward(301000);assert.equal(await page.locator('#caretaker-view').isHidden(),true);
+ await page.locator('#caretaker-launch').click();await page.locator('#caretaker-pin').focus();await page.keyboard.type('123456');await page.locator('#caretaker-submit').click();await page.clock.fastForward(301000);assert.equal(await page.locator('#caretaker-view').isHidden(),true);
  console.log('Official widget and hall expansion; caretaker desktop pagination, mobile scrolling, completion and timeout OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
