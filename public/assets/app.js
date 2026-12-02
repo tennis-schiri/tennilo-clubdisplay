@@ -2741,6 +2741,8 @@ function syncShowcaseLaunch(now=Date.now()){
   const b=$('showcase-launch');if(!b)return;
   b.hidden=!showcaseAvailable(now);
   b.textContent=tr('Demo starten','Start demo');
+  const shortcut=$('showcase-shortcut');
+  if(shortcut){shortcut.hidden=!pilot;shortcut.setAttribute('aria-label',tr('NTC-Demo öffnen','Open NTC demo'));}
 }
 function showcaseWeather(){
   const n=Math.floor(Date.now()/1000),date=new Date();
@@ -2762,8 +2764,8 @@ function showcaseNuscore(){
   $('nuscore-demo-content').innerHTML='<div class="panel"><h2>NTC 93 – TC Beispielpark</h2><p>Einzel 1 · Demo</p><label>1. Satz <input type="text" value="6:4"></label> <label>2. Satz <input type="text" value="3:2"></label><p>'+tr('Beispiel für die digitale Ergebniseingabe.','Example digital score entry.')+'</p></div>';
   nuscoreDialog.showModal();
 }
-function startShowcase(){
-  if(!showcaseAvailable()||showcaseOuterActive||premiereActive||view==='caretaker'||adminDialog.open||matchReportActive()||$('product-dialog').open||(view==='courts'&&interactiveCourtMode()))return;
+function startShowcase(manual=false){
+  if(!pilot||(!showcaseAvailable()&&manual!==true)||showcaseOuterActive||premiereActive||view==='caretaker'||adminDialog.open||matchReportActive()||$('product-dialog').open||(view==='courts'&&interactiveCourtMode()))return;
   if(nightActive)leaveNightMode(true);
   showcaseOuterActive=true;
   const dialog=$('showcase-dialog'),frame=document.createElement('iframe');
@@ -2796,7 +2798,8 @@ function showcaseScene(key){
   if(screens.includes(key)&&key!=='info'){go('info');slide=screens.indexOf(key);started=Date.now();render();toggleInfoPause();return;}
   go(['home','courts','court-hour-map','calendar','teams','weather','news','partners','info'].includes(key)?key:'info');
 }
-$('showcase-launch').addEventListener('click',startShowcase);
+$('showcase-launch').addEventListener('click',()=>startShowcase());
+$('showcase-shortcut').addEventListener('click',()=>startShowcase(true));
 $('showcase-stop').addEventListener('click',stopShowcase);
 $('showcase-dialog').addEventListener('cancel',e=>{e.preventDefault();stopShowcase();});
 $('showcase-dialog').addEventListener('close',()=>{if(showcaseOuterActive)stopShowcase();});

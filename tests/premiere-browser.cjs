@@ -59,6 +59,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.locator('#showcase-dialog').isHidden());assert.equal(await page.locator('#showcase-frame').count(),0);
  await page.clock.setFixedTime(new Date('2026-12-06T16:01:00+01:00'));
  await page.evaluate(()=>syncShowcaseLaunch());assert.ok(await page.locator('#showcase-launch').isHidden());
- await page.goto('https://clubdisplay.tennilo.de/?premiere=1');assert.ok(await page.locator('#premiere-launch').isHidden());
+ const shortcut=page.locator('#showcase-shortcut');
+ assert.ok(await shortcut.isVisible());
+ assert.ok((await shortcut.boundingBox()).x>(await page.locator('footer .version').boundingBox()).x);
+ await shortcut.click();assert.ok(await page.locator('#showcase-dialog').isVisible());
+ assert.match(await page.frameLocator('#showcase-frame').locator('#demo').textContent(),/VORFÜHRUNG/);
+ assert.ok(await page.frameLocator('#showcase-frame').locator('#showcase-shortcut').isHidden());
+ await page.locator('#showcase-stop').click();
+ assert.ok(await page.locator('#showcase-launch').isHidden());
+ await page.goto('https://clubdisplay.tennilo.de/?premiere=1');assert.ok(await page.locator('#premiere-launch').isHidden());assert.ok(await page.locator('#showcase-shortcut').isHidden());
  console.log('NTC premiere: manual launch, autoplay, pause, feedback QR, intro, exit and demo isolation');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
