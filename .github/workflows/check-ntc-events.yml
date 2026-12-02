@@ -25,6 +25,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Neue NTC-Website und Kalender-Schnittstellen prüfen
+        run: |
+          python3 - <<'PY'
+          import urllib.request, re, json
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          class Links(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  u=a.get('href') or a.get('src') or ''
+                  if u and (tag=='script' or re.search(r'termin|event|kalender|calendar|\.ics|\.json|api',u,re.I)):
+                      print('LINK:',urljoin(base,u))
+          for path in ['/', '/termine/', '/events/', '/wp-json/tribe/events/v1/events?per_page=3']:
+              base='https://neu.ntc93.de'+path
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(base,headers={'User-Agent':'TENNILO ClubDisplay calendar diagnostic'}),timeout=15) as res:
+                      raw=res.read(500000).decode('utf-8','replace')
+                      print('SOURCE:',res.url,res.status,res.headers.get('Content-Type'),len(raw))
+                      if 'json' in res.headers.get('Content-Type',''):
+                          data=json.loads(raw); print('JSON:',json.dumps(data,ensure_ascii=False)[:4000])
+                      else:
+                          Links().feed(raw)
+                          for m in re.finditer(r'.{0,80}(?:application/ld\+json|fetch\(|\.json|\.ics|data-event|wp-json).{0,180}',raw,re.I): print('HINT:',m.group()[:260])
+              except Exception as e: print('SOURCE ERROR:',base,str(e))
+          PY
       - name: WordPress-Quelle und Display-Feed vergleichen
         env:
           EVENT_DATE: ${{ inputs.date || '2027-06-01' }}
