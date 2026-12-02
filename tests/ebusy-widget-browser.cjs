@@ -170,14 +170,18 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    {id:'a',location:'2',categories:['net'],created:1795940000,doneAt:null},
    {id:'b',location:'1',categories:['surface'],created:1795940001,doneAt:null,strokes:[[[100,200],[120,230]],[[900,100]]]},
    {id:'c',location:'1',categories:['net'],created:1795940002,doneAt:null},
+   {id:'done-recent',location:'2',categories:['net'],created:1795940000,doneAt:Math.floor(Date.now()/1000)-86400},
+   {id:'done-old',location:'2',categories:['net'],created:1795940000,doneAt:Math.floor(Date.now()/1000)-14*86400},
    ...Array.from({length:8},(_,i)=>({id:'extra'+i,location:'3',categories:['line'],created:1795940003+i,doneAt:null}))
  ])));
  await page.evaluate(()=>defectOpen());
  const publicReports=page.locator('#defect-overview-list'),reportForm=page.locator('#defect-form');
  await publicReports.locator('.defect-overview-row').first().waitFor();
- assert.equal(await publicReports.locator('.defect-overview-row').count(),11);
+ assert.equal(await publicReports.locator('.defect-overview-row').count(),12);
+ assert.equal(await publicReports.locator('.defect-state-done').count(),1);
+ assert.equal(await publicReports.locator('.defect-overview-row').last().locator('.defect-work-done').count(),1);
  assert.equal(await publicReports.locator('.defect-overview-match').count(),2);
- assert.equal(await publicReports.locator('.defect-overview-sketch').count(),11);
+ assert.equal(await publicReports.locator('.defect-overview-sketch').count(),12);
  assert.equal(await publicReports.locator('.defect-overview-sketch .defect-mini-zones ellipse').count(),4);
  assert.equal(await publicReports.locator('.defect-overview-sketch [id="defect-draw"]').count(),0);
  assert.equal(await publicReports.locator('.defect-overview-row').first().getAttribute('data-defect-location'),'1');
@@ -191,7 +195,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.locator('#defect-duplicate-confirm').isVisible());
  await page.locator('#defect-submit').click();
  assert.match(await page.locator('#defect-status').textContent(),/Bitte zuerst prüfen/);
- assert.equal(await page.evaluate(()=>defectDemoGet().length),11);
+ assert.equal(await page.evaluate(()=>defectDemoGet().length),13);
  await page.locator('#defect-location').selectOption('3');
  assert.ok(await page.locator('#defect-duplicate-confirm').isHidden());
  await page.locator('#defect-close').click();

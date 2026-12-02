@@ -1785,3 +1785,19 @@ body.fixed-screen.hour-map-screen #screen .fit-content[data-hour-map-natural] .h
 #caretaker-form #caretaker-label{grid-column:1/-1}
 #defect-dialog #defect-share-sketch{margin:.25rem 0;font-size:.75rem}
 #defect-dialog .defect-overview-sketch .defect-strokes{filter:drop-shadow(0 0 1px #fff)}
+
+/* Consistent, distinct status colours; selection keeps its own yellow outline. */
+.defect-state-new{--defect-state-color:#ff8f85}
+.defect-state-seen{--defect-state-color:#9cd5ec}
+.defect-state-working{--defect-state-color:#f0d56f}
+.defect-state-done{--defect-state-color:#a9d8a4}
+.defect-work-new{background:#ff8f85;color:#401b19}
+.defect-work-seen{background:#9cd5ec;color:#153a4a}
+.defect-work-working{background:#f0d56f;color:#39320b}
+.defect-work-done{background:#a9d8a4;color:#214324}
+#defect-dialog .defect-overview-row[class*="defect-state-"],#caretaker-view .cw-issue[class*="defect-state-"]{border-left:4px solid var(--defect-state-color)}
+#defect-dialog .defect-overview-match{box-shadow:0 0 0 1px var(--cyan)}
+#defect-dialog .defect-overview-duplicate{box-shadow:0 0 0 1px var(--cyan)}
+#defect-overview-summary{font-size:.75rem;color:var(--muted);margin:0 0 .35rem;flex:none}
+#defect-overview-legend{display:flex;flex-wrap:wrap;gap:.22rem;margin:0 0 .45rem;flex:none}
+#defect-overview-legend .defect-work-status{font-size:.65rem;padding:.14rem .3rem}

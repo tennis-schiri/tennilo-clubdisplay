@@ -109,12 +109,16 @@ function cw_damage_zones(string $location, $strokes):array{
     $out=array_keys($zones);sort($out,SORT_NUMERIC);return $out;
 }
 // Public projection: sketches explicitly released at submission only; existing private sketches stay private.
-function cw_defect_public(PDO $db):array{
-    $rows=$db->query('SELECT location,categories,created,workStatus,strokes,shareSketch FROM defects WHERE doneAt IS NULL ORDER BY created,id')->fetchAll(PDO::FETCH_ASSOC);
+function cw_defect_public(PDO $db,?int $now=null):array{
+    $now=$now??time();
+    $q=$db->prepare('SELECT location,categories,created,workStatus,strokes,shareSketch,doneAt FROM defects WHERE doneAt IS NULL OR doneAt>? ORDER BY CASE WHEN doneAt IS NULL THEN 0 ELSE 1 END, CASE WHEN doneAt IS NULL THEN created ELSE -doneAt END,id');
+    $q->execute([$now-14*86400]);
+    $rows=$q->fetchAll(PDO::FETCH_ASSOC);
     $allowed=['line','surface','hose','net','fence','other'];
     foreach($rows as &$b){
         $b['categories']=array_values(array_intersect(json_decode($b['categories'],true)?:[],$allowed));
-        $b['workStatus']=in_array($b['workStatus'],['new','seen','working'],true)?$b['workStatus']:'new';
+        $b['doneAt']=$b['doneAt']===null?null:(int)$b['doneAt'];
+        $b['workStatus']=$b['doneAt']!==null?'done':(in_array($b['workStatus'],['new','seen','working'],true)?$b['workStatus']:'new');
         $b['created']=(int)$b['created'];
         $drawing=json_decode($b['strokes'],true);
         $b['damageZones']=cw_damage_zones($b['location'],$drawing);

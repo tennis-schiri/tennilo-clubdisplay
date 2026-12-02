@@ -11,10 +11,13 @@ foreach([['location'=>'H3'],['strokes'=>[[[1001,0]]]],['strokes'=>[[['1',0]]]],[
 if(cw_defects($db)[0]['workStatus']!=='new'||!cw_defect_status($db,$b['id'],'seen')||cw_defects($db)[0]['workStatus']!=='seen')throw new RuntimeException('seen status');
 if(!cw_defect_status($db,$b['id'],'working')||cw_defects($db)[0]['workStatus']!=='working'||cw_defect_status($db,$b['id'],'invalid'))throw new RuntimeException('working status');
 $public=cw_defect_public($db);
-if(count($public)!==1||$public[0]['workStatus']!=='working'||array_keys($public[0])!==['location','categories','created','workStatus','damageZones']||$public[0]['damageZones']!==[7,8,17])throw new RuntimeException('public projection');
+if(count($public)!==1||$public[0]['workStatus']!=='working'||array_keys($public[0])!==['location','categories','created','workStatus','doneAt','damageZones']||$public[0]['damageZones']!==[7,8,17])throw new RuntimeException('public projection');
 if(isset($public[0]['sharedSketch']))throw new RuntimeException('legacy sketch remains private');
 if(!cw_defect_done($db,$b['id'],'caretaker',$now+60)||cw_defects($db)||count(cw_defects($db,true))!==1||cw_defect_done($db,$b['id'],'admin',$now+61))throw new RuntimeException('completion');
-if(cw_defect_public($db)||cw_defect_status($db,$b['id'],'seen'))throw new RuntimeException('completed issue excluded');
+$recent=cw_defect_public($db,$now+60+14*86400-1);
+if(count($recent)!==1||$recent[0]['workStatus']!=='done'||$recent[0]['doneAt']!==$now+60)throw new RuntimeException('recent completion remains visible');
+if(cw_defect_public($db,$now+60+14*86400)||cw_defect_status($db,$b['id'],'seen'))throw new RuntimeException('completed issue excluded after 14 days');
+if(count(cw_defects($db,true))!==1)throw new RuntimeException('private archive retained');
 for($i=0;$i<19;$i++){ $b['id']=str_pad(dechex($i+1),32,'0',STR_PAD_LEFT);if(cw_defect_add($db,$b,'source',$now)!=='saved')throw new RuntimeException('rate count');}
 $b['id']=str_repeat('f',32);if(cw_defect_add($db,$b,'source',$now)!=='rate')throw new RuntimeException('rate limit');
 $consentDb=cw_db(':memory:');$consent=$b;$consent['shareSketch']=true;
