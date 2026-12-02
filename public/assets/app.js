@@ -2155,7 +2155,7 @@ function defectOpen(){
   $('defect-categories-label').textContent=tr('Was ist kaputt? (Mehrfachauswahl)','What is damaged? (Select all that apply)');
   $('defect-categories').innerHTML=Object.keys(defectKinds).map(k=>'<label class="defect-chip"><input type="checkbox" name="category" value="'+k+'"><span>'+esc(defectKindLabel(k))+'</span></label>').join('');
   $('defect-sketch-title').textContent=tr('Schadensstelle(n) markieren','Mark damaged area(s)');
-  $('defect-sketch-help').textContent=tr('Mit dem Finger oder der Maus einkreisen oder antippen. Die Skizze ist schematisch; bei Bedarf die Lage im Text genauer beschreiben.','Circle or tap with your finger or mouse. The drawing is schematic; describe the exact location below if needed.');
+  $('defect-sketch-help').textContent=tr('Schadensstelle mit dem Finger antippen oder einkreisen. Bei Bedarf die genaue Lage in der Beschreibung ergänzen.','Tap or circle the damaged area with your finger. Add the exact location in the description if needed.');
   $('defect-undo').textContent=tr('Rückgängig','Undo');$('defect-clear').textContent=tr('Markierungen löschen','Clear marks');
   $('defect-description-label').textContent=tr('Beschreibung','Description');$('defect-description').placeholder=tr('Was ist zu tun? Wo genau?','What needs fixing? Where exactly?');
   $('defect-name-label').textContent=tr('Name (freiwillig)','Name (optional)');$('defect-name').placeholder=tr('Dein Name','Your name');
