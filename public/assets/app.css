@@ -1945,3 +1945,50 @@ body.ntc-live.hour-map-screen .hour-map-roster>.hour-map-time{display:block;flex
  html[data-demo-edition] .greeting-court-summary span{font-size:clamp(.7rem,2dvh,1.05rem);padding:.2em .45em}
  html[data-demo-edition] .greeting-farewell{font-size:clamp(.65rem,1.65dvh,.9rem)}
 }
+
+/* Occasion slides: restrained editorial typography and scalable, local artwork.
+   The normal information chrome and navigation remain unchanged. */
+.greeting-hero.occasion-panel{--occasion-accent:#a8d7cf;--occasion-glow:#234c4e;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;justify-content:stretch;gap:clamp(.65rem,2.4vw,2.8rem);padding:clamp(.8rem,3vw,3rem);position:relative;isolation:isolate;text-align:left;overflow:hidden;background:radial-gradient(ellipse at 87% 48%,var(--occasion-glow),transparent 62%),linear-gradient(120deg,#102b31,#091d26);border:1px solid color-mix(in srgb,var(--occasion-accent) 42%,#183337);border-radius:16px;min-height:0}
+.greeting-hero.occasion-panel::before{content:"";position:absolute;inset:12px;border:1px solid #ffffff0c;border-radius:10px;z-index:-1;pointer-events:none}
+.occasion-panel .occasion-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(.35rem,1.7dvh,1.2rem);min-width:0;min-height:0;position:relative;z-index:1}
+.occasion-panel .occasion-kicker{font-size:clamp(.68rem,1.1vw,1.12rem);font-weight:750;letter-spacing:.16em;color:var(--occasion-accent);line-height:1.35;border-bottom:1px solid color-mix(in srgb,var(--occasion-accent) 65%,transparent);padding-bottom:.65em}
+.occasion-panel .event-greeting-title,.occasion-panel .birthday-age{font-size:clamp(1.7rem,5vw,5.1rem);line-height:1.04;letter-spacing:-.035em;color:#f5f6f2;font-weight:800;max-width:100%;margin:0;overflow-wrap:anywhere}
+.occasion-panel .occasion-welcome{font-size:clamp(1rem,1.8vw,1.7rem);font-weight:650;color:var(--occasion-accent)}
+.occasion-panel .occasion-message,.occasion-panel .birthday-story{font-size:clamp(.9rem,1.65vw,1.65rem);line-height:1.45;color:#e3eae8;margin:0;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.occasion-panel .occasion-signature,.occasion-panel .birthday-thanks{font-size:clamp(.8rem,1.2vw,1.2rem);color:var(--occasion-accent);line-height:1.4;margin:0;max-width:100%;text-align:left}
+.occasion-panel .occasion-details{display:grid;gap:.3rem;border-left:3px solid var(--occasion-accent);padding:.15rem 0 .15rem .75rem;max-width:100%}
+.occasion-panel .event-greeting-period{color:var(--occasion-accent);font-size:clamp(.88rem,1.5vw,1.45rem);overflow-wrap:anywhere}
+.occasion-panel .event-greeting-venue{color:#e3eae8;font-size:clamp(.8rem,1.25vw,1.2rem)}
+.occasion-panel .occasion-visual{display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;width:100%;min-width:0;min-height:0;max-height:none;color:var(--occasion-accent)}
+.occasion-panel .occasion-visual svg{display:block;width:100%;height:100%;min-height:0;max-height:100%;max-width:500px;object-fit:contain}
+.occasion-panel.occasion-advent{--occasion-accent:#e9cf93;--occasion-glow:#31483b}
+.occasion-panel.occasion-advent .occasion-visual svg{width:100%;height:auto;max-height:100%;max-width:480px;filter:drop-shadow(0 10px 24px #dfb46e25)}
+.occasion-panel.occasion-christmas{--occasion-accent:#ddc18d;--occasion-glow:#254c39}
+.occasion-panel.occasion-eve{--occasion-accent:#e4c997;--occasion-glow:#35334d}
+.occasion-panel.occasion-newyear{--occasion-accent:#a9d8e6;--occasion-glow:#233f55}
+.occasion-panel.occasion-celebration{--occasion-accent:#e6c88c;--occasion-glow:#41443a}
+.occasion-panel.occasion-sport{--occasion-accent:#c9e6a1;--occasion-glow:#2b4939}
+.occasion-panel.occasion-birthday{--occasion-accent:#efda92;--occasion-glow:#235e51}
+.occasion-panel .birthday-title{font-size:clamp(1rem,2vw,2rem);line-height:1.2;color:var(--occasion-accent);text-align:left;margin:0}
+.occasion-panel .birthday-emblem{display:grid;place-items:center;width:min(78%,270px);aspect-ratio:1;border:1px solid #e8cc8c70;border-radius:50%;box-shadow:0 0 0 12px #e8cc8c0c,0 0 0 24px #e8cc8c08;background:radial-gradient(circle,#244f45,#0e3437)}
+.occasion-panel .birthday-logo{width:65%;height:65%;max-height:none;object-fit:contain}
+.occasion-panel .birthday-yearline{display:flex;align-items:center;gap:.8rem;margin-top:clamp(.8rem,3dvh,2rem);font-size:clamp(1rem,2vw,1.8rem);font-weight:750;letter-spacing:.08em}
+.occasion-panel .birthday-yearline i{width:clamp(30px,5vw,90px);height:1px;background:currentColor}
+.occasion-panel .birthday-founded{font-size:clamp(.72rem,1vw,1rem);margin:.5rem 0 0;color:#e4e9e3}
+@media(min-width:901px) and (orientation:landscape) and (max-height:650px){
+ .greeting-hero.occasion-panel{padding:.75rem 1.4rem;gap:1rem}
+ .occasion-panel .occasion-copy{gap:.42rem}
+ .occasion-panel .event-greeting-title,.occasion-panel .birthday-age{font-size:clamp(1.5rem,7dvh,3rem)}
+ .occasion-panel .occasion-message,.occasion-panel .birthday-story{font-size:clamp(.8rem,2.6dvh,1.1rem)}
+ .occasion-panel .occasion-signature,.occasion-panel .birthday-thanks,.occasion-panel .birthday-founded{font-size:clamp(.68rem,2dvh,.95rem)}
+ .occasion-panel .birthday-emblem{width:min(65%,32dvh)}
+ .occasion-panel .birthday-yearline{margin-top:.7rem;font-size:1.1rem}
+}
+@media(max-width:900px),(orientation:portrait){
+ html[data-demo-edition] #screen .greeting-hero.occasion-panel{grid-template-columns:minmax(0,1fr);padding:1.2rem;gap:1rem}
+ html[data-demo-edition] #screen .occasion-panel .occasion-visual{height:clamp(140px,34vw,280px)}
+ html[data-demo-edition] #screen .occasion-panel .birthday-emblem{width:130px}
+ html[data-demo-edition] #screen .occasion-panel .birthday-yearline{margin-top:.75rem}
+ html[data-demo-edition] #screen .occasion-panel .occasion-copy{gap:.65rem}
+}
+@media(max-width:700px){.greeting-hero.occasion-panel{padding:.65rem;gap:.5rem}.occasion-panel .event-greeting-title,.occasion-panel .birthday-age{font-size:clamp(1.25rem,4.7vw,2rem)}.occasion-panel .occasion-message,.occasion-panel .birthday-story{font-size:.86rem}.occasion-panel .birthday-emblem{width:min(65%,120px)}}

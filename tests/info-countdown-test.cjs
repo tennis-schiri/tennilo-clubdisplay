@@ -54,3 +54,8 @@ for(const [i,ms] of [[0,15000],[1,15000],[2,8000],[3,18000],[4,7000],[5,10000]])
 ctx.slide=0;ctx.started=now;now+=14999;call('tickInfo()');assert.equal(ctx.slide,0);now+=1;call('tickInfo()');assert.equal(ctx.slide,1);
 ctx.infoTiming={dwell:4,overrides:{}};assert.equal(call('infoSlideDuration()'),12000);
 console.log('Public display timing: defaults, overrides, aliases and exact rotation boundary OK');
+
+ ctx.infoTiming={dwell:12,overrides:{}};
+ ctx.screens=['greeting:test','event-greeting:test','holiday:ntc-birthday','holiday:advent:2','holiday:christmas','holiday:eve','holiday:newyear','news'];
+ for(const [index,ms] of [15000,15000,18000,16000,16000,16000,16000,12000].entries()){ctx.slide=index;assert.equal(call('infoSlideDuration()'),ms);}
+ ctx.infoTiming={dwell:12,overrides:{'holiday:ntc-birthday':21}};ctx.slide=2;assert.equal(call('infoSlideDuration()'),21000);

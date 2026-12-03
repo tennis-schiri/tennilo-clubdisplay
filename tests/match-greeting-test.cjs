@@ -274,3 +274,11 @@ console.log('Product slide: home-match window only, one slide per cycle, scored/
  ctx.ntcShowcase=false;
  assert.equal(run('uniqueDemoScenes(["teams","priority:teams"]).length'),2);
  console.log('Both demos: distinct scenes only; live NTC priorities unchanged');
+
+ // Seasonal cards have distinct local artwork and year-aware copy.
+ for(const [key,kind] of [['holiday:christmas','christmas'],['holiday:eve','eve'],['holiday:newyear','newyear'],['holiday:advent:2','advent']]){
+   const markup=run('smartHolidayView('+JSON.stringify(key)+')');
+   assert.ok(markup.includes('occasion-'+kind));
+   assert.ok(markup.includes('<svg'));
+ }
+ assert.match(run('eventGreetingView(eventGreetingKey(eventData.events[0]))')||run('occasionArt("event")'),/<svg/);

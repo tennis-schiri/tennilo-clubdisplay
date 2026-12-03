@@ -174,7 +174,9 @@ function eventGreetingView(key){
   const time=s=>new Date(s).toLocaleTimeString(locale,{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const first=date(e.start),last=date(e.end);
   const when=e.allDay?(first===last?first:first+' – '+last)+' · '+tr('Ganztägig','All day'):first+' · '+time(e.start)+' – '+(first===last?'':last+' · ')+time(e.end)+(lang==='de'?' Uhr':'');
-  return '<div class="greeting-hero event-greeting-hero"><div class="greeting-kicker">'+tr('VERANSTALTUNG','EVENT')+'</div><div class="greeting-welcome">'+tr('Herzlich willkommen!','A warm welcome!')+'</div><h1 class="event-greeting-title">'+esc(e.title)+'</h1><div class="event-greeting-period">'+esc(when)+'</div>'+(e.venue?'<div class="event-greeting-venue">'+esc(e.venue)+'</div>':'')+'<p class="greeting-farewell">'+tr('Wir wünschen euch eine schöne Veranstaltung!','Enjoy the event!')+'</p></div>';
+  const kind=/geburtstag|jubiläum|anniversary|birthday|feier|fest/i.test(e.title)?'celebration':/turnier|tennis|match|cup|training|tournament/i.test(e.title)?'sport':'event';
+  const label=pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase)?tr('HEUTE IM NTC 93','TODAY AT NTC 93'):tr('HEUTE IM CLUB','TODAY AT THE CLUB');
+  return '<div class="greeting-hero event-greeting-hero occasion-panel occasion-'+kind+'"><div class="occasion-copy"><div class="occasion-kicker">'+esc(label)+'</div><div class="occasion-welcome">'+tr('Herzlich willkommen!','A warm welcome!')+'</div><h1 class="event-greeting-title">'+esc(e.title)+'</h1><div class="occasion-details"><div class="event-greeting-period">'+esc(when)+'</div>'+(e.venue?'<div class="event-greeting-venue">'+esc(e.venue)+'</div>':'')+'</div><p class="occasion-message">'+tr('Schön, dass ihr da seid. Wir wünschen euch eine schöne Veranstaltung!','Great to have you here. Enjoy the event!')+'</p></div><div class="occasion-visual" aria-hidden="true">'+occasionArt(kind)+'</div></div>';
 }
 // Smart rotation: calendar dates are evaluated in the club's timezone, not the device timezone.
 function smartDate(value){
@@ -312,20 +314,39 @@ function adventCandles(count){
     return '<g><rect x="'+(x-10)+'" y="46" width="20" height="43" rx="3" fill="'+(lit?'#ebd3a0':'#b7b7a5')+'"/><path d="M'+x+' 46v-6" stroke="#573c28" stroke-width="2"/>'+(lit?'<path d="M'+x+' 13q-19 24 0 27q19-3 0-27Z" fill="#ffce72"/><path d="M'+x+' 26q-7 12 0 13q7-1 0-13Z" fill="#fff5c3"/>':'')+'</g>';
   }).join('')+'</svg>';
 }
+// Decorative vector artwork is local, static, scalable and independent of network assets.
+function occasionArt(kind,year){
+  const wrap=body=>'<svg viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+body+'</svg>';
+  const star=(x,y,s)=>'<path d="M'+x+' '+(y-s)+'v'+(s*2)+'m'+(-s)+' '+(-s)+'h'+(s*2)+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+  const orbit='<circle cx="180" cy="180" r="151" stroke="currentColor" opacity=".22"/><circle cx="180" cy="180" r="131" stroke="currentColor" opacity=".13"/>';
+  if(kind==='christmas')return wrap(orbit+'<g stroke="currentColor" stroke-linejoin="round"><path d="M180 63 126 133h25l-62 73h38l-62 66h230l-62-66h38l-62-73h25Z" fill="currentColor" fill-opacity=".08" stroke-width="2.5"/><path d="M180 272v26M121 183q61 29 118 0M96 247q84 28 168 0" opacity=".6" stroke-width="1.5"/><path d="m180 35 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z" fill="currentColor"/></g>'+star(72,113,9)+star(280,95,12)+star(306,210,7)+star(59,232,6)+'<g fill="currentColor"><circle cx="160" cy="142" r="3"/><circle cx="201" cy="204" r="4"/><circle cx="148" cy="235" r="3"/><circle cx="219" cy="252" r="3"/></g>');
+  if(kind==='eve'||kind==='newyear'){
+    const burst=(x,y,r)=>Array.from({length:12},(_,n)=>{const a=n*Math.PI/6;return '<path d="M'+(x+Math.cos(a)*r*.35).toFixed(1)+' '+(y+Math.sin(a)*r*.35).toFixed(1)+'L'+(x+Math.cos(a)*r).toFixed(1)+' '+(y+Math.sin(a)*r).toFixed(1)+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';}).join('');
+    return wrap(orbit+'<g opacity=".85">'+burst(98,92,57)+burst(270,119,70)+burst(251,276,43)+'</g>'+star(83,248,9)+star(179,66,8)+'<text x="180" y="215" text-anchor="middle" fill="currentColor" font-size="76" font-weight="800" letter-spacing="-5">'+esc(String(year))+'</text>');
+  }
+  if(kind==='celebration')return wrap(orbit+'<path d="M84 218h192M110 218v49h140v-49M132 190q48-25 96 0v28h-96Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M162 187v-29m36 29v-29" stroke="currentColor" stroke-width="3"/><path d="M162 128q-20 23 0 25 20-2 0-25M198 128q-20 23 0 25 20-2 0-25" fill="currentColor"/>'+star(89,101,12)+star(267,88,16)+star(288,173,9)+star(72,180,7));
+  if(kind==='sport')return wrap(orbit+'<g transform="rotate(-16 180 180)" stroke="currentColor" stroke-width="2.5"><rect x="91" y="59" width="178" height="242" rx="8" fill="currentColor" fill-opacity=".06"/><rect x="108" y="76" width="144" height="208"/><path d="M124 76v208m112-208v208M108 180h144M124 123h112m-112 114h112M180 123v114"/><circle cx="207" cy="150" r="12" fill="currentColor"/><path d="M199 141q14 6 17 18" stroke="#142c35"/></g>');
+  return wrap(orbit+'<rect x="77" y="91" width="206" height="177" rx="17" stroke="currentColor" stroke-width="2.5" fill="currentColor" fill-opacity=".07"/><path d="M77 139h206M126 74v35m108-35v35" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g fill="currentColor" opacity=".55"><rect x="111" y="165" width="24" height="24" rx="3"/><rect x="168" y="165" width="24" height="24" rx="3"/><rect x="225" y="165" width="24" height="24" rx="3"/><rect x="111" y="213" width="24" height="24" rx="3"/><rect x="225" y="213" width="24" height="24" rx="3"/></g><path d="m169 222 9 9 19-23" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+}
 function smartHolidayView(key){
+  const demo=typeof ntcShowcase!=='undefined'&&ntcShowcase;
+  const club=pilot||demo?'NTC 93':tr('CLUBLEBEN','CLUB LIFE');
+  const day=smartDate(Date.now());
+  const year=Number(day.slice(0,4));
+  const panel=(kind,label,title,copy,art,small='')=>'<div class="greeting-hero event-greeting-hero holiday-hero holiday-'+kind+' occasion-panel occasion-'+kind+'"><div class="occasion-copy"><div class="occasion-kicker">'+esc(club)+' · '+esc(label)+'</div><h1 class="event-greeting-title">'+esc(title)+'</h1><p class="occasion-message">'+esc(copy)+'</p>'+(small?'<p class="occasion-signature">'+esc(small)+'</p>':'')+'</div><div class="occasion-visual holiday-art'+(kind==='advent'?' advent-art':'')+'" aria-hidden="true">'+art+'</div></div>';
   if(key==='holiday:ntc-birthday'){
-    const demo=typeof ntcShowcase!=='undefined'&&ntcShowcase;
     const age=demo?33:ntcBirthdayAge();
     if((!pilot&&!demo)||age===null)return '';
-    return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-birthday"><div class="birthday-sparkles" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--y:'+((i*19+5)%100)+'%;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="birthday-logo" src="assets/ntc93-logo.png" alt="NTC 93"><div class="birthday-kicker">'+tr('HEUTE FEIERN WIR','TODAY WE CELEBRATE')+'</div><h1 class="birthday-age">'+age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93</h1><h2 class="birthday-title">'+tr('Herzlichen Glückwunsch, NTC 93!','Happy birthday, NTC 93!')+'</h2><p class="birthday-founded">'+tr('Gegründet am 6. Dezember 1993','Founded on 6 December 1993')+'</p><p class="birthday-story">'+tr('Unser NTC ist mehr als ein Tennisverein. Hier werden aus Mitspielern Freunde, aus Begegnungen Erinnerungen und aus vielen einzelnen Menschen eine Gemeinschaft. Ob auf dem Platz, im Clubhaus oder hinter den Kulissen – ihr alle macht unseren Verein zu dem, was er ist.','Our NTC is more than a tennis club. Here, playing partners become friends, encounters become memories, and individuals become a community. On court, in the clubhouse or behind the scenes – each of you makes our club what it is.')+'</p><p class="birthday-thanks">'+tr('Danke an alle, die den NTC seit 1993 mit Leben füllen. Auf viele weitere gemeinsame Jahre!','Thank you to everyone who has brought NTC to life since 1993. Here’s to many more years together!')+'</p></div>';
+    return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-birthday occasion-panel occasion-birthday"><div class="occasion-copy"><div class="occasion-kicker">'+tr('VEREINSGEBURTSTAG · 6. DEZEMBER','CLUB ANNIVERSARY · 6 DECEMBER')+'</div><h1 class="birthday-age">'+age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93</h1><h2 class="birthday-title">'+tr('Herzlichen Glückwunsch, NTC 93!','Happy birthday, NTC 93!')+'</h2><p class="birthday-story occasion-message">'+tr('Hier werden aus Mitspielern Freunde, aus Begegnungen Erinnerungen und aus vielen Menschen eine Gemeinschaft.','Here, playing partners become friends, encounters become memories, and people become a community.')+'</p><p class="birthday-thanks occasion-signature">'+tr('Danke an alle, die unseren Verein mit Leben füllen. Auf viele weitere gemeinsame Jahre!','Thank you to everyone who brings our club to life. Here’s to many more years together!')+'</p></div><div class="occasion-visual birthday-visual"><div class="birthday-emblem"><img class="birthday-logo" src="assets/ntc93-logo.png" alt="NTC 93"></div><div class="birthday-yearline"><span>1993</span><i></i><span>'+String(1993+age)+'</span></div><p class="birthday-founded">'+tr('Gegründet am 6. Dezember 1993','Founded on 6 December 1993')+'</p></div></div>';
   }
   if(/^holiday:advent:[1-4]$/.test(key)){
     const n=Number(key.split(':')[2]);
-    const heading=tr('Einen schönen '+n+'. Advent!','Happy '+['first','second','third','fourth'][n-1]+' Advent!');
-    return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-advent"><div class="holiday-art advent-art" aria-hidden="true">'+adventCandles(n)+'</div><h1 class="event-greeting-title">'+esc(heading)+'</h1><p class="greeting-farewell">'+tr('Wir wünschen euch einen gemütlichen Adventssonntag.','Wishing you a lovely Advent Sunday.')+'</p></div>';
+    return panel('advent',tr('ADVENTSZEIT','ADVENT SEASON'),tr('Einen schönen '+n+'. Advent!','Happy '+['first','second','third','fourth'][n-1]+' Advent!'),tr('Wir wünschen euch einen entspannten Adventssonntag und eine schöne gemeinsame Zeit.','Wishing you a peaceful Advent Sunday and a lovely time together.'),adventCandles(n));
   }
-  const copy=key==='holiday:christmas'?[tr('Frohe Weihnachten!','Merry Christmas!'),tr('Wir wünschen euch und euren Familien schöne Feiertage.','Wishing you and your families a wonderful holiday.')]:key==='holiday:eve'?[tr('Guten Rutsch!','Happy New Year’s Eve!'),tr('Kommt gut ins neue Jahr.','Have a wonderful start to the new year.')]:[tr('Frohes neues Jahr!','Happy New Year!'),tr('Wir wünschen euch Gesundheit, Glück und viel Freude auf dem Tennisplatz.','Wishing you health, happiness and plenty of joy on the tennis court.')];
-  return '<div class="greeting-hero event-greeting-hero holiday-hero '+(key==='holiday:christmas'?'holiday-christmas':'holiday-newyear')+'"><div class="holiday-art" aria-hidden="true">'+(key==='holiday:christmas'?'<svg viewBox="0 0 160 110"><path d="M80 8 53 43h15L38 75h26L28 99h104L96 75h26L92 43h15Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M80 0v12m-6-6h12" stroke="currentColor" stroke-width="2"/><circle cx="80" cy="52" r="3" fill="currentColor"/><circle cx="60" cy="80" r="3" fill="currentColor"/><circle cx="100" cy="80" r="3" fill="currentColor"/></svg>':'<svg viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M80 12v26m0 24v26M42 50h26m24 0h26M53 23l18 18m18 18 18 18M53 77l18-18m18-18 18-18M24 5v20m-10-10h20m102 65v20m-10-10h20"/><circle cx="80" cy="50" r="5"/></svg>')+'</div><h1 class="event-greeting-title">'+esc(copy[0])+'</h1><p class="greeting-farewell">'+esc(copy[1])+'</p></div>';
+  if(key==='holiday:christmas')return panel('christmas',tr('24.–26. DEZEMBER','24–26 DECEMBER'),tr('Frohe Weihnachten!','Merry Christmas!'),tr('Wir wünschen allen Mitgliedern, Gästen und Freunden schöne Feiertage und eine besinnliche Zeit mit ihren Liebsten.','Wishing all members, guests and friends wonderful holidays with their loved ones.'),occasionArt('christmas'));
+  if(key==='holiday:eve')return panel('eve',tr('JAHRESAUSKLANG','YEAR END'),tr('Guten Rutsch!','Happy New Year’s Eve!'),tr('Danke für die gemeinsamen Momente auf und neben dem Platz. Kommt gut ins neue Jahr!','Thank you for the moments we shared on and off the court. Have a wonderful start to the new year!'),occasionArt('eve',year+1));
+  if(key==='holiday:newyear')return panel('newyear',tr('EIN NEUES JAHR','A NEW YEAR'),tr('Frohes neues Jahr '+year+'!','Happy New Year '+year+'!'),tr('Wir wünschen euch Gesundheit, Glück und eine erfolgreiche Tennissaison mit vielen schönen Begegnungen.','Wishing you health, happiness and a great tennis season full of wonderful encounters.'),occasionArt('newyear',year));
+  return '';
 }
 let partnerBoardData=null,partnerPage=0,partnerBusy=false;
 function partnerBoardRows(now=Date.now()){
@@ -1374,11 +1395,13 @@ function restaurantView(){
 function infoSlideDuration(){
   const cfg=typeof infoTiming==='undefined'?null:infoTiming;
   const valid=n=>Number.isInteger(n)&&n>=5&&n<=120;
-  if(!cfg||!valid(cfg.dwell))return dwell;
   const key=String(screens[slide]||'').replace(/^priority:/,'');
   const group=key.startsWith('holiday:advent:')?'holiday:advent':key==='holiday:ntc-birthday'?key:key.startsWith('holiday:')?'holiday':key.split(':')[0];
-  const override=cfg.overrides?.[key]??cfg.overrides?.[group];
-  return (valid(override)?override:cfg.dwell)*1000;
+  const configured=cfg&&valid(cfg.dwell);
+  const override=configured?(cfg.overrides?.[key]??cfg.overrides?.[group]):undefined;
+  const occasionDefault=group==='holiday:ntc-birthday'?18:group==='holiday'||group==='holiday:advent'?16:group==='event-greeting'||group==='greeting'?15:0;
+  if(valid(override))return override*1000;
+  return occasionDefault?occasionDefault*1000:configured?cfg.dwell*1000:dwell;
 }
 function infoControls(){
   const visible=view==='info'&&!(typeof demoBasic!=='undefined'&&demoBasic);
