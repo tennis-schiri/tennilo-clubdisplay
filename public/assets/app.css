@@ -1992,3 +1992,31 @@ body.ntc-live.hour-map-screen .hour-map-roster>.hour-map-time{display:block;flex
  html[data-demo-edition] #screen .occasion-panel .occasion-copy{gap:.65rem}
 }
 @media(max-width:700px){.greeting-hero.occasion-panel{padding:.65rem;gap:.5rem}.occasion-panel .event-greeting-title,.occasion-panel .birthday-age{font-size:clamp(1.25rem,4.7vw,2rem)}.occasion-panel .occasion-message,.occasion-panel .birthday-story{font-size:.86rem}.occasion-panel .birthday-emblem{width:min(65%,120px)}}
+
+/* NTC hall profile: two dedicated courts, no clubhouse roster or outdoor controls. */
+html[data-screen-profile="halle"] .hall-court-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.5rem,1.3vw,1.3rem);flex:1;min-height:0}
+html[data-screen-profile="halle"] .hall-court-card{display:flex;flex-direction:column;gap:clamp(.35rem,1dvh,.75rem);min-width:0;min-height:0;padding:clamp(.55rem,1.2vw,1.3rem);border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#173e47,#0b3038)}
+html[data-screen-profile="halle"] .hall-court-heading{display:flex;align-items:center;gap:clamp(.6rem,1.5vw,1.4rem);padding:0 0 .45rem;border:0;border-bottom:1px solid var(--line);min-height:0}
+html[data-screen-profile="halle"] .hall-court-art{width:clamp(74px,10vw,170px);flex:none;color:#f5e1d0}
+html[data-screen-profile="halle"] .hall-court-art svg{display:block;width:100%;height:auto;max-height:14dvh}
+html[data-screen-profile="halle"] .hall-court-art .court-surface{fill:#a86a46;stroke:#d9b69a}
+html[data-screen-profile="halle"] .hall-court-art .court-number-disc{fill:#183d46}
+html[data-screen-profile="halle"] .hall-court-art .court-number{fill:#fff;font-size:17px;font-weight:800}
+html[data-screen-profile="halle"] .hall-court-kicker{font-size:clamp(.65rem,.85vw,.95rem);letter-spacing:.14em;color:#a8d7e4;font-weight:700}
+html[data-screen-profile="halle"] .hall-court-heading h2{font-size:clamp(1.05rem,2.4vw,2.6rem);line-height:1.1;margin:.2rem 0 0;color:var(--ink)}
+html[data-screen-profile="halle"] .hall-court-hours{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:.35rem;flex:1;min-height:0}
+html[data-screen-profile="halle"] .hall-hour-row{display:grid;grid-template-columns:minmax(88px,29%) minmax(0,1fr);gap:.45rem;min-height:0;align-items:stretch}
+html[data-screen-profile="halle"] .hall-hour-time{display:flex;flex-direction:column;justify-content:center;gap:.22rem;padding:.3rem .4rem;border-radius:8px;background:#102e36;color:#d9e7e9;min-width:0}
+html[data-screen-profile="halle"] .hall-current-hour .hall-hour-time{background:#a9d8e6;color:#153a46}
+html[data-screen-profile="halle"] .hall-hour-time strong{font-size:clamp(.72rem,1.1vw,1.2rem);font-variant-numeric:tabular-nums;line-height:1.15}
+html[data-screen-profile="halle"] .hall-hour-time small{font-size:clamp(.6rem,.8vw,.9rem)}
+html[data-screen-profile="halle"] .hall-hour-row .occupancy-cell{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:.3rem .55rem}
+html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-name{font-size:clamp(.78rem,1.5vw,1.5rem);overflow-wrap:anywhere;white-space:normal}
+html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-placeholder{font-size:clamp(.78rem,1.25vw,1.25rem)}
+html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-type,html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-time{font-size:clamp(.65rem,.9vw,1rem)}
+html[data-screen-profile="halle"] .hall-overview-footer{flex:none}
+html[data-screen-profile="halle"] body.occupancy-screen #screen .fit-content{display:flex;flex-direction:column;height:100%;gap:.45rem}
+html[data-screen-profile="halle"] body.fixed-screen>#nav,html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(6,minmax(0,1fr)) minmax(46px,.45fr)}
+html[data-screen-profile="halle"] #nav [data-action="nuscore-demo"]{border-color:#a9d8e6;background:#174857}
+@media(max-height:650px){html[data-screen-profile="halle"] .hall-court-card{padding:.5rem;gap:.3rem}html[data-screen-profile="halle"] .hall-court-art svg{max-height:10dvh}html[data-screen-profile="halle"] .hall-hour-row{gap:.25rem}html[data-screen-profile="halle"] .hall-hour-row .occupancy-cell{padding:.2rem .35rem}}
+@media(max-width:700px){html[data-screen-profile="halle"] body.fixed-screen>#nav,html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(6,minmax(0,1fr)) minmax(34px,.5fr)}html[data-screen-profile="halle"] #nav .nav-label{white-space:normal;overflow-wrap:anywhere;font-size:.62rem}html[data-screen-profile="halle"] .hall-hour-row{grid-template-columns:minmax(60px,37%) minmax(0,1fr)}html[data-screen-profile="halle"] .hall-court-heading{gap:.35rem}html[data-screen-profile="halle"] .hall-court-art{width:48px}html[data-screen-profile="halle"] .hall-court-heading h2{font-size:.95rem}}

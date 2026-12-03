@@ -298,5 +298,24 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#cw-expand').click();assert.equal(await page.locator('#cw-expand').getAttribute('aria-pressed'),'true');
  await page.locator('#caretaker-nav [data-cw-page="end"]').click();assert.equal(await page.locator('#caretaker-view').isHidden(),true);assert.equal(await page.locator('#nav').isVisible(),true);
  await page.locator('#caretaker-launch').click();await page.locator('#caretaker-pin').focus();await page.keyboard.type('123456');await page.locator('#caretaker-submit').click();await page.clock.fastForward(301000);assert.equal(await page.locator('#caretaker-view').isHidden(),true);
- console.log('Official widget and hall expansion; caretaker desktop pagination, mobile scrolling, completion and timeout OK');
+ // Separate NTC hall profile, same protected feeds, no outdoor booking widget.
+ await page.setViewportSize({width:1024,height:600});
+ await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
+ await page.locator('.hall-court-grid').waitFor();
+ assert.equal(await page.locator('.hall-court-card').count(),2);
+ assert.deepEqual(await page.locator('.hall-court-heading h2').allTextContents(),['Hallenplatz 2','Hallenplatz 1']);
+ assert.equal(await page.locator('.hall-hour-row').count(),6);
+ assert.equal(await page.locator('#nav [data-action="court-hour-map"]').count(),0);
+ assert.equal(await page.locator('#nav [data-action="nuscore-demo"]').count(),1);
+ assert.ok(await page.evaluate(()=>!screens.includes('restaurant')&&!screens.includes('court-hour-map')));
+ await page.locator('#nav [data-action="courts"]').click();
+ await page.locator('iframe.hall-frame').waitFor();
+ assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
+ await page.locator('#nav [data-action="home"]').click();
+ assert.match(await page.locator('.home-welcome').textContent(),/Tennishalle/);
+ assert.equal(await page.locator('.home-tiles [data-action="nuscore-demo"]').count(),1);
+ await page.goto('https://clubdisplay.ntc93.de/');
+ assert.equal(await page.locator('.hall-court-grid').count(),0);
+ assert.equal(await page.locator('#nav [data-action="court-hour-map"]').count(),1);
+ console.log('Official widget and hall expansion; caretaker desktop pagination, mobile scrolling, completion and timeout; isolated hall profile OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

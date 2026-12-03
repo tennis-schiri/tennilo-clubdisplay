@@ -297,3 +297,19 @@ console.log('Product slide: home-match window only, one slide per cycle, scored/
    run('pilot=true');
    assert.equal(run('productMatchActive({status:"ok",matches:[{...home,date:adBoundary}]},Date.parse(adBoundary))'),expected,date);
  }
+
+ // Hall fixture selection prefers known courts, then location, then winter fallback.
+ ctx.hallProfile=true;
+ ctx.pilot=true;
+ ctx.hallSample={...home,date:'2026-12-06T14:00:00+01:00',courts:['H1','H2']};
+ ctx.outSample={...ctx.hallSample,courts:[1,2]};
+ assert.equal(run('hallFixture(hallSample)'),true);
+ assert.equal(run('hallFixture(outSample)'),false);
+ assert.equal(run('hallFixture({...hallSample,courts:[],venue:"Tennishalle"})'),true);
+ assert.equal(run('hallFixture({...hallSample,courts:[],venue:"Außenplätze"})'),false);
+ assert.equal(run('hallFixture({...hallSample,courts:[],venue:""})'),true);
+ assert.equal(run('hallFixture({...hallSample,isHome:false})'),false);
+ assert.equal(run('productMatchActive({status:"ok",matches:[hallSample]},Date.parse(hallSample.date))'),true);
+ assert.equal(run('productMatchActive({status:"ok",matches:[outSample]},Date.parse(outSample.date))'),false);
+ ctx.hallProfile=false;
+ assert.equal(run('productMatchActive({status:"ok",matches:[hallSample]},Date.parse(hallSample.date))'),false);
