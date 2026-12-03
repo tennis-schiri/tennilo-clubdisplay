@@ -282,3 +282,18 @@ console.log('Product slide: home-match window only, one slide per cycle, scored/
    assert.ok(markup.includes('<svg'));
  }
  assert.match(run('eventGreetingView(eventGreetingKey(eventData.events[0]))')||run('occasionArt("event")'),/<svg/);
+
+ // NTC live advertising: outdoor season May–September, no winter hall advertising.
+ ctx.winterAdStart=Date.parse('2026-12-06T14:00:00+01:00');
+ ctx.winterAdData={status:'ok',matches:[{...home,date:'2026-12-06T14:00:00+01:00'}]};
+ run('pilot=true');
+ assert.equal(run('productMatchActive(winterAdData,winterAdStart)'),false);
+ assert.equal(run('smartRotation(fullBase,winterAdData,null,[],[],winterAdStart).includes("product-ad")'),false);
+ assert.equal(run('productMatchActive(adData,start)'),true);
+ run('pilot=false');
+ assert.equal(run('productMatchActive(winterAdData,winterAdStart)'),true);
+ for(const [date,expected] of [['2027-04-30',false],['2027-05-01',true],['2027-09-30',true],['2027-10-01',false]]){
+   ctx.adBoundary=date+'T12:00:00+02:00';
+   run('pilot=true');
+   assert.equal(run('productMatchActive({status:"ok",matches:[{...home,date:adBoundary}]},Date.parse(adBoundary))'),expected,date);
+ }

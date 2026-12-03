@@ -273,6 +273,9 @@ function smartCountdownView(){
   return '<div class="smart-feature smart-countdown"><div class="match-heading"><h1>'+tr('Turnier-Countdown','Tournament countdown')+'</h1></div><div class="smart-countdown-grid">'+rows.map(({event:e,days})=>'<article><h2>'+esc(e.title)+'</h2><div class="smart-countdown-number">'+esc(String(days))+'</div><div class="smart-countdown-unit">'+esc(days===0?tr('Heute','Today'):days===1?tr('Tag bis zum Start','day until start'):tr('Tage bis zum Start','days until start'))+'</div><p>'+esc(fmt(e.start)+' – '+fmt(e.end))+'</p></article>').join('')+'</div><p class="match-source">'+(pilot?tr('Quelle: NTC-Veranstaltungskalender','Source: NTC event calendar'):tr('Fiktiver Veranstaltungskalender · TENNILO-Demo','Fictional events · TENNILO demo'))+'</p></div>';
 }
 function productMatchActive(data,now=Date.now()){
+  // NTC's clubhouse display reaches visiting teams during outdoor season only.
+  // Public product and isolated showcase demos retain their example advertisement.
+  if(typeof pilot!=='undefined'&&pilot&&smartSeason(now)!=='summer')return false;
   return data?.status==='ok'&&Array.isArray(data.matches)&&data.matches.some(m=>{
     if(!m||m.isHome!==true||m.score||m.status==='interrupted'||m.cancelled===true||m.cancelled==='true'||/^(cancelled|abgesagt)$/i.test(String(m.status||'')))return false;
     const start=Date.parse(m.date);
