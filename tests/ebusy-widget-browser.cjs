@@ -303,7 +303,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
  await page.locator('.hall-court-grid').waitFor();
  assert.equal(await page.locator('.hall-court-card').count(),2);
- assert.deepEqual(await page.locator('.hall-court-heading h2').allTextContents(),['Hallenplatz 2','Hallenplatz 1']);
+ assert.deepEqual(await page.locator('.hall-court-heading h2').allTextContents(),['Hallenplatz 1','Hallenplatz 2']);
  assert.equal(await page.locator('.hall-hour-row').count(),6);
  assert.equal(await page.locator('#nav [data-action="court-hour-map"]').count(),0);
  assert.equal(await page.locator('#nav [data-action="nuscore-demo"]').count(),1);
