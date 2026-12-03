@@ -133,7 +133,8 @@ function demoSponsorCards(){
   return demoSponsors.map(([name,kind,color],i)=>'<figure class="sponsor-logo demo-sponsor-logo"><svg viewBox="0 0 240 115" role="img" aria-label="'+esc(name+' · Demo')+'"><g fill="'+color+'">'+(i%3===0?'<circle cx="120" cy="27" r="16"/><path d="M109 16l22 22M109 38l22-22" stroke="#fff" stroke-width="2"/>':i%3===1?'<path d="M100 42l20-31 20 31z"/><circle cx="120" cy="28" r="5" fill="white"/>':'<rect x="105" y="12" width="30" height="30" rx="7"/><path d="M111 27h18M120 18v18" stroke="white" stroke-width="2"/>')+'<text x="120" y="70" font-size="22" font-weight="850" font-family="system-ui,sans-serif" text-anchor="middle">'+esc(name)+'</text><text x="120" y="89" font-size="10" letter-spacing="2" font-family="system-ui,sans-serif" text-anchor="middle">'+esc(kind)+'</text></g><text x="120" y="107" font-size="8" fill="#777" text-anchor="middle" font-family="sans-serif">DEMO</text></svg></figure>').join('');
 }
 
-// Match welcome slides are generated only for the scheduled 60-minute window.
+// Match welcome slides normally run from 30 minutes before to 30 minutes after start.
+// One-off NTC anniversary presentation: on 6 December 2026 start early at 11:00 Berlin time.
 function matchGreetingKey(m){
   return 'greeting:'+JSON.stringify([m.date,m.home,m.away,m.league]);
 }
@@ -143,7 +144,11 @@ function activeMatchGreetings(data,now=Date.now()){
   for(const m of data.matches){
     if(m.isHome!==true||m.score||m.status==='interrupted'||m.status==='in_progress'||m.cancelled===true||m.cancelled==='true'||typeof m.home!=='string'||typeof m.away!=='string'||!m.home.trim()||!m.away.trim())continue;
     const start=Date.parse(m.date);
-    if(!Number.isFinite(start)||now<start-1800000||now>=start+1800000)continue;
+    if(!Number.isFinite(start))continue;
+    const welcomeFrom=typeof pilot!=='undefined'&&pilot&&smartDate(start)==='2026-12-06'
+      ?Math.min(start-1800000,Date.parse('2026-12-06T11:00:00+01:00'))
+      :start-1800000;
+    if(now<welcomeFrom||now>=start+1800000)continue;
     unique.set(matchGreetingKey(m),m);
   }
   return [...unique.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||String(a.league).localeCompare(String(b.league)));

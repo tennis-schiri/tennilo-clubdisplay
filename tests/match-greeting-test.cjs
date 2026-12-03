@@ -15,6 +15,15 @@ assert.equal(run('activeMatchGreetings(data,start-1800001).length'),0);
 assert.equal(run('activeMatchGreetings(data,start-1800000).length'),2);
 assert.equal(run('activeMatchGreetings(data,start+1799999).length'),2);
 assert.equal(run('activeMatchGreetings(data,start+1800000).length'),0);
+// Anniversary exception: NTC home matches only, only on the specified date.
+ctx.anniversaryMatch={...home,date:'2026-12-06T14:00:00+01:00'};
+ctx.anniversaryData={status:'ok',matches:[ctx.anniversaryMatch,{...ctx.anniversaryMatch,isHome:false},{...ctx.anniversaryMatch,cancelled:true},{...ctx.anniversaryMatch,score:'6:0'}]};
+for(const [time,count] of [['2026-12-06T10:59:59+01:00',0],['2026-12-06T11:00:00+01:00',1],['2026-12-06T13:29:59+01:00',1],['2026-12-06T14:29:59+01:00',1],['2026-12-06T14:30:00+01:00',0]])assert.equal(run('activeMatchGreetings(anniversaryData,'+Date.parse(time)+').length'),count);
+run('pilot=false');
+assert.equal(run('activeMatchGreetings(anniversaryData,Date.parse("2026-12-06T11:00:00+01:00")).length'),0);
+assert.equal(run('activeMatchGreetings(anniversaryData,Date.parse("2026-12-06T13:30:00+01:00")).length'),1);
+run('pilot=true');
+assert.equal(run('activeMatchGreetings({status:"ok",matches:[{...anniversaryMatch,date:"2026-12-13T14:00:00+01:00"}]},Date.parse("2026-12-13T11:00:00+01:00")).length'),0);
 run('syncMatchGreetings(start)');
 assert.equal(ctx.screens.length,5);
 assert.equal(ctx.screens[ctx.slide],'weather');
