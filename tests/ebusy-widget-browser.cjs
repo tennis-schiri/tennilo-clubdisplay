@@ -308,7 +308,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.deepEqual(await page.locator('.hall-court-heading h2').allTextContents(),['Hallenplatz 1','Hallenplatz 2']);
  assert.equal(await page.locator('.hall-hour-row').count(),6);
  assert.equal(await page.locator('#nav [data-action="court-hour-map"]').count(),0);
- assert.equal(await page.locator('#nav [data-action="nuscore-demo"]').count(),1);
+ assert.equal(await page.locator('#nav [data-action="nuscore-demo"]').count(),0);
+ assert.deepEqual(await page.locator('#nav button').evaluateAll(buttons=>buttons.map(b=>b.dataset.action)),['home','courts','teams','calendar','news','info']);
+ await page.locator('#nav [data-action="teams"]').click();
+ assert.equal(await page.locator('#screen .match-heading [data-action="nuscore-demo"]').textContent(),'nuScore 2.0');
  assert.ok(await page.evaluate(()=>!screens.includes('restaurant')&&!screens.includes('court-hour-map')));
  await page.locator('#nav [data-action="courts"]').click();
  await page.locator('iframe.hall-frame').waitFor();
