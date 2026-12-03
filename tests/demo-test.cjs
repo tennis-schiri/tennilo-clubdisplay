@@ -233,8 +233,8 @@ const enButton=vm.runInContext('languageButtonContent("de")',dateCtx);
 const deButton=vm.runInContext('languageButtonContent("en")',dateCtx);
 assert.match(enButton,/#012169/);assert.match(enButton,/<span>EN<\/span>/);
 assert.match(deButton,/#FFCE00/);assert.match(deButton,/<span>DE<\/span>/);
-assert.match(fs.readFileSync('public/assets/app.css','utf8'),/html\[data-club="ntc"\] body>header #fullscreen\{display:none!important\}/);
-console.log('Language flags and NTC-only fullscreen button visibility OK');
+assert.match(fs.readFileSync('public/assets/app.css','utf8'),/html\[data-club="ntc"\]:not\(\[data-screen-profile="halle"\]\) body>header #fullscreen\{display:none!important\}/);
+console.log('Language flags and clubhouse-only fullscreen suppression OK');
 
 // Orientation benches belong exclusively to the defect drawing, not the site map.
 const sketchCtx=vm.createContext({tr:(de,en)=>de,esc:s=>String(s)});
