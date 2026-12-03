@@ -1,5 +1,11 @@
 'use strict';
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO | Alle Rechte vorbehalten.
+function cdFetchTimeout(ms){
+  if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);
+  const controller=new AbortController();
+  setTimeout(()=>controller.abort(),ms);
+  return controller.signal;
+}
 const $ = id => document.getElementById(id);
 const ntcHost=location.hostname==='clubdisplay.ntc93.de';
 // The demonstration is a separate document, never a switch of the live application's permissions.
@@ -477,7 +483,7 @@ async function refreshPartnerBoard(){
     if(!pilot){
       partnerBoardData={enabled:true,rows:demoPartnerRows()};
     }else{
-      const res=await fetch('https://clubdisplay.tennilo.de/admin/?partner=feed&club=ntc93',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
+      const res=await fetch('https://clubdisplay.tennilo.de/admin/?partner=feed&club=ntc93',{credentials:'omit',cache:'no-store',signal:cdFetchTimeout(8000)});
       if(!res.ok)throw Error('board');
       const data=await res.json();partnerBoardData={enabled:data.enabled===true,rows:Array.isArray(data.rows)?data.rows:[]};
     }
@@ -583,8 +589,8 @@ function demoFacilityMap(courts,occupancy=null,routeCourt=null){
 function ntcCourtMap(courts,now=Date.now(),showFullDemoSite=false,occupancy=null,routeCourt=null){
   if(typeof demoEditionHost!=='undefined'&&demoEditionHost)return demoFacilityMap(courts,occupancy,routeCourt);
   const positions={'1':[180,81],'2':[165,182],'3':[165,269],'4':[132,497],'5':[132,584],'6':[120,737],'7':[120,824],'H1':[284,950],'H2':[191,950]};
-  const active=new Set(courts.map(String).filter(id=>Object.hasOwn(positions,id)));
-  const targets=(occupancy?(routeCourt?[routeCourt]:[]):[...active]).filter(id=>Object.hasOwn(positions,id));
+  const active=new Set(courts.map(String).filter(id=>Object.prototype.hasOwnProperty.call(positions,id)));
+  const targets=(occupancy?(routeCourt?[routeCourt]:[]):[...active]).filter(id=>Object.prototype.hasOwnProperty.call(positions,id));
   const rect=(x,y,w,h,fill,stroke='none',sw=1,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
   const path=(d,stroke,w,extra='')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
   const label=(x,y,value,size=13,fill='#fff',weight=650,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+esc(value)+'</text>';
@@ -796,7 +802,7 @@ async function refreshLeague(){
   if(!pilot){leagueData=demoLeague();syncMatchGreetings();if(view==='teams'||(view==='info'&&(['teams','results'].includes(smartScreenKey(screens[slide]))||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;}
   if(fetching)return;fetching=true;
   try{
-    const response=await fetch('nuliga.php',{cache:'no-store',signal:AbortSignal.timeout(25000)});
+    const response=await fetch('nuliga.php',{cache:'no-store',signal:cdFetchTimeout(25000)});
     if(!response.ok)throw Error('HTTP');
     const data=await response.json();
     if(!Array.isArray(data.matches)||!['ok','stale','unavailable'].includes(data.status))throw Error('invalid feed');
@@ -851,7 +857,7 @@ function eventShortVenue(venue){
   if(/^(?:NTC(?:\s*93)?(?:\s*e\.?\s*v\.?)?|Neuenhagener Tennisclub(?:\s*93)?(?:\s*e\.?\s*v\.?)?)$/i.test(name))return 'NTC 93';
   if(/^(?:NTC\s*93|Neuenhagener Tennisclub(?:\s*93)?)\s+Hildesheimer\s+Straße/i.test(name))return 'NTC 93';
   const stripped=name.replace(/\s+\d{5}\s+.*$/,'').replace(/\s+(?:[\wäöüß-]+(?:straße|strasse|str\.|weg|allee|platz))\s+\d+[\w–-]*.*$/i,'').trim();
-  if(/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(stripped))return parts.length>1&&!/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(parts.at(-1))?parts.at(-1).replace(/^\d{5}\s+/,''):tr('Externer Veranstaltungsort','External venue');
+  if(/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(stripped))return parts.length>1&&!/(?:straße|strasse|str\.|weg|allee|platz)\s+\d/i.test(parts[parts.length-1])?parts[parts.length-1].replace(/^\d{5}\s+/,''):tr('Externer Veranstaltungsort','External venue');
   return stripped||name;
 }
 function eventQrTarget(e){
@@ -890,7 +896,7 @@ async function refreshEvents(){
     syncMatchGreetings();if(view==='calendar'||(view==='info'&&(smartScreenKey(screens[slide])==='calendar'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();return;
   }
   if(eventFetching)return;eventFetching=true;
-  try{const response=await fetch('events.php',{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!response.ok)throw Error('HTTP');const data=await response.json();if(!Array.isArray(data.events)||!['ok','stale','unavailable'].includes(data.status))throw Error('feed');eventData=data;}
+  try{const response=await fetch('events.php',{cache:'no-store',signal:cdFetchTimeout(45000)});if(!response.ok)throw Error('HTTP');const data=await response.json();if(!Array.isArray(data.events)||!['ok','stale','unavailable'].includes(data.status))throw Error('feed');eventData=data;}
   catch{eventData=eventData&&eventData.status!=='unavailable'?{...eventData,status:'stale'}:{status:'unavailable',events:[]};}
   finally{eventFetching=false;if(pilot&&nightActive){nightLastMinute=-1;syncNightMode();}syncMatchGreetings();if(view==='calendar'||(view==='info'&&(smartScreenKey(screens[slide])==='calendar'||smartScreenKey(screens[slide]).startsWith('weekend:'))))render();}
 }
@@ -1065,14 +1071,14 @@ function renderWeatherHeader(){
 }
 async function refreshWeather(){
   if(weatherBusy)return;weatherBusy=true;
-  try{const r=await fetch('weather.php',{cache:'no-store',signal:AbortSignal.timeout(35000)});if(!r.ok)throw Error();weatherData=await r.json();}
+  try{const r=await fetch('weather.php',{cache:'no-store',signal:cdFetchTimeout(35000)});if(!r.ok)throw Error();weatherData=await r.json();}
   catch{if(weatherData?.fetchedAt&&Date.now()/1000-weatherData.fetchedAt<10800)weatherData.status='stale';else weatherData={status:'unavailable'};}
   finally{if(typeof ntcShowcase!=='undefined'&&ntcShowcase&&(!weatherData?.current||weatherData.status==='unavailable'))weatherData=showcaseWeather();weatherBusy=false;renderWeatherHeader();if(weatherActive()&&!$('admin-dialog').open)render();}
 }
 async function refreshRadar(){
   if(radarBusy||Date.now()-lastRadarAttempt<300000)return;
   radarBusy=true;lastRadarAttempt=Date.now();
-  async function request(kind){const r=await fetch('weather.php?'+kind+'=1',{cache:'no-store',signal:AbortSignal.timeout(40000)});if(!r.ok)throw Error();return r.json();}
+  async function request(kind){const r=await fetch('weather.php?'+kind+'=1',{cache:'no-store',signal:cdFetchTimeout(40000)});if(!r.ok)throw Error();return r.json();}
   const results=await Promise.allSettled([request('radar'),baseMapData?.image&&Date.now()/1000-baseMapData.fetchedAt<86400?Promise.resolve(baseMapData):request('basemap')]);
   if(results[0].status==='fulfilled')radarData=results[0].value;
   else if(radarData?.fetchedAt&&Date.now()/1000-radarData.fetchedAt<1800)radarData.status='stale';else radarData={status:'unavailable'};
@@ -1120,7 +1126,7 @@ let newsData=null,newsBusy=false,openedNews=null;
 async function refreshNews(){
   if(!pilot||newsBusy)return;newsBusy=true;
   try{
-    const response=await fetch('news.php',{cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const response=await fetch('news.php',{cache:'no-store',signal:cdFetchTimeout(30000)});
     if(!response.ok)throw Error('HTTP');
     const data=await response.json();
     if(!Array.isArray(data.posts)||!['ok','stale','unavailable'].includes(data.status))throw Error('feed');
@@ -1135,7 +1141,7 @@ async function refreshMatchball(){
   if(!pilot){matchballIssues=demoNewsletterIssues();return;}
   if(matchballBusy)return;matchballBusy=true;const before=JSON.stringify(matchballIssues);
   try{
-    const res=await fetch('https://clubdisplay.tennilo.de/admin/?matchball=feed&club=ntc93',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const res=await fetch('https://clubdisplay.tennilo.de/admin/?matchball=feed&club=ntc93',{cache:'no-store',signal:cdFetchTimeout(15000)});
     if(!res.ok)throw Error('feed');const data=await res.json();if(!Array.isArray(data.issues))throw Error('format');
     const oldCommunities=JSON.stringify(communityCodes);
     communityCodes=Array.isArray(data.communities)?data.communities.filter(c=>['youth','adults'].includes(c?.kind)&&typeof c.png==='string'&&c.png.length<=3000000&&/^[A-Za-z0-9+/]+={0,2}$/.test(c.png)):[];
@@ -1270,8 +1276,8 @@ async function refreshOccupancy(){
   occupancyBusy=true;
   try{
     // Renew the existing browser registration, but authorize live data only on the server.
-    fetch('devices.php?status=1',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(6000)}).catch(()=>{});
-    const r=await fetch('ebusy-occupancy.php',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(55000)});
+    fetch('devices.php?status=1',{cache:'no-store',credentials:'same-origin',signal:cdFetchTimeout(6000)}).catch(()=>{});
+    const r=await fetch('ebusy-occupancy.php',{cache:'no-store',credentials:'same-origin',signal:cdFetchTimeout(55000)});
     occupancyRestricted=r.status===403;
     const d=r.ok?await r.json():null;
     occupancyData=d?.status==='ok'&&Array.isArray(d.slots)?d:null;
@@ -1905,7 +1911,7 @@ async function openMatchReport(id){
     let data;
     if(!pilot)data={status:'ok',...match.demoDetails};
     else{
-      const response=await fetch('nuliga.php?report='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(35000)});
+      const response=await fetch('nuliga.php?report='+encodeURIComponent(id),{cache:'no-store',signal:cdFetchTimeout(35000)});
       if(!response.ok)throw Error('HTTP');
       data=await response.json();
     }
@@ -2000,7 +2006,7 @@ async function refreshStandings(){
   if(standingsData?.teams?.length&&Date.now()-standingsLoadedAt<60000)return;
   standingsBusy=true;
   try{
-    const response=await fetch('nuliga.php?standings=1',{cache:'no-store',signal:AbortSignal.timeout(22000)});
+    const response=await fetch('nuliga.php?standings=1',{cache:'no-store',signal:cdFetchTimeout(22000)});
     if(!response.ok)throw Error('HTTP');const data=await response.json();if(!Array.isArray(data.teams))throw Error('invalid');
     standingsData=data;standingsLoadedAt=Date.now();
   }catch{standingsData=standingsData?.teams?.length?{...standingsData,status:'stale'}:{status:'unavailable',teams:[]};}
@@ -2029,7 +2035,7 @@ async function openStandingGroup(id){
   try{
     let data;
     if(!pilot)data={status:'ok',team:t,matches:t.matches,scheduleStatus:'ok'};
-    else{const response=await fetch('nuliga.php?standings=1&group='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(22000)});if(!response.ok)throw Error('HTTP');data=await response.json();}
+    else{const response=await fetch('nuliga.php?standings=1&group='+encodeURIComponent(id),{cache:'no-store',signal:cdFetchTimeout(22000)});if(!response.ok)throw Error('HTTP');data=await response.json();}
     if(token!==standingRequest||!dialog.open)return;
     if(!data.team||!Array.isArray(data.matches))throw Error('invalid');standingGroup=data;content.innerHTML=standingGroupMarkup(data);
   }catch{if(token===standingRequest&&dialog.open)content.innerHTML='<p>'+tr('Gruppendaten derzeit nicht verfügbar.','Group data currently unavailable.')+'</p>';}
@@ -2046,7 +2052,7 @@ async function openStandingReport(id){
   try{
     let data;
     if(!pilot){data={status:'ok',singles:[1,2,3,4].map((n,i)=>({home:['Demo '+n],away:['Beispiel '+n],sets:i<3?['6:3','6:4','']:['3:6','4:6',''],points:i<3?'1:0':'0:1'})),doubles:[{home:['Demo 1','Demo 2'],away:['Beispiel 1','Beispiel 2'],sets:['6:4','6:3',''],points:'1:0'},{home:['Demo 3','Demo 4'],away:['Beispiel 3','Beispiel 4'],sets:['4:6','3:6',''],points:'0:1'}]};}
-    else{const response=await fetch('nuliga.php?standings=1&group='+encodeURIComponent(standingGroup.team.id)+'&groupReport='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('HTTP');data=await response.json();}
+    else{const response=await fetch('nuliga.php?standings=1&group='+encodeURIComponent(standingGroup.team.id)+'&groupReport='+encodeURIComponent(id),{cache:'no-store',signal:cdFetchTimeout(25000)});if(!response.ok)throw Error('HTTP');data=await response.json();}
     if(token!==reportRequest||!dialog.open)return;
     if(!['ok','stale'].includes(data.status))throw Error('invalid');
     const table=(title,rows)=>'<section><h3>'+title+'</h3>'+(rows?.length?'<div class="report-table-scroll"><table><thead><tr><th>#</th><th>'+esc(shortClub(m.home))+'</th><th>'+esc(shortClub(m.away))+'</th><th>1.</th><th>2.</th><th>3.</th><th>MP</th></tr></thead><tbody>'+reportRows(rows)+'</tbody></table></div>':'<p>'+tr('Keine veröffentlichten Matches.','No published matches.')+'</p>')+'</section>';
@@ -2160,7 +2166,7 @@ adminForm.addEventListener('submit',async e=>{
   const pin=adminPinDigits,gen=adminGeneration,exitRequested=adminExitRequested;adminSetPin('');
   adminStatus.textContent=tr('Prüfe …','Checking …');
   try{
-    const res=await fetch('admin-pin.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(8000)});
+    const res=await fetch('admin-pin.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin}),cache:'no-store',credentials:'same-origin',signal:cdFetchTimeout(8000)});
     const data=await res.json();
     if(!adminDialog.open||gen!==adminGeneration)return;
     if(res.ok&&data.ok===true){
@@ -2323,7 +2329,7 @@ async function defectOverviewRefresh(){
   defectOverviewBusy=true;defectOverviewLast=Date.now();
   try{
     let rows;
-    if(pilot){const r=await fetch('defect-book.php?overview=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('load');const data=await r.json();if(!data.ok||!Array.isArray(data.issues))throw Error('load');rows=data.issues;}
+    if(pilot){const r=await fetch('defect-book.php?overview=1',{credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(10000)});if(!r.ok)throw Error('load');const data=await r.json();if(!data.ok||!Array.isArray(data.issues))throw Error('load');rows=data.issues;}
     else rows=defectVisibleReports(defectDemoGet());
     if(!defectDialog.open)return;
     defectOverviewRows=rows;defectOverviewRender();
@@ -2492,7 +2498,7 @@ defectForm.addEventListener('submit',async e=>{
   const body={id:defectId,location:defectLocation.value,categories,description,name,strokes:defectIsCourt(defectLocation.value)?defectStrokes:[],shareSketch:defectIsCourt(defectLocation.value)&&defectStrokes.length>0&&$('defect-share-ack').checked};
   defectBusy=true;$('defect-submit').disabled=true;$('defect-close').disabled=true;defectStatus.textContent=tr('Meldung wird gespeichert …','Saving report …');
   try{
-    if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
+    if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
     else{const rows=defectDemoGet();if(!rows.some(r=>r.id===body.id)){rows.push({...body,reporter:name,created:Math.floor(Date.now()/1000),doneAt:null});defectDemoSave(rows);}}
     defectDone=true;defectForm.reset();defectOverviewLast=0;defectOverviewRefresh();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert und erscheint im Platzwart-Modus.','Thank you! Your report is saved and will appear in caretaker mode.');
   }catch(err){defectStatus.textContent=err.message==='rate'?tr('Zu viele Meldungen in kurzer Zeit. Bitte später erneut versuchen.','Too many reports. Try again later.'):tr('Meldung nicht gespeichert. Bitte erneut versuchen.','Report not saved. Please try again.');}
@@ -2565,7 +2571,7 @@ function cwLockHeader(lock){
 }
 const cwText=(de,en)=>tr(de,en);
 function cwCall(action,extra={},token=cwToken){
-  return fetch('caretaker.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>({code:r.status,data:await r.json()}));
+  return fetch('caretaker.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(10000)}).then(async r=>({code:r.status,data:await r.json()}));
 }
 function cwDemoData(now=Date.now()){
   const hours=occupancyHours(now),data=demoOccupancy(hours,now),all=new Map();
@@ -2941,7 +2947,7 @@ async function refreshInfoTiming(){
   infoTimingBusy=true;
   try{
     const club=pilot?'ntc93':'tennilo-demo';
-    const res=await fetch('https://clubdisplay.tennilo.de/admin/?info-timing=1&club='+club,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
+    const res=await fetch('https://clubdisplay.tennilo.de/admin/?info-timing=1&club='+club,{credentials:'omit',cache:'no-store',signal:cdFetchTimeout(8000)});
     if(!res.ok)throw Error('timing unavailable');
     const config=await res.json();
     if(!Number.isInteger(config.dwell)||config.dwell<5||config.dwell>120||!config.overrides||typeof config.overrides!=='object'||Array.isArray(config.overrides))throw Error('invalid timing');

@@ -1,5 +1,11 @@
 'use strict';
 // TENNILO ClubDisplay | Copyright © 2026 TENNILO
+function cdUpdateTimeout(ms){
+  if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);
+  const controller=new AbortController();
+  setTimeout(()=>controller.abort(),ms);
+  return controller.signal;
+}
 function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigate, status=()=>{}}) {
   const valid = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
   let pending = false, running = false, navigating = false;
@@ -10,7 +16,7 @@ function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigat
       const current = new URL(pageUrl());
       const marker = new URL('/release.json', current);
       marker.searchParams.set('_', String(Date.now()));
-      const options = {cache:'no-store', credentials:'same-origin', redirect:'error', signal:AbortSignal.timeout(8000)};
+      const options = {cache:'no-store', credentials:'same-origin', redirect:'error', signal:cdUpdateTimeout(8000)};
       const response = await request(marker.href, options);
       if (!response.ok) throw Error('release unavailable');
       const release = await response.json();
@@ -20,7 +26,7 @@ function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigat
       if (!pending || !safe()) return;
       current.searchParams.set('cd-release', release.build);
       // A stale marker, incomplete upload, or connectivity failure must not trigger navigation.
-      const page = await request(current.href, {...options, signal:AbortSignal.timeout(8000)});
+      const page = await request(current.href, {...options, signal:cdUpdateTimeout(8000)});
       if (!page.ok || parseBuild(await page.text()) !== release.build) throw Error('release not ready');
       if (!safe()) return;
       navigating = true;

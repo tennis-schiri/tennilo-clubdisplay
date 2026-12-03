@@ -1,6 +1,22 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {cdCreateAutoUpdater}=require('../public/assets/auto-update.js');
+// Simulate older Chrome with AbortController but no AbortSignal.timeout.
+const fs=require('node:fs'),vm=require('node:vm');
+for(const [file,name] of [['app.js','cdFetchTimeout'],['auto-update.js','cdUpdateTimeout']]){
+  const source=fs.readFileSync(require('node:path').join(__dirname,'../public/assets',file),'utf8');
+  const start=source.indexOf('function '+name+'(ms){');
+  const end=source.indexOf('\n}',start)+2;
+  assert.ok(start>=0&&end>start);
+  let callback,delay;
+  const ctx=vm.createContext({AbortSignal:{},AbortController,setTimeout:(fn,ms)=>{callback=fn;delay=ms;}});
+  vm.runInContext(source.slice(start,end),ctx);
+  const signal=vm.runInContext(name+'(1234)',ctx);
+  assert.equal(signal.aborted,false);assert.equal(delay,1234);callback();assert.equal(signal.aborted,true);
+  const nativeSignal=new AbortController().signal;
+  ctx.AbortSignal={timeout:ms=>{assert.equal(ms,99);return nativeSignal;}};
+  assert.equal(vm.runInContext(name+'(99)',ctx),nativeSignal);
+}
 const old='a'.repeat(40),next='b'.repeat(40);
 function setup(){
   let safe=true,release=next,htmlBuild=next,fail=false,blockDuringPage=false,requests=[],nav=[],states=[];
