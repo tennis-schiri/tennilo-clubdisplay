@@ -264,4 +264,13 @@ console.log('Product slide: home-match window only, one slide per cycle, scored/
  assert.ok(run('fixtureCourtLabel("H4")').includes("14"));
  ctx.demoEditionHost=false;
  assert.equal(run('smartRotation(fullBase,data,eventDayData,[],[],testNow).filter(k=>smartScreenKey(k)==="teams").length'),2,'Live NTC preserves its configured match-day priority');
- console.log('TENNILO demo: distinct scenes only; live NTC priorities unchanged');
+ // The NTC showcase has the same deduplication rule as TENNILO, including
+ // scenes appended after smartRotation. Actual NTC live priorities stay intact.
+ ctx.ntcShowcase=true;
+ const showcaseRotation=run('smartRotation(fullBase,data,eventDayData,["greeting:a","greeting:b","greeting:a"],["event-greeting:test"],start)');
+ for(const key of ['teams','calendar','greeting:a','greeting:b','event-greeting:test','product-ad'])assert.equal(showcaseRotation.filter(k=>k===key).length,1,key);
+ assert.ok(!showcaseRotation.some(k=>k.startsWith('priority:')));
+ assert.equal(run('uniqueDemoScenes(["teams","priority:teams","holiday:ntc-birthday","holiday:ntc-birthday","partners:0","partners:0","partners:1","weekend:0","weekend:1","greeting:a","greeting:b"]).join("|")'),'teams|holiday:ntc-birthday|partners:0|partners:1|weekend:0|weekend:1|greeting:a|greeting:b');
+ ctx.ntcShowcase=false;
+ assert.equal(run('uniqueDemoScenes(["teams","priority:teams"]).length'),2);
+ console.log('Both demos: distinct scenes only; live NTC priorities unchanged');

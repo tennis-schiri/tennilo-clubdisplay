@@ -215,6 +215,12 @@ function smartHoliday(now=Date.now()){
   return advent?'holiday:advent:'+advent:'';
 }
 function smartScreenKey(key){return typeof key==='string'&&key.startsWith('priority:')?key.slice(9):key;}
+// Both public product demo and isolated NTC showcase show each distinct scene once.
+function uniqueDemoScenes(keys){
+  return ((typeof demoEditionHost!=='undefined'&&demoEditionHost)||(typeof ntcShowcase!=='undefined'&&ntcShowcase))
+    ? [...new Set(keys.map(smartScreenKey))]
+    : keys;
+}
 function smartDayNumber(value){
   const day=smartDate(value);
   return day?Date.parse(day+'T00:00:00Z')/86400000:NaN;
@@ -296,12 +302,9 @@ function smartRotation(base,matches,events,matchKeys,eventKeys,now=Date.now()){
       out.push(...repeatedGreetings.map(k=>'priority:'+k));
     }
   }
-  // Public product demo: render every distinct scene once per cycle.
   // Live NTC keeps its configured situational repeats. Canonical keys distinguish
   // separate greeting IDs and individual pages, but not priority aliases.
-  return typeof demoEditionHost!=='undefined'&&demoEditionHost
-    ? [...new Set(out.map(smartScreenKey))]
-    : out;
+  return uniqueDemoScenes(out);
 }
 function adventCandles(count){
   return '<svg viewBox="0 0 220 110" role="presentation"><g fill="none" stroke="#88ac79" stroke-width="2.5" stroke-linecap="round"><path d="M12 101Q110 72 208 101M30 98l-8-10m23 6-7-12m27 9-5-14m100 14 5-14m15 17 7-12m8 16 8-10"/></g>'+Array.from({length:4},(_,i)=>{
@@ -447,13 +450,15 @@ function syncMatchGreetings(now=Date.now()){
   const before=greetingMatches.get(smartScreenKey(previous))||greetingEvents.get(smartScreenKey(previous));
   greetingMatches=new Map(active.map(m=>[matchGreetingKey(m),m]));
   greetingEvents=new Map(activeEventGreetings(eventData,(typeof ntcShowcase!=='undefined'&&ntcShowcase)?demoStart:now).map(e=>[eventGreetingKey(e),e]));
-  const next=typeof demoBasic!=='undefined'&&demoBasic?[...basicScreens]:smartRotation(baseScreens,leagueData,eventData,[...greetingMatches.keys()],[...greetingEvents.keys()],now);
+  let next=typeof demoBasic!=='undefined'&&demoBasic?[...basicScreens]:smartRotation(baseScreens,leagueData,eventData,[...greetingMatches.keys()],[...greetingEvents.keys()],now);
   if(typeof ntcShowcase!=='undefined'&&ntcShowcase){
     // Retain every demonstration scene throughout the event, independent of real fixtures.
     const extra=[...greetingMatches.keys(),...greetingEvents.keys(),'holiday:ntc-birthday','holiday:advent:2','weekend:0','open-countdown','product-ad'];
     for(const key of extra)if(!next.includes(key))next.push(key);
   }
   if(typeof demoBasic==='undefined'||!demoBasic)next.splice(Math.max(0,next.indexOf('partner')),0,...partnerBoardScreens(now));
+  // Final pass after adding showcase-only and partner scenes.
+  next=uniqueDemoScenes(next);
   const changed=next.length!==screens.length||next.some((key,i)=>screens[i]!==key);
   if(changed){
     screens.splice(0,screens.length,...next);
