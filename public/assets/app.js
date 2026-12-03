@@ -7,7 +7,7 @@ const ntcShowcase=ntcHost&&window.parent!==window&&new URLSearchParams(location.
 const pilot=ntcHost&&!ntcShowcase;
 // Separate installation profile; no change to device permissions or shared backend.
 const hallProfile=pilot&&new URLSearchParams(location.search).get('screen')==='halle';
-if(hallProfile)document.documentElement.dataset.screenProfile='halle';
+if(hallProfile){document.documentElement.dataset.screenProfile='halle';document.title='NTC 93 · ClubDisplay Tennishalle';}
 const showcaseMode=()=>ntcShowcase;
 const personalDemo=!pilot&&location.hostname==='clubdisplay.tennilo.de'&&new URLSearchParams(location.search).get('customize')==='1';
 let personalBrand=null;
@@ -278,7 +278,7 @@ function smartCountdownView(){
 // For the hall, prefer explicit court allocations and venue metadata. If neither
 // is available, a winter home fixture is treated as an indoor fixture, without inventing courts.
 function hallFixture(m){
-  if(!m||m.isHome!==true)return false;
+  if(!m||m.isHome!==true||!Number.isFinite(Date.parse(m.date)))return false;
   const courts=fixtureAssignedCourts(m);
   if(courts.length)return courts.some(n=>/^H[12]$/.test(String(n)));
   const venue=String(m.venue||'');
