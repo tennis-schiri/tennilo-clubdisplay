@@ -1,0 +1,2 @@
+# ClubDisplay – Typografie 1.0
+Stand 04.12.2026. Vorhandene System-Sans und Vereinsfarben beibehalten. Platzbezeichnung und Uhrzeit klar hervorheben; Buchungsnamen vor Buchungsart/Metadaten. Tabellarische Ziffern für Zeiten. Bildschirmgrößen, Navigation, feste Raster, Datenquellen und Funktionen bleiben unverändert. Sondertypografie für Gastronomie und Partner bleibt bestehen. NTC Clubhaus, Hallenprofil und TENNILO Demo auf Zielgeräten auf Textüberlauf prüfen.
