@@ -103,3 +103,33 @@ check(canonicalGroupUrl('https://evil.example/groupPage?group=123&championship=T
 $snap=standingsSnapshot(['updated'=>'2026-11-29T10:00:00+01:00','teams'=>[['name'=>'Herren 50','season'=>'Winter 2026/2027','id'=>'t1','group'=>'VL','group_url'=>'https://tvbb.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/groupPage?group=123&championship=TVBB','table'=>[['rank'=>2,'name'=>'NTC 93','own'=>true,'points'=>'4:2','played'=>'3']]]]]);
 check($snap['teams'][0]['rank']===2&&$snap['teams'][0]['points']==='4:2','Standing snapshot from club feed');
 echo "Group standings and schedule OK\n";
+
+ 
+// Central snapshot adapter: match dates, team identity, score direction, and age.
+$update=gmdate(DATE_ATOM,time()-600);
+$seen=gmdate(DATE_ATOM,time()-3600);
+$rows=[
+    ['date'=>'2026-12-06','time'=>'12:00','team'=>'Herren 40 II','league'=>'H40 VL','opponent'=>'TC Test I','home'=>false,'score'=>[4,2],'report'=>$reportLink['url'],'result_first_seen'=>$seen],
+    ['date'=>'2026-12-07','time'=>'09:00','team'=>'Damen 40','league'=>'Verbandsliga','opponent'=>'TC West','home'=>true,'score'=>[0,0],'venue'=>'Halle [Routenplan]'],
+    ['date'=>'2026-12-08','time'=>'09:00','team'=>'U12 männlich III','league'=>'Verbandsliga','opponent'=>'TC Ost','home'=>false,'status'=>'partial','interim_score'=>[2,1],'rescheduled_date'=>'2026-12-12','rescheduled_time'=>'14:00'],
+    ['date'=>'2026-12-09','time'=>'09:00','team'=>'Herren','league'=>'H VL','opponent'=>'TC Süd','home'=>true,'status'=>'cancelled','score'=>[4,2]],
+    ['date'=>'2026-12-10','time'=>null,'team'=>'Herren','league'=>'H VL','opponent'=>'TC Nord','home'=>true],
+];
+$adapted=matchcenterFixtures(['updated'=>$update,'matches'=>$rows]);
+check($adapted['fetchedAt']===strtotime($update)&&$adapted['source']===NTC_MATCHCENTER_URL&&$adapted['status']==='ok','Actual import timestamp and source');
+check(count($adapted['matches'])===4,'No fabricated fixture time');
+check($adapted['matches'][0]['score']==='2:4'&&$adapted['matches'][0]['away']==='Neuenhagener Tennisclub 93 II'&&$adapted['matches'][0]['date']==='2026-12-06T12:00:00+01:00','Away score, team and Berlin time');
+check(strtotime($adapted['matches'][0]['result_first_seen'])===strtotime($seen),'Original result timestamp retained');
+check($adapted['matches'][1]['score']===null&&$adapted['matches'][1]['league']==='D40 Verbandsliga'&&$adapted['matches'][1]['venue']==='Halle','Open fixture and group league mapping');
+check($adapted['matches'][2]['status']==='in_progress'&&$adapted['matches'][2]['interim_score']==='1:2'&&$adapted['matches'][2]['rescheduled_at']==='2026-12-12T14:00:00+01:00','Interim away score and continuation');
+check($adapted['matches'][3]['score']===null&&$adapted['matches'][3]['cancelled']===true,'Cancelled fixture');
+check(matchcenterFixtures(['updated'=>gmdate(DATE_ATOM,time()-5*3600),'matches'=>$rows])['status']==='stale','Old import not mislabeled fresh');
+check(berlinFixtureDate('2026-06-05','10:00')==='2026-06-05T10:00:00+02:00'&&berlinFixtureDate('2026-02-30','10:00')===null,'DST and invalid date');
+$centralGroup=[['date'=>'2026-12-06','time'=>'12:00','home'=>'TC A','away'=>'TC B','score'=>[1,0],'report'=>$reportLink['url'],'details'=>['sections'=>[['kind'=>'Einzel','games'=>[['ntc'=>'Spieler A','opponent'=>'Spieler B','sets'=>['6:2','6:4'],'point'=>[1,0]]]]]]]];
+$mappedGroup=importGroupFixtures($centralGroup);
+check($mappedGroup[0]['score']==='1:0'&&$mappedGroup[0]['home']==='TC A','Group score already in home order');
+$detail=groupReport($mappedGroup[0]+['centralUpdated'=>$update]);
+check($detail['singles'][0]['home']===['Spieler A']&&$detail['singles'][0]['points']==='1:0'&&$detail['fetchedAt']===strtotime($update),'Group report from central data without network');
+$team=$snap['teams'][0];$team['centralGroup']=$centralGroup;$team['updated']=$update;
+check(getGroupFixtures($team)['status']==='ok'&&getGroupFixtures($team)['matches'][0]['away']==='TC B','Central group schedule without network');
+echo "Central nuLiga snapshot tests OK\n";

@@ -6,6 +6,87 @@ const NULIGA_TTL = 300;
 // Same published, score-validated match details used by the NTC website.
 const NTC_MATCHCENTER_URL = 'https://neu.ntc93.de/matches.json';
 const NULIGA_RETRY = 300;
+
+const NTC_TEAMS_URL = 'https://neu.ntc93.de/teams.json';
+// Overnight imports have longer intervals; never mistake a cache read for a new import.
+const NTC_IMPORT_MAX_AGE = 4*3600;
+function importTimestamp($value): ?int {
+    if(!is_string($value)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D',$value))return null;
+    $stamp=strtotime($value);
+    return $stamp!==false&&$stamp<=time()+300?$stamp:null;
+}
+function berlinFixtureDate($day,$clock): ?string {
+    if(!is_string($day)||!is_string($clock)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day)||!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$clock))return null;
+    $dt=DateTimeImmutable::createFromFormat('!Y-m-d H:i',$day.' '.$clock,new DateTimeZone('Europe/Berlin'));
+    return $dt&&$dt->format('Y-m-d H:i')===$day.' '.$clock?$dt->format(DATE_ATOM):null;
+}
+function importScore($pair,bool $home,bool $allowZero=false): ?string {
+    if(!is_array($pair)||count($pair)!==2||!isset($pair[0],$pair[1])||!is_int($pair[0])||!is_int($pair[1])||min($pair)<0||(!$allowZero&&!array_sum($pair)))return null;
+    return implode(':',$home?$pair:array_reverse($pair));
+}
+function importFixtureStatus(array $m,bool $home): array {
+    $state=$m['status']??'';
+    if($state==='partial')$state='in_progress';
+    $out=[];
+    if(in_array($state,['interrupted','in_progress','postponed','cancelled'],true))$out['status']=$state;
+    if($state==='cancelled')$out['cancelled']=true;
+    if(in_array($state,['interrupted','in_progress'],true))$out['interim_score']=importScore($m['interim_score']??$m['score']??null,$home,true);
+    foreach(['original_date','original_time','rescheduled_date'] as $key)if(is_string($m[$key]??null)&&$m[$key]!=='')$out[$key]=$m[$key];
+    $next=berlinFixtureDate($m['rescheduled_date']??null,$m['rescheduled_time']??null);
+    if($next!==null)$out['rescheduled_at']=$next;
+    return $out;
+}
+function importLeague(string $league,string $team): string {
+    // Group-only fixtures may have a full group name instead of the club schedule's age prefix.
+    if(preg_match('/^(U\d{1,2}\s*[mw]?|[DH](?:\s*\d{2})?[mw]?|Mid|Mixed)(?=\s|$)/iu',$league))return $league;
+    $prefix='';
+    if(preg_match('/^(Herren|Damen)(?:\s+(\d{2}))?(?=\s|$)/u',$team,$m))$prefix=($m[1]==='Herren'?'H':'D').($m[2]??'');
+    elseif(preg_match('/^(U\d{1,2})(?:\s+(männlich|weiblich))?(?=\s|$)/u',$team,$m))$prefix=$m[1].(['männlich'=>'m','weiblich'=>'w'][$m[2]??'']??'');
+    elseif(preg_match('/^Mixed\b/iu',$team))$prefix='Mixed';
+    return trim($prefix.' '.$league);
+}
+function matchcenterFixtures(array $feed): array {
+    $stamp=importTimestamp($feed['updated']??null);
+    if($stamp===null||!is_array($feed['matches']??null)||!$feed['matches'])throw new RuntimeException('Invalid NTC matchcenter snapshot');
+    $matches=[];
+    foreach($feed['matches'] as $m){
+        if(!is_array($m)||!is_bool($m['home']??null)||!is_string($m['team']??null)||!is_string($m['league']??null)||!is_string($m['opponent']??null)||trim($m['opponent'])==='')continue;
+        $date=berlinFixtureDate($m['date']??null,$m['time']??null);
+        if($date===null)continue; // No invented start time or greeting.
+        $isHome=$m['home'];
+        $suffix=preg_match('/\s+(I{1,3}|IV|V|VI{0,3}|IX|X)$/D',trim($m['team']),$sm)?' '.$sm[1]:'';
+        $own='Neuenhagener Tennisclub 93'.$suffix;
+        $home=$isHome?$own:cleanText($m['opponent']);$away=$isHome?cleanText($m['opponent']):$own;
+        $league=importLeague(cleanText($m['league']),$m['team']);
+        $state=importFixtureStatus($m,$isHome);
+        $score=isset($state['status'])?null:importScore($m['score']??null,$isHome);
+        $report=is_string($m['report']??null)?meetingReportLink($m['report']):null;
+        $venue=is_string($m['venue']??null)?cleanText(preg_replace('/\s*\[Routenplan(?:er)?\]\s*/iu','',$m['venue'])??''):'';
+        $first=$score!==null?importTimestamp($m['result_first_seen']??null):null;
+        $fixture=['date'=>$date,'league'=>$league,'home'=>$home,'away'=>$away,'isHome'=>$isHome,'score'=>$score,'venue'=>$venue!==''&&!in_array($venue,['-','–','—'],true)?$venue:null,'report'=>$report,'result_first_seen'=>$first!==null?gmdate(DATE_ATOM,$first):null]+$state;
+        $key=$date.'|'.$league.'|'.$home.'|'.$away;
+        $matches[$key]=$fixture;
+    }
+    if(!$matches)throw new RuntimeException('No dated NTC fixtures');
+    $matches=array_values($matches);
+    usort($matches,fn($a,$b)=>strcmp($a['date'],$b['date']));
+    return ['matches'=>$matches,'range'=>null,'fetchedAt'=>$stamp,'source'=>NTC_MATCHCENTER_URL,'status'=>time()-$stamp>NTC_IMPORT_MAX_AGE?'stale':'ok'];
+}
+function importGroupFixtures(array $rows): array {
+    $matches=[];
+    foreach($rows as $m){
+        if(!is_array($m)||!is_string($m['home']??null)||!is_string($m['away']??null)||trim($m['home'])===''||trim($m['away'])==='')continue;
+        $state=importFixtureStatus($m,true);
+        $report=is_string($m['report']??null)?meetingReportLink($m['report']):null;
+        $day=$m['date']??null;$clock=$m['time']??null;
+        $match=['date'=>is_string($day)&&$day!==''?$day:null,'time'=>is_string($clock)&&$clock!==''?$clock:null,'home'=>$m['home'],'away'=>$m['away'],'score'=>isset($state['status'])?null:importScore($m['score']??null,true),'report'=>$report]+$state;
+        if(is_array($m['details']??null))$match['centralReport']=$m;
+        $matches[$report['id']??implode('|',[$day,$clock,$m['home'],$m['away'],$m['round_label']??''])]=$match;
+    }
+    if($rows&&!$matches)throw new RuntimeException('Invalid central group schedule');
+    return array_values($matches);
+}
+
 function cleanText(string $s): string {
     return trim(preg_replace('/\s+/u', ' ', str_replace("\u{00a0}", ' ', $s)) ?? '');
 }
@@ -202,12 +283,14 @@ function fetchSource(string $url=NULIGA_URL, int $redirects=0): string {
     if (!function_exists('curl_init')) throw new RuntimeException('cURL extension unavailable');
     $curl = curl_init($url);
     $body = '';
+    $jsonFeed=in_array($url,[NTC_MATCHCENTER_URL,NTC_TEAMS_URL],true);
+    $limit=$jsonFeed?20000000:4000000;
     curl_setopt_array($curl, [
-        CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,
+        CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>$jsonFeed?9:15,CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_USERAGENT=>'TENNILO ClubDisplay/0.2 (public club schedule)',
-        CURLOPT_HTTPHEADER=>['Accept: text/html'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$body): int {
-            if (strlen($body)+strlen($chunk)>4000000) return 0;
+        CURLOPT_HTTPHEADER=>[$jsonFeed?'Accept: application/json':'Accept: text/html'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
+        CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk) use (&$body,$limit): int {
+            if (strlen($body)+strlen($chunk)>$limit) return 0;
             $body.=$chunk; return strlen($chunk);
         }
     ]);
@@ -250,36 +333,43 @@ function stampFixtureResults(array $data,?array $previous,int $now): array {
 }
 function getMeetings(): array {
     // Cache outside web root, separate per deployed domain/directory.
-    $dir = sys_get_temp_dir().'/tennilo-cd-'.hash('sha256', __DIR__);
-    if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) throw new RuntimeException('Cache unavailable');
-    $lock = @fopen($dir.'/lock','c');
-    if (!$lock) throw new RuntimeException('Cache unavailable');
-    try {
-        if (!flock($lock,LOCK_EX)) throw new RuntimeException('Cache unavailable');
-        $legacy = is_file($dir.'/meetings-v4.json') ? json_decode((string)file_get_contents($dir.'/meetings-v4.json'),true) : null;
-        $cache = is_file($dir.'/meetings-v5.json') ? json_decode((string)file_get_contents($dir.'/meetings-v5.json'),true) : null;
-        $now = time();
-        if (is_array($cache) && $now-($cache['fetchedAt']??0)<NULIGA_TTL) return stampFixtureResults($cache,$cache,$now)+['status'=>'ok'];
-        if (!is_file($dir.'/retry-v5') || $now-(int)file_get_contents($dir.'/retry-v5')>=NULIGA_RETRY) {
-            file_put_contents($dir.'/retry-v5',(string)$now,LOCK_EX);
-            try {
-                $data = stampFixtureResults(parseMeetings(fetchSource()),is_array($cache)?$cache:(is_array($legacy)?$legacy:null),$now);
-                $data['fetchedAt'] = $now;
-                // Enrich only when an explicitly interrupted or recent open fixture needs details.
-                foreach($data['matches'] as $fixture){
-                    $start=strtotime($fixture['date']);
-                    if(empty($fixture['score'])&&(($fixture['status']??'')==='interrupted'||($start!==false&&$start<=$now&&$start>=$now-2*86400))){
-                        try{$data=enrichFixtureProgress($data,getMatchcenterFeed());}catch(Throwable $e){error_log('ClubDisplay progress feed unavailable');}
-                        break;
+    $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
+    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
+    $lock=@fopen($dir.'/lock','c');
+    if(!$lock)throw new RuntimeException('Cache unavailable');
+    try{
+        if(!flock($lock,LOCK_EX))throw new RuntimeException('Cache unavailable');
+        $file=$dir.'/meetings-v6.json';
+        $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
+        $now=time();
+        if(is_array($cached['data']??null)&&$now-($cached['checkedAt']??0)<NULIGA_TTL)return $cached['data'];
+        $retry=$dir.'/retry-v6';
+        if(!is_file($retry)||$now-(int)file_get_contents($retry)>=NULIGA_RETRY){
+            file_put_contents($retry,(string)$now,LOCK_EX);
+            try{
+                $data=matchcenterFixtures(getMatchcenterFeed());
+                if($now-$data['fetchedAt']>7*86400)throw new RuntimeException('NTC snapshot too old');
+            }catch(Throwable $e){
+                error_log('ClubDisplay central matchcenter unavailable: '.$e->getMessage());
+                // Keep the direct public fixture parser as a recovery route only.
+                try{
+                    $prior=$cached['data']??null;
+                    if(!is_array($prior)){
+                        $old=$dir.'/meetings-v5.json';
+                        $prior=is_file($old)?json_decode((string)file_get_contents($old),true):null;
                     }
-                }
-                if (file_put_contents($dir.'/meetings-v5.tmp',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX) === false || !rename($dir.'/meetings-v5.tmp',$dir.'/meetings-v5.json')) throw new RuntimeException('Cache write failed');
-                return $data+['status'=>'ok'];
-            } catch (Throwable $e) { error_log('ClubDisplay nuLiga: '.$e->getMessage()); }
+                    $data=stampFixtureResults(parseMeetings(fetchSource()),is_array($prior)?$prior:null,$now);
+                    $data+=['fetchedAt'=>$now,'status'=>'ok','source'=>NULIGA_URL];
+                }catch(Throwable $fallback){error_log('ClubDisplay nuLiga fallback: '.$fallback->getMessage());$data=null;}
+            }
+            if(is_array($data)){
+                if(file_put_contents($file.'.tmp',json_encode(['checkedAt'=>$now,'data'=>$data],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX)===false||!rename($file.'.tmp',$file))throw new RuntimeException('Cache write failed');
+                return $data;
+            }
         }
-        if (is_array($cache) && $now-($cache['fetchedAt']??0)<=7*86400) return stampFixtureResults($cache,$cache,$now)+['status'=>'stale'];
+        if(is_array($cached['data']??null)&&$now-($cached['data']['fetchedAt']??0)<=7*86400)return array_merge($cached['data'],['status'=>'stale']);
         return ['status'=>'unavailable','matches'=>[],'fetchedAt'=>null,'range'=>null];
-    } finally { fclose($lock); }
+    }finally{fclose($lock);}
 }
 // Match missing report links only against an unambiguous corresponding NTC matchcenter row.
 function enrichFixtureProgress(array $data,array $feed): array {
@@ -351,23 +441,24 @@ function matchcenterReport(array $feed,string $id,array $fixture): ?array {
                 $totals[0]+=$points[0];$totals[1]+=$points[1];
             }
         }
-        if($valid&&$totals===$expected&&($out['singles']||$out['doubles']))return $out+['status'=>'ok','source'=>'NTC Matchcenter / nuLiga','fetchedAt'=>time(),'partial'=>$partial];
+        if($valid&&$totals===$expected&&($out['singles']||$out['doubles']))return $out+['status'=>'ok','source'=>'NTC Matchcenter / nuLiga','fetchedAt'=>importTimestamp($feed['updated']??null),'partial'=>$partial];
     }
     return null;
 }
 function getMatchcenterFeed(): array {
     $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
+    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
     $file=$dir.'/ntc-matchcenter-v1.json';
     $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
     if(is_array($cached)&&time()-($cached['fetchedAt']??0)<300)return $cached['feed'];
     $feed=json_decode(fetchSource(NTC_MATCHCENTER_URL),true,512,JSON_THROW_ON_ERROR);
     if(!is_array($feed)||!is_array($feed['matches']??null))throw new RuntimeException('Invalid NTC matchcenter feed');
-    @file_put_contents($file,json_encode(['fetchedAt'=>time(),'feed'=>$feed],JSON_UNESCAPED_UNICODE),LOCK_EX);
+    $temp=tempnam($dir,'ntc-feed-');
+    if($temp!==false){try{if(file_put_contents($temp,json_encode(['fetchedAt'=>time(),'feed'=>$feed],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),LOCK_EX)!==false)rename($temp,$file);}finally{if(is_file($temp))unlink($temp);}}
     return $feed;
 }
 
-// Public NTC group standings, using the existing website snapshot for the table
-// and the official group schedule for every pairing (not only NTC matches).
+// Public NTC group standings and all pairings from the shared website snapshot.
 function standingsCache(string $key,int $ttl,callable $load): array {
     $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
     if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
@@ -421,18 +512,21 @@ function standingsSnapshot(array $feed): array {
                 $link=is_string($m['report']??null)?meetingReportLink($m['report']):null;
                 $homeFixtures[]=['date'=>$m['date'],'time'=>$m['time']??null,'opponent'=>$m['opponent'],'reportId'=>$link['id']??null];
             }
-            $teams[$id]=['homeFixtures'=>$homeFixtures,'id'=>$id,'name'=>$team['name'],'season'=>$team['season'],'group'=>(string)($group['group']??''),'url'=>$url,'rank'=>$own['rank']??null,'points'=>$own['points']??'','played'=>$own['played']??'','total'=>count($table),'table'=>$table,'placement'=>($group['placement']??false)===true,'dataStatus'=>(string)($group['status']??''),'updated'=>$group['data_updated']??($feed['updated']??null)];
+            $teams[$id]=['homeFixtures'=>$homeFixtures,'centralGroup'=>is_array($group['group_matches']??null)?$group['group_matches']:null,'id'=>$id,'name'=>$team['name'],'season'=>$team['season'],'group'=>(string)($group['group']??''),'url'=>$url,'rank'=>$own['rank']??null,'points'=>$own['points']??'','played'=>$own['played']??'','total'=>count($table),'table'=>$table,'placement'=>($group['placement']??false)===true,'dataStatus'=>(string)($group['status']??''),'updated'=>($group['data_updated']??'')?:($feed['updated']??null)];
         }
     }
     if(!$teams)throw new RuntimeException('No team standings');
     return ['teams'=>array_values($teams),'updated'=>$feed['updated']??null];
 }
 function getStandingsSnapshot(): array {
-    return standingsCache('ntc-teams-v2',300,static function(){
-        $data=json_decode(fetchSource('https://neu.ntc93.de/teams.json'),true,512,JSON_THROW_ON_ERROR);
+    $snapshot=standingsCache('ntc-teams-v3',300,static function(){
+        $data=json_decode(fetchSource(NTC_TEAMS_URL),true,512,JSON_THROW_ON_ERROR);
         if(!is_array($data))throw new RuntimeException('Invalid teams feed');
         return standingsSnapshot($data);
     });
+    $stamp=importTimestamp($snapshot['updated']??null);
+    if($stamp===null||time()-$stamp>NTC_IMPORT_MAX_AGE)$snapshot['status']='stale';
+    return $snapshot;
 }
 function parseGroupFixtures(string $html): array {
     $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
@@ -468,11 +562,24 @@ function parseGroupFixtures(string $html): array {
     return array_values($matches);
 }
 function getGroupFixtures(array $team): array {
+    if(is_array($team['centralGroup']??null)){
+        try{
+            $stamp=importTimestamp($team['updated']??null);
+            return ['matches'=>importGroupFixtures($team['centralGroup']),'status'=>($team['dataStatus']??'')==='cached'||($stamp===null||time()-$stamp>NTC_IMPORT_MAX_AGE)?'stale':'ok'];
+        }catch(Throwable $e){error_log('ClubDisplay central group invalid: '.$e->getMessage());}
+    }
     return standingsCache('group-v1|'.$team['url'],300,static fn()=>['matches'=>parseGroupFixtures(fetchSource($team['url']))]);
 }
 function groupReport(array $match): array {
     $score=$match['interim_score']??$match['score']??null;
     if(!$score||empty($match['report']['url']))throw new RuntimeException('No published result');
+    if(is_array($match['centralReport']??null)){
+        $row=$match['centralReport'];
+        $row['home']=true; // teams.json group reports already use home/away order.
+        if(in_array($match['status']??'',['interrupted','in_progress'],true)&&!isset($row['interim_score']))$row['interim_score']=$row['score']??null;
+        $parsed=matchcenterReport(['matches'=>[$row],'updated'=>$match['centralUpdated']??null],$match['report']['id'],['isHome'=>true,'score'=>$match['score']??null,'status'=>$match['status']??null,'interim_score'=>$match['interim_score']??null]);
+        if($parsed!==null)return $parsed;
+    }
     $raw=parseMeetingReport(fetchSource($match['report']['url']));
     $totals=[0,0];
     foreach(array_merge($raw['singles'],$raw['doubles']) as $row){
@@ -488,7 +595,7 @@ function standingsRequest(): void {
     try{
         $data=getStandingsSnapshot();
         if(!isset($_GET['group'])){
-            $data['teams']=array_map(static function($t){unset($t['table'],$t['url']);return $t;},$data['teams']);
+            $data['teams']=array_map(static function($t){unset($t['table'],$t['url'],$t['centralGroup']);return $t;},$data['teams']);
             echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);return;
         }
         $id=$_GET['group'];$team=null;
@@ -499,10 +606,12 @@ function standingsRequest(): void {
             $reportId=$_GET['groupReport'];$match=null;
             if(is_string($reportId)&&preg_match('/^\d{1,12}$/D',$reportId))foreach($group['matches'] as $m)if(($m['report']['id']??null)===$reportId){$match=$m;break;}
             if(!$match){http_response_code(404);echo json_encode(['status'=>'unavailable']);return;}
-            $report=standingsCache('group-report-v1|'.$reportId.'|'.($match['interim_score']??$match['score']??''),300,static fn()=>groupReport($match));
+            $match['centralUpdated']=$team['updated']??null;
+            $report=standingsCache('group-report-v2|'.$reportId.'|'.($match['interim_score']??$match['score']??'').'|'.($match['centralUpdated']??''),300,static fn()=>groupReport($match));
             echo json_encode($report,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);return;
         }
-        unset($team['url']);
+        unset($team['url'],$team['centralGroup']);
+        $group['matches']=array_map(static function($m){unset($m['centralReport']);return $m;},$group['matches']);
         echo json_encode(['status'=>$data['status'],'team'=>$team,'scheduleStatus'=>$group['status'],'matches'=>$group['matches']],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
     }catch(Throwable $e){error_log('ClubDisplay standings: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}
 }
@@ -523,22 +632,11 @@ if(isset($_GET['report'])){
     try{
         $partial=in_array($fixture['status']??'',['interrupted','in_progress'],true);
         $parsed=null;
-        if($partial){
-            // A partial report can change before the website snapshot updates.
-            try{
-                $raw=parseMeetingReport(fetchSource($report['url']));
-                $totals=[0,0];$valid=true;
-                foreach(array_merge($raw['singles'],$raw['doubles']) as $row){
-                    $points=$row['points'];
-                    if($points===''||$points==='0:0')continue;
-                    if(!preg_match('/^([01])\s*:\s*([01])$/D',$points,$m)||$m[1]===$m[2]){$valid=false;break;}
-                    $totals[0]+=(int)$m[1];$totals[1]+=(int)$m[2];
-                }
-                if($valid&&($raw['singles']||$raw['doubles'])&&implode(':',$totals)===($fixture['interim_score']??null))$parsed=$raw+['status'=>'ok','partial'=>true,'source'=>'nuLiga','fetchedAt'=>time()];
-            }catch(Throwable $e){error_log('ClubDisplay partial report unavailable');}
+        try{$parsed=matchcenterReport(getMatchcenterFeed(),$id,$fixture);}catch(Throwable $e){error_log('ClubDisplay central report unavailable');}
+        if($parsed===null){
+            // Direct fallback is score-validated and never overwrites the common fixture.
+            $parsed=groupReport($fixture)+['status'=>'ok','partial'=>$partial,'source'=>'nuLiga','fetchedAt'=>time()];
         }
-        if($parsed===null)$parsed=matchcenterReport(getMatchcenterFeed(),$id,$fixture);
-        if($parsed===null)throw new RuntimeException('No matching validated NTC matchcenter report');
         echo json_encode($parsed,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE);
     }catch(Throwable $e){error_log('ClubDisplay report: '.$e->getMessage());http_response_code(503);echo json_encode(['status'=>'unavailable']);}
     exit;
