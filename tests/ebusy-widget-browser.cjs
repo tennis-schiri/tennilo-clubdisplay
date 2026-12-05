@@ -152,9 +152,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    const grid=await page.locator('#screen .standing-list').evaluate(e=>{
      const shown=[...e.children].filter(c=>!c.hidden);
      const rects=shown.map(c=>c.getBoundingClientRect());
-     return {cols:getComputedStyle(e).gridTemplateColumns.split(' ').length,count:shown.length,heights:rects.map(r=>r.height),overflow:e.scrollWidth>e.clientWidth+2};
+     return {cols:getComputedStyle(e).gridTemplateColumns.split(' ').length,count:shown.length,heights:rects.map(r=>r.height),overflow:e.scrollWidth>e.clientWidth+2,columns:getComputedStyle(e).gridTemplateColumns,display:getComputedStyle(e).display,width:innerWidth,media320:matchMedia('(max-width:320px)').matches,media600:matchMedia('(max-width:600px)').matches};
    });
-   assert.equal(grid.cols,viewport.cols,'Responsive standings column count at '+viewport.width+'px');
+   assert.equal(grid.cols,viewport.cols,'Responsive standings column count at '+viewport.width+'px: '+JSON.stringify(grid));
    assert.ok(grid.count>=Math.min(viewport.cols,8),'At least one complete row fits');
    assert.ok(grid.heights.every(v=>Math.abs(v-grid.heights[0])<2),'Uniform team card height');
    assert.equal(grid.overflow,false);

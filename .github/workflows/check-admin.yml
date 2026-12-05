@@ -60,6 +60,8 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1
           npx playwright install --with-deps chromium
+      - name: ClubDisplay Fundbüro und Fotoupload prüfen
+        run: node tests/club-services-browser.cjs
       - name: Anmeldung, Player und mobile Darstellung
         run: CD_BROWSER_TEST=1 bash tests/admin-http-test.sh
       - name: Wetter-Header an Desktop und Mobilgeräten prüfen
@@ -68,8 +70,6 @@ jobs:
         run: node tests/night-mode-browser.cjs
       - name: eBuSy-Widget und Buchungsansichten prüfen
         run: node tests/ebusy-widget-browser.cjs
-      - name: ClubDisplay Fundbüro und Fotoupload prüfen
-        run: node tests/club-services-browser.cjs
       - name: nuScore-Testzugang prüfen
         run: node tests/nuscore-demo-browser.cjs
       - name: NTC-Premiere prüfen
