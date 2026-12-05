@@ -1,0 +1,65 @@
+'use strict';
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch();try{
+ const page=await browser.newPage({viewport:{width:1024,height:600}});
+ await page.clock.install({time:new Date('2026-12-05T14:00:00+01:00')});
+ const id='a'.repeat(32),photoId='b'.repeat(32),itemId='c'.repeat(32),created=1796475600,token='d'.repeat(48);
+ const report={id,location:'H1',categories:['net'],created,workStatus:'working',doneAt:null,damageZones:[7]};
+ let calls=[],approved=false,archive=false;
+ await page.route('**/*',async route=>{
+  const u=new URL(route.request().url()),json=data=>route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+  if(!['clubdisplay.ntc93.de','clubdisplay.tennilo.de'].includes(u.hostname))return route.abort();
+  if(u.pathname==='/admin/'&&u.searchParams.get('partner')==='feed')return json({enabled:true,rows:[]});
+  if(u.pathname==='/defect-book.php')return json({ok:true,issues:[report]});
+  if(u.pathname==='/caretaker.php'){
+   const b=route.request().postDataJSON();if(b.action==='login')return json({token:'e'.repeat(64),expires:Math.floor(Date.now()/1000)+300,role:'caretaker'});
+   return json({ready:true,current:[],next:[],history:[],issues:[{...report,description:'Intern',reporter:'Intern',strokes:[]}],completedIssues:[]});
+  }
+  if(u.pathname==='/club-services.php'){
+   calls.push({host:u.hostname,query:u.search,body:route.request().method()==='POST'?route.request().postDataJSON():null});
+   const item={id:itemId,kind:'found',title:'Sportuhr',description:'Dunkles Band',location:'Halle',handover:'Vereinsbüro',created,status:approved?'approved':archive?'archived':'pending',photos:[]};
+   if(u.searchParams.has('detail'))return json({ok:true,report:{...report,description:'Netz gerissen',photos:[],photoCount:0}});
+   if(u.searchParams.has('items'))return json({ok:true,items:approved&&!archive?[item]:[]});
+   const b=route.request().postDataJSON();
+   if(b.action==='token')return json({ok:true,token,expires:1796476500+86400});
+   assert.equal(b.token,'e'.repeat(64));
+   if(b.action==='admin-items')return json({ok:true,items:[item]});
+   if(b.action==='admin-report-photos')return json({ok:true,photos:[{id:photoId,status:'pending',created}]});
+   if(b.action==='item-action'){approved=b.change==='approve';archive=b.change==='archive';return json({ok:true});}
+   return json({ok:true});
+  }
+  if(u.pathname.endsWith('.php'))return json({status:'unavailable',ready:true,configured:true,matches:[],events:[],posts:[]});
+  const file=path.join(process.cwd(),'public',u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});
+  return route.abort();
+ });
+ await page.goto('https://clubdisplay.ntc93.de/');
+ await page.locator('#nav [data-action="partners"]').waitFor();await page.locator('#nav [data-action="home"]').click();
+ const tiles=page.locator('.home-tiles>.home-tile');
+ assert.equal(await tiles.count(),8);assert.equal(await tiles.nth(7).getAttribute('data-action'),'lost-found');
+ assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),1);
+ await page.locator('.home-tiles [data-action="defect-book"]').click();
+ const detail=page.locator('#club-service-dialog');
+ await page.locator('#defect-overview-list [data-cs-report-index]').click();
+ await detail.getByText('Netz gerissen',{exact:true}).waitFor();assert.equal(await detail.getByText('Intern',{exact:true}).count(),0);
+ await detail.locator('[data-cs-action="qr"]').click();await detail.locator('#cs-upload-qr svg').waitFor();
+ assert.equal(calls.find(c=>c.body?.action==='token').body.id,id);
+ await detail.locator('#club-service-close').click();await page.locator('#defect-close').click();
+ await page.locator('#nav [data-action="lost-found"]').click();
+ await detail.locator('.cs-qr svg').waitFor();assert.equal(await detail.locator('.cs-item').count(),0);
+ await detail.locator('#club-service-close').click();
+ await page.locator('#caretaker-launch').click();
+ for(const digit of '123456')await page.locator('#caretaker-keypad [data-cw-pin-key="'+digit+'"]').click();
+ await page.locator('#caretaker-submit').click();await page.locator('#caretaker-nav [data-cw-page="lost"]').click();
+ await detail.locator('[data-cs-action="item-approve"]').click();await detail.getByText('Veröffentlicht',{exact:true}).waitFor();
+ await detail.locator('#club-service-close').click();
+ await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
+ await page.locator('[data-cs-admin-report]').click();await detail.getByText('Wartet auf Prüfung',{exact:true}).waitFor();
+ await detail.locator('#club-service-close').click();await page.locator('#caretaker-nav [data-cw-page="end"]').click();
+ await page.locator('#nav [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();
+ await detail.locator('[data-cs-action="filter"][data-cs-id="missing"]').click();assert.equal(await detail.locator('.cs-item').count(),0);
+ await detail.locator('#club-service-close').click();
+ const before=calls.length;
+ await page.goto('https://clubdisplay.tennilo.de/?edition=plus');await page.locator('#nav [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();assert.equal(calls.length,before);
+ await page.goto('https://clubdisplay.tennilo.de/?edition=basic');assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),0);
+ console.log('Club services browser: 8th tile, navigation, details, scoped QR, moderation, filters and demo isolation OK');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

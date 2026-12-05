@@ -1065,7 +1065,7 @@ body.fixed-screen.caretaker-active>header{grid-row:1;background:var(--bg)}
 body.fixed-screen.caretaker-active>#caretaker-view{grid-row:2;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:.3rem;overflow:hidden;padding:.5rem 3vw .35rem;scrollbar-gutter:auto}
 body.fixed-screen.caretaker-active>#nav{display:none!important}
 #caretaker-nav[hidden]{display:none!important}
-body.fixed-screen.caretaker-active>#caretaker-nav:not([hidden]){display:grid!important;grid-row:3;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+body.fixed-screen.caretaker-active>#caretaker-nav:not([hidden]){display:grid!important;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 body.fixed-screen.caretaker-active>footer{display:flex!important;grid-row:4;background:var(--bg)}
 body.fixed-screen.caretaker-active>footer #notice{display:none}
 body.fixed-screen.caretaker-active>footer #caretaker-footer{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -2017,9 +2017,9 @@ html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-placeholder{
 html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-type,html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-time{font-size:clamp(.65rem,.9vw,1rem)}
 html[data-screen-profile="halle"] .hall-overview-footer{flex:none}
 html[data-screen-profile="halle"] body.occupancy-screen #screen .fit-content{display:flex;flex-direction:column;height:100%;gap:.45rem}
-html[data-screen-profile="halle"] body.fixed-screen>#nav{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(46px,.45fr)}html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(5,minmax(0,1fr)) minmax(46px,.45fr)}
+html[data-screen-profile="halle"] body.fixed-screen>#nav{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(46px,.45fr)}html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(6,minmax(0,1fr)) minmax(46px,.45fr)}
 @media(max-height:650px){html[data-screen-profile="halle"] .hall-court-card{padding:.5rem;gap:.3rem}html[data-screen-profile="halle"] .hall-court-art svg{max-height:10dvh}html[data-screen-profile="halle"] .hall-hour-row{gap:.25rem}html[data-screen-profile="halle"] .hall-hour-row .occupancy-cell{padding:.2rem .35rem}}
-@media(max-width:700px){html[data-screen-profile="halle"] body.fixed-screen>#nav{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(34px,.5fr)}html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(5,minmax(0,1fr)) minmax(34px,.5fr)}html[data-screen-profile="halle"] #nav .nav-label{white-space:normal;overflow-wrap:anywhere;font-size:.62rem}html[data-screen-profile="halle"] .hall-hour-row{grid-template-columns:minmax(60px,37%) minmax(0,1fr)}html[data-screen-profile="halle"] .hall-court-heading{gap:.35rem}html[data-screen-profile="halle"] .hall-court-art{width:48px}html[data-screen-profile="halle"] .hall-court-heading h2{font-size:.95rem}}
+@media(max-width:700px){html[data-screen-profile="halle"] body.fixed-screen>#nav{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(34px,.5fr)}html[data-screen-profile="halle"] body.fixed-screen>#nav:has(.nav-info-compact),html[data-screen-profile="halle"] body.fixed-screen>#nav:not(:has([data-action="partners"])):has(.nav-info-compact){grid-template-columns:repeat(6,minmax(0,1fr)) minmax(34px,.5fr)}html[data-screen-profile="halle"] #nav .nav-label{white-space:normal;overflow-wrap:anywhere;font-size:.62rem}html[data-screen-profile="halle"] .hall-hour-row{grid-template-columns:minmax(60px,37%) minmax(0,1fr)}html[data-screen-profile="halle"] .hall-court-heading{gap:.35rem}html[data-screen-profile="halle"] .hall-court-art{width:48px}html[data-screen-profile="halle"] .hall-court-heading h2{font-size:.95rem}}
 
 /* Typography 1.0: fixed screen geometry unchanged; distinguish data from metadata. */
 .clock strong{font-weight:700;font-variant-numeric:tabular-nums}
@@ -2029,3 +2029,39 @@ html[data-screen-profile="halle"] body.fixed-screen>#nav{grid-template-columns:r
 html[data-screen-profile="halle"] .hall-court-heading h2{font-weight:800}
 html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-name{font-weight:600}
 html[data-screen-profile="halle"] .hall-hour-row .occupancy-booking-type{font-weight:400}
+
+/* Club services: full-width readable dialog and touch-friendly moderation. */
+#club-service-dialog{position:fixed;inset:0;width:min(1040px,96vw);max-width:96vw;height:auto;max-height:92vh;max-height:92dvh;box-sizing:border-box;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);overflow:hidden}
+#club-service-dialog[open]{display:flex;flex-direction:column}
+#club-service-dialog::backdrop{background:#031719df}
+#club-service-dialog .cs-head{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex:none;padding:.75rem 1rem;background:var(--panel);border-bottom:1px solid var(--line)}
+.cs-head h2{margin:0;font-size:clamp(1.05rem,2vw,1.7rem)}
+#club-service-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:1rem}
+#club-service-content button{min-height:44px;margin:.2rem .25rem .2rem 0;white-space:normal}
+#club-service-content h3{margin:.5rem 0;font-size:clamp(1.05rem,1.8vw,1.5rem)}
+#club-service-content p{margin:.35rem 0 .7rem;line-height:1.4}
+.cs-detail-head,.cs-item-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.cs-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:1rem}
+.cs-sketch .defect-overview-sketch{width:100%;margin:0}.cs-sketch svg{width:100%;height:auto}
+.cs-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.cs-qr{display:flex;align-items:center;gap:1rem;padding:.65rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:.7rem 0}
+.cs-qr>svg{width:clamp(110px,22vw,180px);height:auto;flex:none}
+.cs-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:.5rem;max-width:780px}
+#club-service-content .cs-picture{padding:0;margin:0;overflow:hidden;border-radius:8px;max-width:220px}
+.cs-picture img{width:100%;height:100px;object-fit:cover;display:block}
+.cs-full-photo{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:.4rem auto}
+.cs-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.cs-item{min-width:0;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow-wrap:anywhere}
+.cs-kind{border-radius:5px;padding:.2rem .4rem;font-size:.8rem;font-weight:750;color:#09282a;background:#9bd6b8}.cs-kind.cs-missing{background:#f7d96c}
+.cs-item-head small{color:var(--muted)}
+.cs-tabs{display:flex;flex-wrap:wrap;gap:.25rem}
+.cs-admin-photo{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem;border-top:1px solid var(--line);padding:.3rem 0}
+.cs-demo-form label{display:block;margin:.5rem 0}
+.cs-demo-form input:not([type=checkbox]),.cs-demo-form select,.cs-demo-form textarea{display:block;width:100%;box-sizing:border-box;padding:.5rem;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px}
+#defect-overview-list [role=button]{cursor:pointer}
+#defect-overview-list [role=button]:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+#defect-overview-list [role=button] .defect-overview-date:after{content:"  ›";color:var(--cyan);font-weight:800}
+body.fixed-screen>#nav{--nav-main-count:8}
+body.fixed-screen>#nav:has(.nav-info-compact){grid-template-columns:repeat(var(--nav-main-count,8),minmax(0,1fr)) clamp(40px,4vw,58px)}
+@media(min-width:701px){#screen .home-tiles.home-tiles-eight{grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}#screen .home-tiles.home-tiles-eight>.home-tile{grid-column:span 1;min-height:clamp(78px,13vh,145px);padding:.6rem}}
+@media(max-width:700px){.cs-items,.cs-detail-grid{grid-template-columns:1fr}#club-service-content{padding:.6rem}.cs-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-qr{gap:.5rem}.cs-qr>svg{width:108px}body.fixed-screen>#nav:has(.nav-info-compact){grid-template-columns:repeat(var(--nav-main-count,8),minmax(0,1fr)) 34px}}

@@ -10,7 +10,7 @@ if(($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['overview']??'')==='1'){
         $private=__DIR__.'/devices-private';
         if(!is_file($private.'/.htaccess')||!is_file($private.'/config.php'))dbk_reply(503,['ok'=>false]);
         define('CW_LIBRARY_ONLY',true);require_once __DIR__.'/caretaker.php';
-        dbk_reply(200,['ok'=>true,'issues'=>cw_defect_public(cw_db($private.'/caretaker.sqlite'))]);
+        dbk_reply(200,['ok'=>true,'issues'=>cw_defect_public(cw_db($private.'/caretaker.sqlite'),null,true)]);
     }catch(Throwable $e){dbk_reply(503,['ok'=>false]);}
 }
 if(($_SERVER['REQUEST_METHOD']??'')!=='POST')dbk_reply(405,['ok'=>false]);

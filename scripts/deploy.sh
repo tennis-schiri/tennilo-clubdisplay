@@ -5,6 +5,7 @@ set -euo pipefail
 case "$DOMAIN" in clubdisplay.tennilo.de|clubdisplay.ntc93.de) ;; *) exit 1;; esac
 [[ "$FTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || { echo 'FTP host must be a hostname'; exit 1; }
 node --check public/assets/app.js
+node --check public/assets/club-services.js
 node --check public/assets/auto-update.js
 node tests/auto-update-test.cjs
 node tests/info-countdown-test.cjs
@@ -27,7 +28,7 @@ php tests/news-test.php
 php -l public/weather.php
 php -l public/demo.php
 php tests/weather-test.php
-files=(assets/clubdisplay.png assets/favicon.png assets/ntc93-logo.png assets/tennilo-footer-logo.png assets/app.css assets/app.js assets/auto-update.js index.html)
+files=(assets/clubdisplay.png assets/favicon.png assets/ntc93-logo.png assets/tennilo-footer-logo.png assets/app.css assets/app.js assets/club-services.js assets/auto-update.js index.html)
 if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then files+=(assets/b1-logo.webp); fi
 test -s public/nuliga.php
 test -s public/events.php
@@ -173,6 +174,15 @@ if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then
   php -l public/ntc/defect-book.php
   php tests/defect-book-test.php
   upload public/ntc/defect-book.php defect-book.php
+  php -l public/ntc/club-services.php
+  php tests/club-services-test.php
+  upload public/ntc/club-services.php club-services.php
+  curl --fail --silent --show-error --max-time 25 "https://$DOMAIN/club-services.php?health=1" -o "$tmp/club-services-health"
+  php -r '$d=json_decode(file_get_contents($argv[1]),true);if(($d["ok"]??false)!==true||($d["imageProcessing"]??false)!==true){fwrite(STDERR,"Club services requires GD image processing on the host.\n");exit(1);}' "$tmp/club-services-health"
+  code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' -H "Origin: https://$DOMAIN" -H 'Content-Type: application/json' --data '{"action":"admin-items"}' "https://$DOMAIN/club-services.php")"
+  [[ "$code" == 401 ]] || { echo "::error::Unauthenticated fund office access not rejected"; exit 1; }
+  curl --fail --silent --show-error --max-time 25 "https://$DOMAIN/club-services.php?items=1" -o "$tmp/club-services-items"
+  php -r '$d=json_decode(file_get_contents($argv[1]),true);if(($d["ok"]??false)!==true||!is_array($d["items"]??null))exit(1);' "$tmp/club-services-items"
   code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' "https://$DOMAIN/defect-book.php")"
   [[ "$code" == 405 ]] || { echo "::error::Defect book read request not rejected"; exit 1; }
   code="$(curl --silent --show-error --max-time 25 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data '{}' "https://$DOMAIN/defect-book.php")"

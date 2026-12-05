@@ -11,12 +11,13 @@ function cw_db(string $path):PDO{
     $db->exec('CREATE TABLE IF NOT EXISTS defect_attempts (at INTEGER NOT NULL, source TEXT NOT NULL)');
     // In-place migration preserves existing reports and their completion history.
     $columns=array_column($db->query('PRAGMA table_info(defects)')->fetchAll(PDO::FETCH_ASSOC),'name');
-    if(!in_array('workStatus',$columns,true)||!in_array('shareSketch',$columns,true)){
+    if(!in_array('workStatus',$columns,true)||!in_array('shareSketch',$columns,true)||!in_array('shareDescription',$columns,true)){
         $db->exec('BEGIN IMMEDIATE');
         try{
             $columns=array_column($db->query('PRAGMA table_info(defects)')->fetchAll(PDO::FETCH_ASSOC),'name');
             if(!in_array('workStatus',$columns,true))$db->exec("ALTER TABLE defects ADD COLUMN workStatus TEXT NOT NULL DEFAULT 'new'");
             if(!in_array('shareSketch',$columns,true))$db->exec('ALTER TABLE defects ADD COLUMN shareSketch INTEGER NOT NULL DEFAULT 0');
+            if(!in_array('shareDescription',$columns,true))$db->exec('ALTER TABLE defects ADD COLUMN shareDescription INTEGER NOT NULL DEFAULT 0');
             $db->exec('COMMIT');
         }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
     }
@@ -71,7 +72,7 @@ function cw_defect_validate(array $b):array{
             $line[]=$pt;
         }$clean[]=$line;
     }
-    return ['id'=>$id,'location'=>$loc,'categories'=>$cats,'description'=>$description,'name'=>$name,'strokes'=>$clean,'shareSketch'=>($b['shareSketch']??false)===true&&count($clean)>0];
+    return ['id'=>$id,'location'=>$loc,'categories'=>$cats,'description'=>$description,'name'=>$name,'strokes'=>$clean,'shareSketch'=>($b['shareSketch']??false)===true&&count($clean)>0,'shareDescription'=>($b['shareDescription']??false)===true];
 }
 function cw_defect_add(PDO $db,array $b,string $source,int $now):string{
     $b=cw_defect_validate($b);
@@ -83,7 +84,7 @@ function cw_defect_add(PDO $db,array $b,string $source,int $now):string{
         $q=$db->prepare('SELECT COUNT(*) FROM defect_attempts WHERE source=? AND at>=?');$q->execute([$source,$now-3600]);
         if((int)$q->fetchColumn()>=20||(int)$db->query('SELECT COUNT(*) FROM defect_attempts')->fetchColumn()>=150){$db->exec('COMMIT');return 'rate';}
         if((int)$db->query('SELECT COUNT(*) FROM defects WHERE doneAt IS NULL')->fetchColumn()>=500){$db->exec('COMMIT');return 'full';}
-        $db->prepare('INSERT INTO defects (id,location,categories,description,reporter,strokes,created,shareSketch) VALUES (?,?,?,?,?,?,?,?)')->execute([$b['id'],$b['location'],json_encode($b['categories']),$b['description'],$b['name'],json_encode($b['strokes']),$now,$b['shareSketch']?1:0]);
+        $db->prepare('INSERT INTO defects (id,location,categories,description,reporter,strokes,created,shareSketch,shareDescription) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$b['id'],$b['location'],json_encode($b['categories']),$b['description'],$b['name'],json_encode($b['strokes']),$now,$b['shareSketch']?1:0,$b['shareDescription']?1:0]);
         $db->prepare('INSERT INTO defect_attempts VALUES (?,?)')->execute([$now,$source]);
         $db->exec('COMMIT');return 'saved';
     }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
@@ -109,9 +110,9 @@ function cw_damage_zones(string $location, $strokes):array{
     $out=array_keys($zones);sort($out,SORT_NUMERIC);return $out;
 }
 // Public projection: sketches explicitly released at submission only; existing private sketches stay private.
-function cw_defect_public(PDO $db,?int $now=null):array{
+function cw_defect_public(PDO $db,?int $now=null,bool $includeId=false):array{
     $now=$now??time();
-    $q=$db->prepare('SELECT location,categories,created,workStatus,strokes,shareSketch,doneAt FROM defects WHERE doneAt IS NULL OR doneAt>? ORDER BY CASE WHEN doneAt IS NULL THEN 0 ELSE 1 END, CASE WHEN doneAt IS NULL THEN created ELSE -doneAt END,id');
+    $q=$db->prepare('SELECT location,categories,created,workStatus,strokes,shareSketch,doneAt,id FROM defects WHERE doneAt IS NULL OR doneAt>? ORDER BY CASE WHEN doneAt IS NULL THEN 0 ELSE 1 END, CASE WHEN doneAt IS NULL THEN created ELSE -doneAt END,id');
     $q->execute([$now-14*86400]);
     $rows=$q->fetchAll(PDO::FETCH_ASSOC);
     $allowed=['line','surface','hose','net','fence','other'];
@@ -123,7 +124,7 @@ function cw_defect_public(PDO $db,?int $now=null):array{
         $drawing=json_decode($b['strokes'],true);
         $b['damageZones']=cw_damage_zones($b['location'],$drawing);
         if((int)$b['shareSketch']===1&&is_array($drawing))$b['sharedSketch']=$drawing;
-        unset($b['strokes'],$b['shareSketch']);
+        unset($b['strokes'],$b['shareSketch']);if(!$includeId)unset($b['id']);
     }
     unset($b);return $rows;
 }

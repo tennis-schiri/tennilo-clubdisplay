@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../public/ntc/caretaker.php';
+require __DIR__.'/../public/ntc/club-services.php';
+function ck(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
+function rejects(callable $fn,string $message):void{try{$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new RuntimeException($message);}
+$db=cw_db(':memory:');cs_schema($db);$now=1700000000;
+$id=str_repeat('a',32);$b=['id'=>$id,'location'=>'H1','categories'=>['net'],'description'=>'Netz gerissen','name'=>'Private name','strokes'=>[[[120,220]]]];
+ck(cw_defect_add($db,$b,'source',$now)==='saved','save');
+$detail=cs_detail($db,$id,$now);
+ck($detail!==null&&$detail['description']===''&&!isset($detail['reporter'])&&!isset($detail['sharedSketch']),'private text and sketch');
+ck(cw_defect_public($db,$now,true)[0]['id']===$id&&!isset(cw_defect_public($db,$now)[0]['id']),'optional public id');
+$other=str_repeat('b',32);$b['id']=$other;$b['shareDescription']=true;$b['shareSketch']=true;
+ck(cw_defect_add($db,$b,'source',$now)==='saved','consent report');
+ck(cs_detail($db,$other,$now)['description']==='Netz gerissen'&&isset(cs_detail($db,$other,$now)['sharedSketch']),'explicit consent');
+$im=imagecreatetruecolor(20,20);imagefill($im,0,0,imagecolorallocate($im,50,80,100));ob_start();imagepng($im);$raw=(string)ob_get_clean();imagedestroy($im);
+$jpeg=cs_encode_image($raw);ck(getimagesizefromstring($jpeg)[2]===IMAGETYPE_JPEG,'reencode');
+rejects(fn()=>cs_encode_image('<svg>bad</svg>'),'invalid image');
+$token=cs_token($db,$id,'source',$now);
+ck(strlen($token)===48&&cs_token_report($db,$token,$now)===$id&&cs_token_report($db,$token,$now+900)===null,'scoped expiring token');
+ck($db->query('SELECT digest FROM cs_tokens')->fetchColumn()===hash('sha256',$token),'token hash only');
+cs_upload($db,$token,[$jpeg,$jpeg,$jpeg,$jpeg,$jpeg],'source',$now);
+ck(count(cs_photo_rows($db,'defect',$id,true))===5&&cs_detail($db,$id,$now)['photos']===[],'five pending');
+$photo=cs_photo_rows($db,'defect',$id,true)[0]['id'];
+ck(cs_photo($db,$photo,false,$now)===null&&cs_photo($db,$photo,true,$now)['jpeg']===$jpeg,'pending privacy');
+rejects(fn()=>cs_upload($db,$token,[$jpeg],'source',$now),'sixth rejected');
+rejects(fn()=>cs_token($db,$id,'source',$now),'new token for full report');
+ck(cs_photo_action($db,$photo,'approve')&&cs_photo($db,$photo,false,$now)!==null,'approval');
+ck(count(cs_detail($db,$id,$now)['photos'])===1,'public photo only');
+ck(cw_defect_done($db,$id,'caretaker',$now+10),'complete');
+ck(cs_token_report($db,$token,$now+11)===null,'closed report invalidates token');
+ck(cs_photo($db,$photo,false,$now+14*86400+11)===null,'public retention');
+$found=['kind'=>'found','title'=>'Sportuhr','description'=>'Dunkles Band','location'=>'Halle','handover'=>'Vereinsbüro'];
+$item=cs_item_add($db,$found,[$jpeg],'source',$now);
+ck(cs_items($db)===[]&&count(cs_items($db,true))===1,'pending item privacy');
+$p=cs_photo_rows($db,'lost',$item,true)[0]['id'];
+ck(cs_photo_action($db,$p,'approve')&&cs_photo($db,$p,false,$now)===null,'item moderation independent');
+ck(cs_item_action($db,$item,'approve',$now)&&count(cs_items($db))===1&&cs_photo($db,$p,false,$now)!==null,'approved listing');
+ck(cs_item_action($db,$item,'archive',$now)&&cs_items($db)===[]&&cs_photo($db,$p,false,$now)===null,'archive hidden');
+$missing=cs_item_add($db,['kind'=>'missing','title'=>'Jacke','description'=>'','location'=>'Platz 3','handover'=>'Vereinsbüro'],[],'source',$now);
+ck(cs_item_action($db,$missing,'approve',$now)&&cs_items($db)[0]['handover']==='','missing item');
+rejects(fn()=>cs_item_add($db,array_replace($found,['handover'=>'private address']),[],'source',$now),'invalid handover');
+ck(cs_item_action($db,$missing,'delete',$now),'delete');
+cs_cleanup($db,$now+91*86400);
+ck(cs_photo($db,$photo,true,$now+91*86400)===null&&cs_photo($db,$p,true,$now+91*86400)===null,'photo retention');
+echo "Club services: consent, image validation, token expiry, 5-photo cap, moderation, archive and retention OK\n";
