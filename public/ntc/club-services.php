@@ -208,7 +208,14 @@ try{
     if($action==='draft-count'){
         $token=is_string($b['token']??null)?$b['token']:'';$id=cs_token_report($db,$token,$now);
         if(!$id)cs_reply(410,['ok'=>false]);
-        cs_reply(200,['ok'=>true,'count'=>count(cs_photo_rows($db,'defect',$id,true))]);
+        $photos=cs_photo_rows($db,'defect',$id,true);
+        cs_reply(200,['ok'=>true,'count'=>count($photos),'photos'=>array_column($photos,'id')]);
+    }
+    if($action==='draft-preview'){
+        $token=is_string($b['token']??null)?$b['token']:'';$id=cs_token_report($db,$token,$now);
+        $p=$id?cs_photo($db,cs_id($b['id']??null),true,$now):null;
+        if(!$p||$p['kind']!=='defect'||$p['owner']!==$id)cs_reply(404,['ok'=>false]);
+        cs_reply(200,['ok'=>true,'image'=>'data:image/jpeg;base64,'.base64_encode($p['jpeg'])]);
     }
     if($action==='draft-cancel'){
         cs_cancel_draft($db,is_string($b['token']??null)?$b['token']:'',$now);cs_reply(200,['ok'=>true]);

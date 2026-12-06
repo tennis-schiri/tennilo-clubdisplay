@@ -157,6 +157,12 @@ setInterval(()=>{if(!csDialog.open)return;if(csAdmin()&&(!cwActive()||Date.now()
 /* Photo staging belongs exclusively to the new-report form. The draft ID is the
    eventual report ID; the server rejects upload tokens once the report exists. */
 let csDraftId='',csDraftToken='',csDraftExpiry=0,csDraftGen=0,csDraftBusy=false,csDraftPoll=false,csDraftCount=0,csDraftLast=0;
+let csDraftImages=new Map();
+function csDraftRenderImages(){
+ const box=$('cs-draft-previews');box.replaceChildren();
+ for(const src of csDraftImages.values()){const img=document.createElement('img');img.src=src;img.alt=tr('Hochgeladenes Foto','Uploaded photo');box.appendChild(img);}
+ box.hidden=!csDraftImages.size;
+}
 function csDraftActive(){return defectDialog.open&&!defectDone&&csDraftId===defectId;}
 function csDraftMessage(message){$('cs-draft-status').textContent=message;}
 function csDraftShow(){
@@ -186,12 +192,12 @@ async function csDraftRequest(){
 }
 function csDraftBegin(id){
  csDraftGen++;csDraftId=id;csDraftToken='';csDraftExpiry=0;csDraftCount=0;csDraftLast=0;csDraftBusy=false;csDraftPoll=false;
- csDraftMessage('');csDraftShow();if(pilot)csDraftRequest();
+ csDraftImages.clear();csDraftRenderImages();csDraftMessage('');csDraftShow();if(pilot)csDraftRequest();
 }
 function csDraftEnd(saved){
  const token=csDraftToken,id=csDraftId;csDraftGen++;csDraftId='';csDraftToken='';csDraftExpiry=0;csDraftBusy=false;csDraftPoll=false;
  if(!saved){if(pilot&&token)csApi('draft-cancel',{token}).catch(()=>{});if(!pilot)csDemoPhotoMap.delete('defect:'+id);}
- $('cs-draft-upload').replaceChildren();csDraftMessage('');
+ $('cs-draft-upload').replaceChildren();csDraftImages.clear();csDraftRenderImages();csDraftMessage('');
 }
 async function csDraftCheck(){
  if(!pilot||!csDraftActive()||!csDraftToken||csDraftPoll||defectBusy)return;
@@ -199,6 +205,16 @@ async function csDraftCheck(){
  try{
   const d=await csApi('draft-count',{token:csDraftToken});if(gen!==csDraftGen||!csDraftActive())return;
   const count=Number(d.count);if(!Number.isInteger(count)||count<0||count>5)return;
+  if(Array.isArray(d.photos)){
+   const ids=d.photos.filter(csValidId).slice(0,5);
+   for(const id of csDraftImages.keys())if(!ids.includes(id))csDraftImages.delete(id);
+   for(const id of ids){if(csDraftImages.has(id))continue;
+    const photo=await csApi('draft-preview',{token:csDraftToken,id});
+    if(gen!==csDraftGen||!csDraftActive())return;
+    if(typeof photo.image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo.image))csDraftImages.set(id,photo.image);
+   }
+   csDraftRenderImages();
+  }
   if(count!==csDraftCount){csDraftCount=count;csDraftShow();csDraftMessage(tr('Fotos dem Entwurf hinzugefügt.','Photos added to the draft.'));}
  }catch{if(gen===csDraftGen&&csDraftActive())csDraftMessage(tr('Fotozähler derzeit nicht verfügbar.','Photo count currently unavailable.'));}
  finally{if(gen===csDraftGen)csDraftPoll=false;}
@@ -217,6 +233,6 @@ $('cs-draft-upload').addEventListener('click',async e=>{
 setInterval(()=>{
  if(!csDraftActive()){if(csDraftId)csDraftEnd(defectDone);return;}
  if(csDraftToken&&csDraftExpiry<=Date.now()){
-  csDraftToken='';csDraftExpiry=0;csDraftCount=0;csDraftShow();csDraftMessage(tr('QR-Code abgelaufen. Nicht gespeicherte Fotos müssen erneut hochgeladen werden.','QR expired. Unsaved photos need to be uploaded again.'));
+  csDraftToken='';csDraftExpiry=0;csDraftCount=0;csDraftImages.clear();csDraftRenderImages();csDraftShow();csDraftMessage(tr('QR-Code abgelaufen. Nicht gespeicherte Fotos müssen erneut hochgeladen werden.','QR expired. Unsaved photos need to be uploaded again.'));
  }else if(csDraftToken&&Date.now()-csDraftLast>=3000)csDraftCheck();
 },1000);

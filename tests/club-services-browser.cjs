@@ -25,7 +25,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    if(u.searchParams.has('items'))return json({ok:true,items:approved&&!archive?[item]:[]});
    const b=route.request().postDataJSON();
    if(b.action==='token')return json({ok:true,token,expires:1796476500+86400});
-   if(b.action==='draft-count')return json({ok:true,count:draftPhotoCount});
+   if(b.action==='draft-count')return json({ok:true,count:draftPhotoCount,photos:[photoId,itemId].slice(0,draftPhotoCount)});
+   if(b.action==='draft-preview')return json({ok:true,image:'data:image/jpeg;base64,/9j/2Q=='});
    if(b.action==='draft-cancel')return json({ok:true});
    assert.equal(b.token,'e'.repeat(64));
    if(b.action==='admin-items')return json({ok:true,items:[item]});
@@ -59,6 +60,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await page.locator('#cs-draft-upload a').count(),0);
  draftPhotoCount=2;await page.clock.fastForward(4000);
  await page.waitForFunction(()=>document.querySelector('#cs-draft-count').textContent==='2 / 5');
+ assert.equal(await page.locator('#cs-draft-previews img').count(),2);
  await page.locator('#defect-location').selectOption('2');
  await page.locator('#defect-categories input').first().check();
  await page.locator('#defect-submit').click();
