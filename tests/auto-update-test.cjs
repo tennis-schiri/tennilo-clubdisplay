@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {cdCreateAutoUpdater}=require('../public/assets/auto-update.js');
+const {cdCreateAutoUpdater,cdUpdateBlockReason}=require('../public/assets/auto-update.js');
 // Simulate older Chrome with AbortController but no AbortSignal.timeout.
 const fs=require('node:fs'),vm=require('node:vm');
 for(const [file,name] of [['app.js','cdFetchTimeout'],['auto-update.js','cdUpdateTimeout']]){
@@ -18,11 +18,18 @@ for(const [file,name] of [['app.js','cdFetchTimeout'],['auto-update.js','cdUpdat
   assert.equal(vm.runInContext(name+'(99)',ctx),nativeSignal);
 }
 const old='a'.repeat(40),next='b'.repeat(40);
+const ready={idle:true,readOnly:true};
+assert.equal(cdUpdateBlockReason(ready),'');
+for(const [field,label] of Object.entries({fullscreen:'Website-Vollbild',showcase:'Demo läuft',premiere:'Präsentation läuft',nuscore:'nuScore noch geöffnet',dialog:'Dialog geöffnet',caretaker:'Adminbereich aktiv',booking:'Buchung geöffnet',paused:'Infomodus pausiert',offline:'Offline',hidden:'Browser nicht sichtbar'})){
+  assert.equal(cdUpdateBlockReason({...ready,[field]:true}),label);
+}
+assert.equal(cdUpdateBlockReason({...ready,idle:false}),'Bedienpause');
+assert.equal(cdUpdateBlockReason({...ready,readOnly:false}),'Ansicht aktiv');
 function setup(){
-  let safe=true,release=next,htmlBuild=next,fail=false,blockDuringPage=false,requests=[],nav=[],states=[];
+  let safe=true,release=next,htmlBuild=next,fail=false,blockDuringPage=false,requests=[],nav=[],states=[],reasons=[];
   const updater=cdCreateAutoUpdater({
     build:old,safe:()=>safe,pageUrl:()=> 'https://clubdisplay.ntc93.de/?other=1#test',
-    parseBuild:s=>s,navigate:u=>nav.push(u),status:s=>states.push(s),
+    parseBuild:s=>s,navigate:u=>nav.push(u),status:(s,b,r)=>{states.push(s);reasons.push(r);},
     request:async(u,opts)=>{
       requests.push(u);assert.equal(opts.cache,'no-store');assert.equal(opts.redirect,'error');
       if(fail)throw Error('offline');
@@ -31,16 +38,16 @@ function setup(){
       return {ok:true,text:async()=>htmlBuild};
     }
   });
-  return {updater,requests,nav,states,setSafe:v=>safe=v,setRelease:v=>release=v,setHtml:v=>htmlBuild=v,setFail:v=>fail=v,block:()=>blockDuringPage=true};
+  return {updater,requests,nav,states,reasons,setSafe:v=>safe=v,setRelease:v=>release=v,setHtml:v=>htmlBuild=v,setFail:v=>fail=v,block:()=>blockDuringPage=true};
 }
 (async()=>{
   let t=setup();t.setRelease(old);await t.updater.check();assert.equal(t.nav.length,0);assert.equal(t.requests.length,1);
-  t=setup();t.setSafe(false);await t.updater.check();assert.equal(t.nav.length,0);assert.equal(t.requests.length,1);await t.updater.check(true);assert.equal(t.requests.length,1);
+  t=setup();t.setSafe(false);await t.updater.check();assert.equal(t.nav.length,0);assert.equal(t.requests.length,1);await t.updater.check(true);assert.equal(t.requests.length,1);assert.equal(t.states.at(-1),'pending');
   t.setSafe(true);await t.updater.check(true);assert.equal(t.nav.length,1);const url=new URL(t.nav[0]);assert.equal(url.searchParams.get('cd-release'),next);assert.equal(url.searchParams.get('other'),'1');assert.equal(url.hash,'#test');
   await t.updater.check();assert.equal(t.nav.length,1);
   t=setup();t.setFail(true);await t.updater.check();assert.equal(t.nav.length,0);assert.equal(t.states.at(-1),'unavailable');
   t=setup();t.setSafe(false);await t.updater.check();assert.equal(t.states.at(-1),'pending');t.setSafe(true);t.setFail(true);await t.updater.check(true);assert.equal(t.states.at(-1),'pending');t.setFail(false);await t.updater.check(true);assert.equal(t.nav.length,1);assert.equal(t.states.at(-1),'updating');
-  t=setup();t.setHtml(old);await t.updater.check();assert.equal(t.nav.length,0);
+  t=setup();t.setHtml(old);await t.updater.check();assert.equal(t.nav.length,0);assert.equal(t.reasons.at(-1),'Veröffentlichung noch nicht vollständig');t.setHtml(next);await t.updater.check(true);assert.equal(t.nav.length,1);
   t=setup();t.block();await t.updater.check();assert.equal(t.nav.length,0);
   t=setup();t.setRelease('invalid');await t.updater.check();assert.equal(t.nav.length,0);
   t=setup();await Promise.all([t.updater.check(),t.updater.check()]);assert.equal(t.nav.length,1);
