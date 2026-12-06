@@ -169,7 +169,7 @@ function csDraftShow(){
  }
  if(csDraftToken&&csDraftExpiry>Date.now()){
   const url='https://clubdisplay.ntc93.de/club-services.php?upload='+csDraftToken;
-  if(csDraftCount<5)box.innerHTML=csQr(url,tr('Fotos mit dem Smartphone aufnehmen','Take photos with your smartphone'))+'<a class="cs-upload-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(tr('Uploadseite direkt öffnen','Open upload page directly'))+'</a><p><small>'+esc(tr('15 Minuten gültig. Bitte erst speichern, wenn der Fotozähler vollständig ist.','Valid for 15 minutes. Save the report after the photo count is complete.'))+'</small></p>';
+  if(csDraftCount<5)box.innerHTML=csQr(url,tr('Fotos mit dem Smartphone aufnehmen','Take photos with your smartphone'))+'<p><small>'+esc(tr('15 Minuten gültig. Bitte erst speichern, wenn der Fotozähler vollständig ist.','Valid for 15 minutes. Save the report after the photo count is complete.'))+'</small></p>';
   else box.textContent=tr('Fünf Bilder hinzugefügt. Du kannst die Meldung jetzt speichern.','Five photos added. You can now save the report.');
  }else box.innerHTML=csButton('draft-token',tr('QR-Code laden','Load QR code'),'class="primary"');
 }

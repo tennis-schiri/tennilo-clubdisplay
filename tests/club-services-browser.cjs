@@ -56,7 +56,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.notEqual(draftId,id);
  assert.equal(calls.find(c=>c.body?.action==='token').body.id,draftId);
  assert.equal(calls.filter(c=>c.body?.action==='token').length,1);
- assert.equal(await page.locator('#cs-draft-upload .cs-upload-link').getAttribute('href'),'https://clubdisplay.ntc93.de/club-services.php?upload='+token);
+ assert.equal(await page.locator('#cs-draft-upload a').count(),0);
  draftPhotoCount=2;await page.clock.fastForward(4000);
  await page.waitForFunction(()=>document.querySelector('#cs-draft-count').textContent==='2 / 5');
  await page.locator('#defect-location').selectOption('2');
