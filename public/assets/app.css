@@ -2088,3 +2088,44 @@ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .brand{column-
  html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .tools{max-width:100%;gap:.2rem}
  html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .tools button{font-size:.72rem;padding:.25rem .35rem}
 }
+
+/* Festive NTC header: reserve an entire brand row instead of letting the
+   extra premiere controls and weather metrics consume the title column. */
+@media(min-width:701px) and (max-width:1700px){
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"]{
+  height:clamp(128px,calc(7vw + 45px),150px);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;
+  grid-template-rows:minmax(0,1.1fr) minmax(0,1fr);
+  grid-template-areas:"brand brand brand" "clock weather tools";
+  gap:.25rem .55rem;padding:.3rem 2vw
+ }
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .brand,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .brand{
+  grid-area:brand;width:100%;height:100%;min-height:0;max-height:none;align-content:center;
+ }
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .brand img,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .brand img{
+  width:clamp(42px,4vw,60px);height:clamp(42px,4vw,60px)
+ }
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .clock,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .clock{
+  grid-area:clock;min-width:0;overflow:hidden;padding:.15rem .4rem;max-width:none
+ }
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .clock strong,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .clock strong{font-size:clamp(1.05rem,2vw,1.65rem)}
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles #weather-head,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] #weather-head{
+  grid-area:weather;min-width:0;overflow:hidden;justify-content:center;padding:.15rem .35rem;gap:.45rem
+ }
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .tools,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .tools{grid-area:tools;justify-content:end;align-items:center}
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .tools button,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .tools button{min-height:36px;font-size:.8rem;padding:.3rem .5rem}
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .wx-head-extra,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .wx-head-extra{display:none}
+}
+@media(min-width:701px) and (max-width:950px){
+ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .wx-head-sun,
+ html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .wx-head-sun{display:none}
+}

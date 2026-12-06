@@ -46,6 +46,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
     const g=await page.locator('#ntc-brand-title').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,text:el.textContent,font:parseFloat(getComputedStyle(el).fontSize)}));
     assert.match(g.text,/NTC 93 ClubDisplay/);
     assert.ok(g.width>0&&g.scroll<=g.width+1&&g.font>=9,JSON.stringify({width,g}));
+    const titleBounds=await page.locator('#ntc-brand-title').boundingBox(),brandBounds=await page.locator('header .brand').boundingBox();
+    assert.ok(titleBounds.x+titleBounds.width<=brandBounds.x+brandBounds.width+1,JSON.stringify({width,titleBounds,brandBounds}));
     assert.ok(await page.locator('#header-advent-candles').isVisible());
     assert.ok(await page.locator('#header-birthday').isVisible());
     assert.match(await page.locator('#brand-logo').getAttribute('src'),/ntc93-logo-2026\.png$/);
