@@ -48,6 +48,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await detail.locator('.cs-qr svg').waitFor();assert.equal(await detail.locator('.cs-item').count(),0);
  await detail.locator('#club-service-close').click();
  await page.locator('#caretaker-launch').click();
+ assert.equal(await page.locator('#caretaker-title').textContent(),'Platzwart-/Adminbereich');
  for(const digit of '123456')await page.locator('#caretaker-keypad [data-cw-pin-key="'+digit+'"]').click();
  await page.locator('#caretaker-submit').click();await page.locator('#caretaker-nav [data-cw-page="lost"]').click();
  await detail.locator('[data-cs-action="item-approve"]').click();await detail.getByText('Veröffentlicht',{exact:true}).waitFor();

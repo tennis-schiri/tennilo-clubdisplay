@@ -154,7 +154,7 @@ csBody.addEventListener('submit',async e=>{
   const file=fd.get('photo'),photos=file&&file.size?[await csReadDemoFile(file)]:[];
   if(gen!==csGen)return;
   csDemoLost.unshift({id,kind:fd.get('kind'),title:String(fd.get('title')).trim(),description:String(fd.get('description')).trim(),location:String(fd.get('location')).trim(),handover:fd.get('kind')==='found'?fd.get('handover'):'',created:Math.floor(Date.now()/1000),status:'pending'});
-  csDemoPhotoMap.set('lost:'+id,photos);csBusy=false;await csRefresh();if(gen===csGen)csStatus(tr('Demo-Meldung eingereicht. Freigabe im Platzwartmodus.','Demo report submitted. Approve in caretaker mode.'));
+  csDemoPhotoMap.set('lost:'+id,photos);csBusy=false;await csRefresh();if(gen===csGen)csStatus(tr('Demo-Meldung eingereicht. Freigabe im Platzwart-/Adminbereich.','Demo report submitted. Approve in caretaker / admin area.'));
  }catch{if(gen===csGen)csStatus(tr('Foto oder Angaben ungültig.','Invalid photo or details.'));}finally{if(gen===csGen)csBusy=false;}
 });
 $('club-service-close').addEventListener('click',csClose);
