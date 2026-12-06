@@ -51,5 +51,12 @@ function setup(){
   t=setup();t.block();await t.updater.check();assert.equal(t.nav.length,0);
   t=setup();t.setRelease('invalid');await t.updater.check();assert.equal(t.nav.length,0);
   t=setup();await Promise.all([t.updater.check(),t.updater.check()]);assert.equal(t.nav.length,1);
+  // Explicit manual authorization bypasses the normal idle gate but is
+  // checked both before requesting and immediately before navigation.
+  t=setup();t.setSafe(false);assert.equal(await t.updater.check(false,()=>true),'updating');assert.equal(t.nav.length,1);
+  t=setup();assert.equal(await t.updater.check(false,()=>false),'blocked');assert.equal(t.requests.length,0);
+  t=setup();let calls=0;assert.equal(await t.updater.check(false,()=>++calls<3),'blocked');assert.equal(t.nav.length,0);
+  t=setup();t.setRelease(old);assert.equal(await t.updater.check(false,()=>true),'current');assert.equal(t.nav.length,0);
+  t=setup();t.setHtml(old);assert.equal(await t.updater.check(false,()=>true),'unavailable');assert.equal(t.nav.length,0);
   console.log('AutoUpdate: unchanged, deferred, offline, mismatch, concurrent checks, navigation OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

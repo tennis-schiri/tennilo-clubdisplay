@@ -2595,6 +2595,7 @@ function cwSetPin(value){
   cwPin.textContent='●'.repeat(cwPinDigits.length);
   cwPin.setAttribute('aria-label',tr('PIN-Ziffern eingegeben: ','PIN digits entered: ')+cwPinDigits.length);
 }
+let cwUpdateBusy=false,cwUpdateMessage='';
 let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={},cwLoginAt=0,cwPage='start',cwPageIndex=0,cwArchive=false;
 function cwActive(){return view==='caretaker'&&!cwPanel.hidden;}
 const cwHeaderInert=new Map();
@@ -2730,7 +2731,7 @@ function cwRender(data){
       ['history','news',tr('Abwesenheitsprotokoll','Absence log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')],
       ['lost','lost-found',tr('Lost & Found','Lost & Found'),null,tr('Fund- und Suchmeldungen freigeben, archivieren oder löschen','Approve, archive or delete found and missing items')]
     ];
-    cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart-/Adminbereich · Übersicht','Caretaker / admin area · Overview')+'</h1></div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
+    cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart-/Adminbereich · Übersicht','Caretaker / admin area · Overview')+'</h1>'+(pilot?'<button type="button" id="cw-update"'+(cwUpdateBusy?' disabled':'')+'>'+esc(tr('Software aktualisieren','Update software'))+'</button>':'')+'</div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+(pilot?'<span id="cw-update-status" role="status">'+(cwUpdateMessage?' · '+esc(cwUpdateMessage):'')+'</span>':'')+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
   }else if(cwPage==='current')cwContent.innerHTML=cwCurrentOverview(data);
   else if(cwPage==='next')cwContent.innerHTML=cwNextOverview(data);
   else if(cwPage==='issues'){
@@ -2764,12 +2765,34 @@ function cwNavigate(page){
     cwSetBookingExpanded(true);cwNav();
   }else{cwSetBookingExpanded(false);cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});cwRefresh();}
 }
-cwContent.addEventListener('click',e=>{if(ntcShowcase&&e.target.closest('#showcase-block-save')){$('showcase-block-message').textContent='Simulation: Platz '+$('showcase-block-court').value+' wurde im Beispiel gesperrt.';return;}if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
+function cwUpdateFeedback(message,busy=false){
+  cwUpdateMessage=message;cwUpdateBusy=busy;
+  const status=$('cw-update-status'),button=$('cw-update');
+  if(status)status.textContent=message?' · '+message:'';
+  if(button)button.disabled=busy;
+}
+async function cwManualUpdate(){
+  if(!pilot||!cwActive()||cwPage!=='start'||!cwToken||cwUntil<=Date.now()||cwUpdateBusy)return;
+  if(cwBusy){cwUpdateFeedback(tr('Daten werden geladen. Bitte erneut versuchen.','Data is loading. Try again.'));return;}
+  if(typeof window.cdManualUpdate!=='function'){cwUpdateFeedback(tr('Update-Funktion nicht verfügbar.','Update function unavailable.'));return;}
+  if(document.querySelector('dialog[open],#nuscore-demo-frame,iframe.booking-widget-frame,iframe.booking-frame,iframe.hall-frame,iframe.cw-booking-frame')||cwBookingOpen||nightPreserveBooking){
+    cwUpdateFeedback(tr('Bitte offene Buchung oder nuScore vollständig schließen.','Fully close the open booking or nuScore first.'));return;
+  }
+  if(!window.confirm(tr('Jetzt nach einer neuen Softwareversion suchen und das Display bei einem Update neu laden? Der Adminbereich wird dabei beendet.','Check for a new software version and reload the display if available? The admin area will close.')+(document.fullscreenElement?tr(' Das Website-Vollbild kann dabei verlassen werden.',' Website fullscreen may exit.') :'')))return;
+  const gen=cwGeneration;cwUpdateFeedback(tr('Update wird geprüft …','Checking for update …'),true);
+  try{
+    const result=await window.cdManualUpdate();
+    if(gen!==cwGeneration||!cwActive())return;
+    if(result==='updating'){cwUpdateFeedback(tr('Update wird geladen …','Loading update …'),true);return;}
+    cwUpdateFeedback(result==='current'?tr('Software ist aktuell.','Software is up to date.'):result==='busy'?tr('Versionsprüfung läuft bereits. Bitte erneut versuchen.','Version check already running. Try again.'):result==='blocked'?tr('Update derzeit gesperrt. Bitte offene Sitzungen schließen.','Update currently blocked. Close open sessions.'):tr('Update derzeit nicht verfügbar. Bitte erneut versuchen.','Update unavailable. Try again.'));
+  }catch{if(gen===cwGeneration&&cwActive())cwUpdateFeedback(tr('Update fehlgeschlagen. Bitte erneut versuchen.','Update failed. Try again.'));}
+}
+cwContent.addEventListener('click',e=>{if(e.target.closest('#cw-update')){cwManualUpdate();return;}if(ntcShowcase&&e.target.closest('#showcase-block-save')){$('showcase-block-message').textContent='Simulation: Platz '+$('showcase-block-court').value+' wurde im Beispiel gesperrt.';return;}if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
 $('caretaker-nav').addEventListener('click',e=>{const b=e.target.closest('[data-cw-page]');if(b)cwNavigate(b.dataset.cwPage);});
 window.addEventListener('resize',()=>{if(cwActive())cwFitPage();});
 if(document.fonts)document.fonts.ready.then(()=>{if(cwActive())cwFitPage();});
 async function cwRefresh(){
-  if(!cwActive()||!cwUntil||cwBusy||cwBookingOpen)return;
+  if(!cwActive()||!cwUntil||cwBusy||cwBookingOpen||cwUpdateBusy)return;
   cwLastPoll=Date.now();
   if(!pilot){cwRender(cwDemoData());return;}
   const gen=cwGeneration;cwBusy=true;
@@ -2784,7 +2807,7 @@ async function cwRefresh(){
 function cwClose(){
   if($('club-service-dialog')?.open&&typeof csClose==='function')csClose();
   const token=cwToken,wasOpen=cwActive();
-  cwGeneration++;cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwSetBookingExpanded(false);cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
+  cwGeneration++;cwUpdateBusy=false;cwUpdateMessage='';cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwSetBookingExpanded(false);cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
   cwContent.replaceChildren();cwSetPin('');cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
   if(wasOpen){cwPanel.hidden=true;document.body.classList.remove('caretaker-active');cwLockHeader(false);}
   if(pilot&&token)cwCall('logout',{},token).catch(()=>{});

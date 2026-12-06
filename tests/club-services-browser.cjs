@@ -75,7 +75,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#caretaker-launch').click();
  assert.equal(await page.locator('#caretaker-title').textContent(),'Platzwart-/Adminbereich');
  for(const digit of '123456')await page.locator('#caretaker-keypad [data-cw-pin-key="'+digit+'"]').click();
- await page.locator('#caretaker-submit').click();await page.locator('#caretaker-nav [data-cw-page="lost"]').click();
+ assert.equal(await page.locator('#cw-update').count(),0);
+ await page.locator('#caretaker-submit').click();
+ await page.locator('#cw-update').waitFor();
+ await page.waitForFunction(()=>!cwBusy);
+ await page.evaluate(()=>{window.cdManualUpdate=async()=> 'current';});
+ page.once('dialog',d=>d.accept());await page.locator('#cw-update').click();
+ await page.locator('#cw-update-status').getByText(/Software ist aktuell/).waitFor();
+ await page.locator('#caretaker-nav [data-cw-page="lost"]').click();
  await detail.locator('[data-cs-action="item-approve"]').click();await detail.getByText('Veröffentlicht',{exact:true}).waitFor();
  await detail.locator('#club-service-close').click();
  await page.locator('#caretaker-nav [data-cw-page="issues"]').click();

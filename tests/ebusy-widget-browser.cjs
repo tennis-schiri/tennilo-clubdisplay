@@ -148,12 +148,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  // Five columns on wide displays, four on smaller laptops, two on phones.
  for(const viewport of [{width:1440,height:900,cols:5},{width:1100,height:800,cols:4},{width:768,height:1024,cols:3},{width:390,height:844,cols:2},{width:320,height:640,cols:1}]){
    await page.setViewportSize({width:viewport.width,height:viewport.height});
-   await page.evaluate(()=>fitActiveScreen());
-   const grid=await page.locator('#screen .standing-list').evaluate(e=>{
+   // A resize can replace the grid during a locator call; take a connected,
+   // laid-out snapshot atomically and retain every layout assertion.
+   const snapshot=await page.waitForFunction(width=>{
+     if(innerWidth!==width||view!=='teams'||matchFilter!=='standings')return false;
+     fitActiveScreen();
+     const e=document.querySelector('#screen .standing-list');
+     if(!e||!e.isConnected||e.clientWidth<=0||getComputedStyle(e).display!=='grid')return false;
      const shown=[...e.children].filter(c=>!c.hidden);
      const rects=shown.map(c=>c.getBoundingClientRect());
-     return {cols:getComputedStyle(e).gridTemplateColumns.split(' ').length,count:shown.length,heights:rects.map(r=>r.height),overflow:e.scrollWidth>e.clientWidth+2,columns:getComputedStyle(e).gridTemplateColumns,display:getComputedStyle(e).display,width:innerWidth,media320:matchMedia('(max-width:320px)').matches,media600:matchMedia('(max-width:600px)').matches};
-   });
+     if(!rects.length||rects.some(r=>r.height<=0||r.width<=0))return false;
+     const style=getComputedStyle(e);
+     return {cols:style.gridTemplateColumns.trim().split(/\s+/).length,count:shown.length,heights:rects.map(r=>r.height),overflow:e.scrollWidth>e.clientWidth+2,columns:style.gridTemplateColumns,display:style.display,width:innerWidth,media320:matchMedia('(max-width:320px)').matches,media600:matchMedia('(max-width:600px)').matches};
+   },viewport.width,{timeout:10000});
+   const grid=await snapshot.jsonValue();await snapshot.dispose();
    assert.equal(grid.cols,viewport.cols,'Responsive standings column count at '+viewport.width+'px: '+JSON.stringify(grid));
    assert.ok(grid.count>=Math.min(viewport.cols,8),'At least one complete row fits');
    assert.ok(grid.heights.every(v=>Math.abs(v-grid.heights[0])<2),'Uniform team card height');

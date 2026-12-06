@@ -27,8 +27,12 @@ function cdUpdateBlockReason(state){
 function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigate, status=()=>{}}) {
   const valid = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
   let pending = false, availableBuild = '', running = false, navigating = false, waitReason = '';
-  async function check(quick = false) {
-    if (!valid(build) || running || navigating || (quick && !pending)) return;
+  async function check(quick = false, manualSafe = null) {
+    const allowed = manualSafe || safe;
+    if (!valid(build)) return 'unavailable';
+    if (running || navigating) return 'busy';
+    if (quick && !pending) return 'current';
+    if (manualSafe && !allowed()) return 'blocked';
     if (quick && !safe()) {status('pending',availableBuild,waitReason);return;}
     running = true;
     try {
@@ -44,21 +48,24 @@ function cdCreateAutoUpdater({build, safe, request, pageUrl, parseBuild, navigat
       availableBuild = release.build;
       waitReason = '';
       status(pending?'pending':'current',release.build);
-      if (!pending || !safe()) return;
+      if (!pending) return 'current';
+      if (!allowed()) return 'blocked';
       current.searchParams.set('cd-release', release.build);
       // A stale marker, incomplete upload, or connectivity failure must not trigger navigation.
       waitReason = 'Neue Version wird geprüft';
       const page = await request(current.href, {...options, signal:cdUpdateTimeout(8000)});
       if (!page.ok || parseBuild(await page.text()) !== release.build) {waitReason='Veröffentlichung noch nicht vollständig';throw Error('release not ready');}
-      if (!safe()) {waitReason='';status('pending',availableBuild);return;}
+      if (!allowed()) {waitReason='';status('pending',availableBuild);return 'blocked';}
       navigating = true;
       status('updating',release.build);
       navigate(current.href);
+      return 'updating';
     } catch {
       // Preserve a known pending update through transient errors.
       navigating = false;
       if(pending&&!waitReason)waitReason='Verbindung / Prüfung fehlgeschlagen';
       status(pending?'pending':'unavailable',availableBuild,waitReason);
+      return 'unavailable';
     } finally { running = false; }
   }
   return {check};
@@ -113,6 +120,14 @@ if (typeof module !== 'undefined' && module.exports) {
       parseBuild: html => new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="clubdisplay-build"]')?.content,
       navigate: url => location.replace(url), status:report
     });
+    // Manual update is a local, explicitly authorized reload of a verified
+    // release. It bypasses only automatic idle, admin and DOM-fullscreen gates.
+    window.cdManualUpdate = () => {
+      if(typeof pilot==='undefined'||!pilot||typeof cwActive!=='function'||!cwActive()||!cwToken||cwUntil<=Date.now())return Promise.resolve('blocked');
+      const generation=cwGeneration;
+      const allowed=()=>cwGeneration===generation&&cwActive()&&cwToken&&cwUntil>Date.now()&&cwPage==='start'&&!cwBusy&&!cwBookingOpen&&navigator.onLine!==false&&document.visibilityState==='visible'&&!showcaseOuterActive&&!premiereActive&&!nightPreserveBooking&&!document.querySelector('dialog[open],#nuscore-demo-frame,iframe.booking-widget-frame,iframe.booking-frame,iframe.hall-frame,iframe.cw-booking-frame');
+      return updater.check(false,allowed);
+    };
     updater.check();
     setInterval(() => updater.check(), 60000);
     setInterval(() => updater.check(true), 10000);
