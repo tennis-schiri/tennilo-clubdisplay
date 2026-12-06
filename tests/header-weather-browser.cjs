@@ -37,5 +37,18 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
       }
     }
   }
+  // Birthday and Advent coincide; both launch buttons occupy the header.
+  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00+01:00'));
+  for(const [width,height] of [[1920,1080],[1440,900],[1280,800],[1024,600],[390,720]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>{syncHeaderDecor();syncPremiereLaunch();renderWeatherHeader();fitNtcBrandTitle();});
+    await page.waitForTimeout(100);
+    const g=await page.locator('#ntc-brand-title').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,text:el.textContent,font:parseFloat(getComputedStyle(el).fontSize)}));
+    assert.match(g.text,/NTC 93 ClubDisplay/);
+    assert.ok(g.width>0&&g.scroll<=g.width+1&&g.font>=9,JSON.stringify({width,g}));
+    assert.ok(await page.locator('#header-advent-candles').isVisible());
+    assert.ok(await page.locator('#header-birthday').isVisible());
+    assert.match(await page.locator('#brand-logo').getAttribute('src'),/ntc93-logo-2026\.png$/);
+  }
   console.log('Header weather: fixed full-width background, clipped inset particles and unobstructed border verified in Chromium');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

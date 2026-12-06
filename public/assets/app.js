@@ -62,7 +62,7 @@ function syncDemoEdition(){
 }
 let premiereActive=false,premiereIndex=0,premiereDeadline=0,premiereRemaining=0,premierePaused=false,premiereLastInput=0,premiereMode='full';
 const premiereDwell=18000,feedbackUrl='https://clubdisplay.ntc93.de/feedback.php';
-if(ntcHost){const logo=document.getElementById('brand-logo');logo.src='assets/ntc93-logo.png';logo.alt='Neuenhagener Tennisclub 93 e. V.';}
+if(ntcHost){const logo=document.getElementById('brand-logo');logo.src='assets/ntc93-logo-2026.png';logo.alt='Neuenhagener Tennisclub 93 e. V.';}
 let lang='de', view='info', slide=0, last=Date.now(), started=Date.now(), court=null, message='';
 const dwell=12000, idle=60000;
 let infoTiming=null,infoTimingBusy=false;
@@ -368,7 +368,7 @@ function smartHolidayView(key){
   if(key==='holiday:ntc-birthday'){
     const age=demo?33:ntcBirthdayAge();
     if((!pilot&&!demo)||age===null)return '';
-    return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-birthday occasion-panel occasion-birthday"><div class="occasion-copy"><div class="occasion-kicker">'+tr('VEREINSGEBURTSTAG · 6. DEZEMBER','CLUB ANNIVERSARY · 6 DECEMBER')+'</div><h1 class="birthday-age">'+age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93</h1><h2 class="birthday-title">'+tr('Herzlichen Glückwunsch, NTC 93!','Happy birthday, NTC 93!')+'</h2><p class="birthday-story occasion-message">'+tr('Hier werden aus Mitspielern Freunde, aus Begegnungen Erinnerungen und aus vielen Menschen eine Gemeinschaft.','Here, playing partners become friends, encounters become memories, and people become a community.')+'</p><p class="birthday-thanks occasion-signature">'+tr('Danke an alle, die unseren Verein mit Leben füllen. Auf viele weitere gemeinsame Jahre!','Thank you to everyone who brings our club to life. Here’s to many more years together!')+'</p></div><div class="occasion-visual birthday-visual"><div class="birthday-emblem"><img class="birthday-logo" src="assets/ntc93-logo.png" alt="NTC 93"></div><div class="birthday-yearline"><span>1993</span><i></i><span>'+String(1993+age)+'</span></div><p class="birthday-founded">'+tr('Gegründet am 6. Dezember 1993','Founded on 6 December 1993')+'</p></div></div>';
+    return '<div class="greeting-hero event-greeting-hero holiday-hero holiday-birthday occasion-panel occasion-birthday"><div class="occasion-copy"><div class="occasion-kicker">'+tr('VEREINSGEBURTSTAG · 6. DEZEMBER','CLUB ANNIVERSARY · 6 DECEMBER')+'</div><h1 class="birthday-age">'+age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93</h1><h2 class="birthday-title">'+tr('Herzlichen Glückwunsch, NTC 93!','Happy birthday, NTC 93!')+'</h2><p class="birthday-story occasion-message">'+tr('Hier werden aus Mitspielern Freunde, aus Begegnungen Erinnerungen und aus vielen Menschen eine Gemeinschaft.','Here, playing partners become friends, encounters become memories, and people become a community.')+'</p><p class="birthday-thanks occasion-signature">'+tr('Danke an alle, die unseren Verein mit Leben füllen. Auf viele weitere gemeinsame Jahre!','Thank you to everyone who brings our club to life. Here’s to many more years together!')+'</p></div><div class="occasion-visual birthday-visual"><div class="birthday-emblem"><img class="birthday-logo" src="assets/'+(ntcHost?'ntc93-logo-2026.png':'ntc93-logo.png')+'" alt="NTC 93"></div><div class="birthday-yearline"><span>1993</span><i></i><span>'+String(1993+age)+'</span></div><p class="birthday-founded">'+tr('Gegründet am 6. Dezember 1993','Founded on 6 December 1993')+'</p></div></div>';
   }
   if(/^holiday:advent:[1-4]$/.test(key)){
     const n=Number(key.split(':')[2]);
@@ -1021,6 +1021,30 @@ function headerBirthdayLabel(now=Date.now()){
   const age=(typeof ntcShowcase!=='undefined'&&ntcShowcase)?33:ntcBirthdayAge(now);
   return (pilot||(typeof ntcShowcase!=='undefined'&&ntcShowcase))&&age!==null?age+' '+tr(age===1?'Jahr':'Jahre',age===1?'year':'years')+' NTC 93':'';
 }
+// Fit to the actual grid cell, not the viewport: extra controls and decorations
+// can change the available width independently of the screen resolution.
+let brandFitFrame=0;
+function fitNtcBrandTitle(){
+  if(!ntcHost)return;
+  cancelAnimationFrame(brandFitFrame);
+  brandFitFrame=requestAnimationFrame(()=>{
+    const title=$('ntc-brand-title');if(!title||!title.clientWidth)return;
+    title.classList.remove('brand-title-stacked');title.style.removeProperty('font-size');
+    const base=parseFloat(getComputedStyle(title).fontSize);
+    if(title.scrollWidth>title.clientWidth){
+      let size=Math.floor(base*title.clientWidth/title.scrollWidth*10)/10;
+      if(size<15){
+        title.classList.add('brand-title-stacked');
+        size=Math.min(base,22);
+      }
+      title.style.fontSize=Math.max(9,size)+'px';
+      for(let i=0;i<6&&title.scrollWidth>title.clientWidth;i++){
+        size=Math.max(5,Math.floor(parseFloat(title.style.fontSize)*title.clientWidth/title.scrollWidth*10)/10-.1);
+        title.style.fontSize=size+'px';
+      }
+    }
+  });
+}
 function syncHeaderDecor(now=Date.now()){
   const header=document.querySelector('body > header'),layer=$('header-weather-effect'),season=$('header-season-effect');
   if(!header||!layer||!season)return;
@@ -1056,6 +1080,7 @@ function syncHeaderDecor(now=Date.now()){
       return '<i class="'+kind+'" style="--x:'+((i*37+7)%100)+'%;--y:'+((i*19+5)%95)+'%;--delay:-'+((i*17)%90/10)+'s;--duration:'+(snow?4+i%5:effect==='stars'?5+i%4:1.6+i%4*.45)+'s;--size:'+(3+i%5)+'px"></i>';
     }).join('')+'</div>';
   }
+  fitNtcBrandTitle();
   if(header.dataset.seasonEffect!==festive){
     header.dataset.seasonEffect=festive;
     season.innerHTML=festive?Array.from({length:12},(_,i)=>'<i style="--x:'+((i+0.5)*100/12)+'%;--tone:'+(i%3===0?'#ead9a1':i%3===1?'#e7b45e':'#c4d2a4')+'"></i>').join(''):'';
@@ -1747,7 +1772,7 @@ function premiereRender(){
   const pages=premiereSelection||premierePages(),p=pages[premiereIndex];if(!p)return;
   const [kind,title,sub,copy]=p;
   const icons={welcome:'home',touch:'home',courts:'courts',teams:'teams',hall:'nuscore-demo',defects:'defect-book',lost:'lost-found',admin:'cw-block',info:'info',end:'home'};
-  const art=kind==='birthday'?'<div class="premiere-confetti" aria-hidden="true">'+Array.from({length:36},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--delay:-'+(i%9*.6)+'s;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="premiere-logo" src="assets/ntc93-logo.png" alt="NTC 93">':kind==='feedback'?'<div class="premiere-qr">'+partnerQrSvg(feedbackUrl,tr('QR-Code zum Feedback','Feedback QR code'))+'</div>':'<div class="premiere-icon">'+sectionIcon(icons[kind]||'home')+'</div>';
+  const art=kind==='birthday'?'<div class="premiere-confetti" aria-hidden="true">'+Array.from({length:36},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--delay:-'+(i%9*.6)+'s;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="premiere-logo" src="assets/'+(ntcHost?'ntc93-logo-2026.png':'ntc93-logo.png')+'" alt="NTC 93">':kind==='feedback'?'<div class="premiere-qr">'+partnerQrSvg(feedbackUrl,tr('QR-Code zum Feedback','Feedback QR code'))+'</div>':'<div class="premiere-icon">'+sectionIcon(icons[kind]||'home')+'</div>';
   if(kind==='greeting-summer'||kind==='greeting-winter'){
     // Isolated presentation examples: no change to fixtures, occupancy, or live rotation.
     const winter=kind==='greeting-winter';
@@ -2206,6 +2231,8 @@ setInterval(()=>{const now=Date.now();if(showcaseOuterActive)return;if(premiereT
   if(now-last>=idle)go('info');
 }else if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=(pilot&&view==='courts'&&courtMode==='indoor'?300000:idle))go('info');$('progress').style.setProperty('--progress','0%');}},250);
 window.addEventListener('resize',scheduleScreenFit);
+window.addEventListener('resize',fitNtcBrandTitle);
+if(ntcHost&&typeof ResizeObserver==='function'){const brandTitleObserver=new ResizeObserver(()=>fitNtcBrandTitle());brandTitleObserver.observe(document.querySelector('body>header .brand'),{box:'content-box'});}
 document.addEventListener('fullscreenchange',scheduleScreenFit);
 if(document.fonts)document.fonts.ready.then(scheduleScreenFit);
 function applyPersonalBrand(brand){
