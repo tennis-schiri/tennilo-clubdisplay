@@ -167,7 +167,7 @@ for(let n=1;n<=4;n++){
   assert.equal((run('adventCandles(candles)').match(/fill="#ffce72"/g)||[]).length,n);
   assert.match(run('smartHolidayView("holiday:advent:"+candles)'),/holiday-advent/);
 }
-vm.runInContext(source.slice(source.indexOf('function headerWeatherEffect('),source.indexOf('function syncHeaderDecor(')),ctx);
+vm.runInContext(source.slice(source.indexOf('function headerWeatherEffect('),source.indexOf('let brandFitFrame=0;')),ctx);
 ctx.weatherNow=Date.parse('2026-11-28T12:00:00+01:00');
 for(const [icon,effect] of [['rain','rain'],['snow','snow'],['sleet','sleet'],['hail','hail'],['thunderstorm','storm'],['fog','fog'],['wind','wind'],['clear-day','sun'],['clear-night','stars'],['cloudy','cloud'],['unknown',''],['__proto__','']]){
   ctx.weatherTest={status:'ok',fetchedAt:ctx.weatherNow/1000,current:{time:ctx.weatherNow/1000,icon}};
@@ -208,7 +208,7 @@ ctx.Date=realDate;
 console.log('NTC birthday, yearly age, demo isolation and Advent coexistence OK');
 
 // Visible header badge is NTC-only, localized, and independent of the Advent label.
-vm.runInContext(source.slice(source.indexOf('function headerBirthdayLabel('),source.indexOf('function syncHeaderDecor(')),ctx);
+vm.runInContext(source.slice(source.indexOf('function headerBirthdayLabel('),source.indexOf('let brandFitFrame=0;')),ctx);
 run('pilot=true');
 assert.equal(run('headerBirthdayLabel(birthdayTime)'),'33 Jahre NTC 93');
 assert.equal(run('headerBirthdayLabel(Date.parse("2026-12-07T00:00:00+01:00"))'),'');

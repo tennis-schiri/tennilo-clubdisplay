@@ -39,6 +39,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
   }
   // Birthday and Advent coincide; both launch buttons occupy the header.
   await page.clock.setFixedTime(new Date('2026-12-06T12:00:00+01:00'));
+  await page.goto('https://clubdisplay.ntc93.de/?premiere=1&demo-vorschau=1');
   for(const [width,height] of [[1920,1080],[1440,900],[1280,800],[1024,600],[390,720]]){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>{syncHeaderDecor();syncPremiereLaunch();renderWeatherHeader();fitNtcBrandTitle();});

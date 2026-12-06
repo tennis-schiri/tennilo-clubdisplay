@@ -11,6 +11,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
   }return route.abort();
  });
  await page.goto('https://clubdisplay.ntc93.de/');
+ assert.ok(await page.locator('#premiere-launch').isHidden());
+ assert.ok(await page.locator('#showcase-launch').isHidden());
+ assert.ok(await page.locator('#showcase-shortcut').isVisible());
+ await page.goto('https://clubdisplay.ntc93.de/?premiere=1');
  const overlay=page.locator('#premiere-overlay');
  assert.ok(await overlay.isHidden());await page.locator('#premiere-launch').click();
  assert.ok(await overlay.isVisible());assert.match(await page.locator('#premiere-content').textContent(),/33 Jahre/);
@@ -39,7 +43,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav button[data-action="home"]').click();await page.locator('[data-action="feedback"]').click();assert.ok(await overlay.isVisible());
  await page.clock.fastForward(301000);assert.ok(await overlay.isHidden(),'unattended feedback returns to normal');
  // Manually launched full demonstration, isolated from the real NTC runtime.
- await page.locator('#showcase-launch').click();
+ await page.locator('#showcase-shortcut').click();
  assert.ok(await page.locator('#showcase-dialog').isVisible());
  const demo=page.frameLocator('#showcase-frame');
  await demo.locator('#demo').waitFor();
@@ -84,6 +88,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.frameLocator('#showcase-frame').locator('#showcase-shortcut').isHidden());
  await page.locator('#showcase-stop').click();
  assert.ok(await page.locator('#showcase-launch').isHidden());
+ await page.goto('https://clubdisplay.ntc93.de/?demo-vorschau=1');assert.ok(await page.locator('#showcase-launch').isVisible());assert.ok(await page.locator('#premiere-launch').isHidden());
  await page.goto('https://clubdisplay.tennilo.de/?premiere=1');assert.ok(await page.locator('#premiere-launch').isHidden());assert.ok(await page.locator('#showcase-shortcut').isHidden());
  console.log('NTC premiere: manual launch, autoplay, pause, feedback QR, intro, exit and demo isolation');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

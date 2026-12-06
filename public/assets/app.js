@@ -1743,7 +1743,7 @@ function scheduleScreenFit(){
 }
 
 function premiereAvailable(now=Date.now()){
-  return pilot&&(smartDate(now)==='2026-12-06'||new URLSearchParams(location.search).get('premiere')==='1');
+  return pilot&&new URLSearchParams(location.search).get('premiere')==='1';
 }
 function syncPremiereLaunch(now=Date.now()){
   syncShowcaseLaunch(now);
@@ -2900,7 +2900,7 @@ function showcaseWindow(now=Date.now()){
   return typeof pilot!=='undefined'&&pilot&&now>=Date.parse('2026-12-06T10:00:00+01:00')&&now<Date.parse('2026-12-06T16:00:00+01:00');
 }
 function showcaseAvailable(now=Date.now()){
-  return pilot&&(showcaseWindow(now)||new URLSearchParams(location.search).get('demo-vorschau')==='1');
+  return pilot&&new URLSearchParams(location.search).get('demo-vorschau')==='1';
 }
 function syncShowcaseLaunch(now=Date.now()){
   const b=$('showcase-launch');if(!b)return;

@@ -58,7 +58,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.locator('#showcase-launch').isHidden());
  assert.match(await page.locator('#night-label').textContent(),/10:00/);
  await page.clock.fastForward(60000);assert.ok(await screen.isHidden(),'scheduled opening wakes display at 10:00');
- assert.ok(await page.locator('#showcase-launch').isVisible());
+ assert.ok(await page.locator('#showcase-launch').isHidden());
  assert.ok(await page.locator('#showcase-dialog').isHidden(),'showcase never starts automatically');
  await page.clock.fastForward(30*60000);assert.ok(await screen.isHidden(),'birthday opening overlaps showcase window');
  await page.goto('https://clubdisplay.tennilo.de/?edition=plus');assert.ok(await screen.isHidden(),'public demo stays active');
