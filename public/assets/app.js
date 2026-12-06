@@ -1729,10 +1729,14 @@ function premierePages(){
     ['birthday','33 Jahre NTC 93','6. Dezember 1993 – 6. Dezember 2026',tr('Danke an alle, die unseren Verein mit Leben füllen.','Thank you to everyone who brings our club to life.')],
     ['welcome',tr('Ein neues Kapitel im Clubhaus','A new chapter in the clubhouse'),tr('Willkommen beim NTC ClubDisplay','Welcome to NTC ClubDisplay'),tr('Unser digitales Informations- und Buchungsterminal. Für unseren Verein. Für euch.','Our digital information and booking terminal. For our club. For you.')],
     ['touch',tr('Einfach antippen','Simply tap'),tr('1 · Vom Infomodus zum Menü','1 · From info mode to menu'),tr('Berührt den Bildschirm und entdeckt die verschiedenen Bereiche.','Touch the screen to discover the different sections.')],
-    ['courts',tr('Plätze im Blick','Courts at a glance'),tr('2 · Platzbelegung und Buchung','2 · Availability and booking'),tr('Im Vereinsnetz die Außenplätze buchen und die Belegung der Plätze ansehen.','Book outdoor courts and see court availability on the club network.')],
-    ['teams',tr('Immer informiert','Stay informed'),tr('3 · Das Vereinsleben auf einen Blick','3 · Club life at a glance'),tr('Punktspiele, Termine, Meldungen, Wetter, Gastronomie und Spielpartnerbörse.','League matches, events, news, weather, restaurant and playing partners.')],
+    ['courts',tr('Plätze im Blick','Courts at a glance'),tr('2 · Platzbelegung und Buchung','2 · Availability and booking'),tr('Im Vereinsnetz Außenplätze buchen, Außen- und Hallenbelegung ansehen und freie Plätze finden.','Book outdoor courts, view outdoor and indoor occupancy and find free courts on the club network.')],
+    ['teams',tr('Immer informiert','Stay informed'),tr('3 · Das Vereinsleben auf einen Blick','3 · Club life at a glance'),tr('Punktspiele, Ergebnisse, Mannschaftstabellen, Termine, Wetter, Neuigkeiten, Gastronomie und Spielpartnerbörse.','League matches, results, standings, events, weather, news, restaurant and playing partners.')],
     ['greeting-summer',tr('Mannschaftsbegrüßung · Sommer','Team welcome · Summer'),tr('Automatische Platzorientierung','Automatic court directions'),tr('Beispiel mit Außenplätzen','Example with outdoor courts')],
     ['greeting-winter',tr('Mannschaftsbegrüßung · Winter','Team welcome · Winter'),tr('Automatische Platzorientierung','Automatic court directions'),tr('Beispiel mit Hallenplätzen','Example with indoor courts')],
+    ['hall',tr('Auch in der Halle','In the indoor hall too'),tr('Eigenes Hallenterminal · H1 und H2','Dedicated indoor terminal · H1 and H2'),tr('Hallenbelegung, Punktspiele und Termine direkt vor Ort. nuScore 2.0 über die Punktspielansicht öffnen.','Indoor occupancy, league matches and events on site. Open nuScore 2.0 from the league match view.')],
+    ['defects',tr('Schäden einfach melden','Report damage easily'),tr('Digitales Platzwart-Buch','Digital maintenance book'),tr('Schadensstelle markieren, Beschreibung ergänzen und vor dem Absenden per QR-Code bis zu fünf Fotos vom Smartphone hinzufügen. Mit Fotozähler und privater Vorschau.','Mark the damaged area, add a description and scan the QR code to add up to five smartphone photos before submitting. With a photo counter and private previews.')],
+    ['lost',tr('Lost & Found','Lost & Found'),tr('Das digitale Fundbüro','The digital lost and found'),tr('Gefundene oder vermisste Gegenstände melden. Über die Startkachel zum Fundbüro, per Smartphone neue Meldungen einreichen.','Report found or missing items. Open the lost and found from the home tile; submit new listings with your smartphone.')],
+    ['admin',tr('Platzwart-/Adminbereich','Caretaker / admin area'),tr('Alles im geschützten Bereich','Everything in a protected area'),tr('Belegung und Platzsperren verwalten, Schadensmeldungen bearbeiten sowie Fotos und Fundbüro-Einträge prüfen und freigeben. Zugang per PIN.','Manage occupancy and court blocks, process damage reports, and review and approve photos and lost and found listings. PIN protected.')],
     ['info',tr('Zurück zum Infomodus','Back to information mode'),tr('Automatische Anzeige','Automatic display'),tr('Über die Navigation oder nach einer kurzen Pause wechselt ClubDisplay zurück in den Infomodus.','Use the navigation or wait a short while to return to information mode.')],
     ['feedback',tr('Eure Meinung zählt','Your opinion matters'),tr('Helft uns, ClubDisplay weiterzuentwickeln.','Help us improve ClubDisplay.'),tr('QR-Code scannen und Ideen oder Anregungen senden. Ohne Namen und E-Mail-Adresse.','Scan the QR code and send ideas or suggestions. No name or email required.')],
     ['end',tr('Viel Spaß beim Entdecken!','Enjoy exploring!'),tr('Ein Display. Unser Verein.','One display. Our club.'),tr('Entwickelt für den NTC – mit TENNILO ClubDisplay.','Developed for NTC – with TENNILO ClubDisplay.')]
@@ -1742,7 +1746,7 @@ let premiereSelection=null;
 function premiereRender(){
   const pages=premiereSelection||premierePages(),p=pages[premiereIndex];if(!p)return;
   const [kind,title,sub,copy]=p;
-  const icons={welcome:'home',touch:'home',courts:'courts',teams:'teams',info:'info',end:'home'};
+  const icons={welcome:'home',touch:'home',courts:'courts',teams:'teams',hall:'nuscore-demo',defects:'defect-book',lost:'lost-found',admin:'cw-block',info:'info',end:'home'};
   const art=kind==='birthday'?'<div class="premiere-confetti" aria-hidden="true">'+Array.from({length:36},(_,i)=>'<i style="--x:'+((i*37+7)%100)+'%;--delay:-'+(i%9*.6)+'s;--turn:'+(i*29%180)+'deg"></i>').join('')+'</div><img class="premiere-logo" src="assets/ntc93-logo.png" alt="NTC 93">':kind==='feedback'?'<div class="premiere-qr">'+partnerQrSvg(feedbackUrl,tr('QR-Code zum Feedback','Feedback QR code'))+'</div>':'<div class="premiere-icon">'+sectionIcon(icons[kind]||'home')+'</div>';
   if(kind==='greeting-summer'||kind==='greeting-winter'){
     // Isolated presentation examples: no change to fixtures, occupancy, or live rotation.
@@ -2916,10 +2920,14 @@ function stopShowcase(){
 function showcaseScene(key){
   if(!ntcShowcase)return;
   // Explicit scene selection remains available even when the automatic rotation is running.
-  if(nightActive)leaveNightMode(true);if(cwActive())cwClose();
-  for(const id of ['match-report-dialog','standings-dialog','defect-dialog','product-dialog','nuscore-demo-dialog'])if($(id)?.open)$(id).close();
+  if(nightActive)leaveNightMode(true);
+  if($('club-service-dialog')?.open)csClose();
+  if($('defect-dialog')?.open)defectClose();
+  if(cwActive())cwClose();
+  for(const id of ['match-report-dialog','standings-dialog','product-dialog','nuscore-demo-dialog'])if($(id)?.open)$(id).close();
   if(key==='caretaker'){cwOpen();return;}
   if(key==='defect'){go('home');defectOpen();return;}
+  if(key==='lost-found'){go('home');csOpenLost();return;}
   if(key==='rest'){startDemoRestMode();return;}
   if(key==='product'){go('home');$('footer-product').click();return;}
   if(key==='standings'||key==='results'||key==='nuscore'){go('teams');matchFilter=key==='standings'?'standings':key==='results'?'results':'home';render();if(key==='nuscore')openNuscoreDemo();return;}

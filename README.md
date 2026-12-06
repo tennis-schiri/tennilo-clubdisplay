@@ -538,3 +538,6 @@ Der QR-Code erscheint ausschließlich im Formular vor dem Absenden. Fotos werden
 
 ## 0.5.95
 Lost & Found bleibt als Startkachel verfügbar; der zusätzliche Eintrag in der unteren Navigation entfällt im Clubhaus und in der Halle. Verwaltung unverändert.
+
+## 0.5.98 – NTC-Premiere am 6. Dezember 2026
+Die Vollpräsentation umfasst jetzt 14 Folien à 18 Sekunden (4:12 Minuten): zusätzlich Hallenterminal/nuScore, digitales Platzwart-Buch mit QR-Fotoupload vor dem Speichern und privater Fotovorschau, Lost & Found sowie PIN-geschützter Platzwart-/Adminbereich. Kurzanleitung bleibt vier Folien; Zeitfenster und regulärer Betrieb unverändert. In der isolierten interaktiven NTC-Vorführung stehen Fundbüro und Fotoupload als Szenen zur Auswahl. Der Beispiel-QR enthält nur Demo-Text und keine echte Upload-Adresse; Fotos werden lokal ausgewählt und als Vorschau angezeigt. Keine Live-Schreibzugriffe.

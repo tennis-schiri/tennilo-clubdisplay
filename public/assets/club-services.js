@@ -170,7 +170,7 @@ function csDraftShow(){
  $('cs-draft-title').textContent=tr('Fotos hinzufügen (freiwillig)','Add photos (optional)');
  $('cs-draft-count').textContent=csDraftCount+' / 5';
  if(!pilot){
-  box.innerHTML='<label>'+esc(tr('Demo-Fotos auswählen (lokal)','Select demo photos (local)'))+'<input id="cs-draft-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+csButton('draft-local',tr('Fotos hinzufügen','Add photos'));
+  box.innerHTML=(ntcShowcase?'<div class="cs-qr">'+partnerQrSvg('NTC ClubDisplay DEMO - kein Upload',tr('Beispiel-QR-Code','Sample QR code'))+'<div><strong>'+esc(tr('DEMO · Beispiel-QR-Code','DEMO · Sample QR code'))+'</strong><p>'+esc(tr('Keine echte Uploadseite. Im Live-Betrieb mit dem Smartphone scannen.','No real upload page. Scan with your smartphone in live operation.'))+'</p></div></div>':'')+'<label>'+esc(tr('Demo-Fotos auswählen (lokal)','Select demo photos (local)'))+'<input id="cs-draft-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+csButton('draft-local',tr('Fotos hinzufügen','Add photos'));
   return;
  }
  if(csDraftToken&&csDraftExpiry>Date.now()){
@@ -226,7 +226,7 @@ $('cs-draft-upload').addEventListener('click',async e=>{
  const gen=csDraftGen,key='defect:'+csDraftId,old=csDemoPhotoMap.get(key)||[],files=Array.from($('cs-draft-files').files||[]);
  if(!files.length||old.length+files.length>5){csDraftMessage(tr('Maximal fünf Fotos pro Meldung.','Up to five photos per report.'));return;}
  csDraftBusy=true;b.disabled=true;
- try{const photos=await Promise.all(files.map(csReadDemoFile));if(gen!==csDraftGen||!csDraftActive())return;csDemoPhotoMap.set(key,old.concat(photos));csDraftCount=old.length+photos.length;csDraftShow();csDraftMessage(tr('Fotos hinzugefügt.','Photos added.'));}
+ try{const photos=await Promise.all(files.map(csReadDemoFile));if(gen!==csDraftGen||!csDraftActive())return;csDemoPhotoMap.set(key,old.concat(photos));csDraftCount=old.length+photos.length;for(const p of photos)csDraftImages.set(p.id,p.image);csDraftRenderImages();csDraftShow();csDraftMessage(tr('Fotos hinzugefügt.','Photos added.'));}
  catch{if(gen===csDraftGen)csDraftMessage(tr('Foto ungültig.','Invalid photo.'));}
  finally{if(gen===csDraftGen){csDraftBusy=false;b.disabled=false;}}
 });

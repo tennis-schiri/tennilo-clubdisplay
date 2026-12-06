@@ -14,20 +14,25 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const overlay=page.locator('#premiere-overlay');
  assert.ok(await overlay.isHidden());await page.locator('#premiere-launch').click();
  assert.ok(await overlay.isVisible());assert.match(await page.locator('#premiere-content').textContent(),/33 Jahre/);
- await page.clock.fastForward(18010);assert.equal(await page.locator('#premiere-position').textContent(),'2 / 10');
- await page.locator('#premiere-pause').click();await page.clock.fastForward(19000);assert.equal(await page.locator('#premiere-position').textContent(),'2 / 10');
+ await page.clock.fastForward(18010);assert.equal(await page.locator('#premiere-position').textContent(),'2 / 14');
+ await page.locator('#premiere-pause').click();await page.clock.fastForward(19000);assert.equal(await page.locator('#premiere-position').textContent(),'2 / 14');
  for(let i=0;i<4;i++)await page.locator('#premiere-next').click();
- assert.equal(await page.locator('#premiere-position').textContent(),'6 / 10');
+ assert.equal(await page.locator('#premiere-position').textContent(),'6 / 14');
  assert.match(await page.locator('#premiere-content').textContent(),/DEMONSTRATION/);
  assert.equal(await page.locator('.premiere-wayfinding .site-court-active').count(),3);
  assert.equal(await page.locator('.premiere-wayfinding .site-hall').count(),0);
  await page.locator('#premiere-next').click();
- assert.equal(await page.locator('#premiere-position').textContent(),'7 / 10');
+ assert.equal(await page.locator('#premiere-position').textContent(),'7 / 14');
  assert.equal(await page.locator('.premiere-wayfinding .site-court-active[data-court="H1"]').count(),1);
  assert.equal(await page.locator('.premiere-wayfinding .site-court-active[data-court="H2"]').count(),1);
  assert.equal(await page.locator('.premiere-wayfinding [data-arrow-to="hall"]').count(),1);
+ for(const [position,kind,copy] of [[8,'hall',/nuScore 2\.0/],[9,'defects',/private[rn]? Vorschau/],[10,'lost',/Lost & Found/],[11,'admin',/Platzwart-\/Adminbereich/]]){
+  await page.locator('#premiere-next').click();
+  assert.equal(await page.locator('#premiere-position').textContent(),position+' / 14');
+  assert.match(await page.locator('.premiere-'+kind).textContent(),copy);
+ }
  await page.locator('#premiere-next').click();await page.locator('#premiere-next').click();
- assert.equal(await page.locator('#premiere-position').textContent(),'9 / 10');assert.equal(await page.locator('.premiere-qr svg').count(),1);
+ assert.equal(await page.locator('#premiere-position').textContent(),'13 / 14');assert.equal(await page.locator('.premiere-qr svg').count(),1);
  await page.locator('#premiere-next').click();await page.locator('#premiere-next').click();assert.ok(await overlay.isHidden());
  await page.locator('#nav button[data-action="home"]').click();await page.locator('[data-action="intro"]').click();assert.equal(await page.locator('#premiere-position').textContent(),'1 / 4');await page.keyboard.press('Escape');
  assert.ok(await overlay.isHidden());
@@ -49,7 +54,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.match(await demo.locator('.showcase-booking [role="status"]').textContent(),/Simulation erfolgreich/);
  await page.locator('#showcase-scene').selectOption('standings');
  await demo.locator('.standing-card').first().waitFor();
+ await page.locator('#showcase-scene').selectOption('defect');
+ await demo.locator('#cs-draft-upload .cs-qr svg').waitFor();
+ assert.equal(await demo.locator('#cs-draft-upload a').count(),0);
+ assert.match(await demo.locator('#cs-draft-upload').textContent(),/Keine echte Uploadseite/);
+ assert.equal(await demo.locator('#cs-draft-count').textContent(),'0 / 5');
+ await page.locator('#showcase-scene').selectOption('lost-found');
+ assert.ok(await demo.locator('#defect-dialog').isHidden());
+ await demo.locator('#club-service-dialog').getByText('Sportuhr',{exact:true}).waitFor();
+ assert.equal(await demo.locator('#nav [data-action="lost-found"]').count(),0);
  await page.locator('#showcase-scene').selectOption('caretaker');
+ assert.ok(await demo.locator('#club-service-dialog').isHidden());
  for(const digit of '123456')await demo.locator('#caretaker-keypad [data-cw-pin-key="'+digit+'"]').click();
  assert.equal(await demo.locator('#caretaker-pin').textContent(),'●●●●●●');
  await demo.locator('#caretaker-submit').click();
