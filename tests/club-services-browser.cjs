@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav [data-action="partners"]').waitFor();await page.locator('#nav [data-action="home"]').click();
  const tiles=page.locator('.home-tiles>.home-tile');
  assert.equal(await tiles.count(),8);assert.equal(await tiles.nth(7).getAttribute('data-action'),'lost-found');
- assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),1);
+ assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),0);
  await page.locator('.home-tiles [data-action="defect-book"]').click();
  const detail=page.locator('#club-service-dialog');
  await page.locator('#defect-overview-list [data-cs-report-index]').click();
@@ -67,7 +67,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await page.locator('#cs-draft-upload svg').count(),0);
  assert.equal(await page.locator('#cs-draft-panel').isVisible(),false);
  await page.locator('#defect-close').click();
- await page.locator('#nav [data-action="lost-found"]').click();
+ await page.locator('#nav [data-action="home"]').click();await page.locator('.home-tiles [data-action="lost-found"]').click();
  await detail.locator('.cs-qr svg').waitFor();assert.equal(await detail.locator('.cs-item').count(),0);
  await detail.locator('#club-service-close').click();
  await page.locator('#caretaker-launch').click();
@@ -79,11 +79,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#caretaker-nav [data-cw-page="issues"]').click();
  await page.locator('[data-cs-admin-report]').click();await detail.getByText('Wartet auf Prüfung',{exact:true}).waitFor();
  await detail.locator('#club-service-close').click();await page.locator('#caretaker-nav [data-cw-page="end"]').click();
- await page.locator('#nav [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();
+ await page.locator('#nav [data-action="home"]').click();await page.locator('.home-tiles [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();
  await detail.locator('[data-cs-action="filter"][data-cs-id="missing"]').click();assert.equal(await detail.locator('.cs-item').count(),0);
  await detail.locator('#club-service-close').click();
  const before=calls.length;
- await page.goto('https://clubdisplay.tennilo.de/?edition=plus');await page.locator('#nav [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();assert.equal(calls.length,before);
+ await page.goto('https://clubdisplay.tennilo.de/?edition=plus');await page.locator('#nav [data-action="home"]').click();await page.locator('.home-tiles [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();assert.equal(calls.length,before);
  await page.goto('https://clubdisplay.tennilo.de/?edition=basic');assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),0);
  console.log('Club services browser: 8th tile, navigation, read-only details, draft QR before submission, moderation, filters and demo isolation OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

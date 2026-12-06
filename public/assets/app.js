@@ -474,7 +474,6 @@ function renderNav(){
   if(typeof demoBasic!=='undefined'&&demoBasic){$('nav').hidden=true;$('nav').innerHTML='';return;}
   const l=t(),items=hallProfile?[['home',l.home],['courts',tr('Hallenbelegung','Indoor schedule')],['teams',l.teams],['calendar',l.calendar],['news',l.news]]:[['home',l.home],['courts',l.courts],['court-hour-map',tr('Lageplan','Site map')],['calendar',l.calendar],['teams',l.teams],['weather',tr('Wetter','Weather')],['news',l.news]];
   if(!hallProfile&&partnerBoardData?.enabled)items.push(['partners',tr('Spielpartner','Playing partners')]);
-  items.push(['lost-found',tr('Lost & Found','Lost & Found')]);
   items.push(['info',l.back]);
   $('nav').style.setProperty('--nav-main-count',String(items.length-1));
   $('nav').innerHTML=items.map(([k,v])=>'<button data-action="'+k+'" aria-pressed="'+(view===k)+'"'+(k==='info'?' class="nav-info-compact" aria-label="'+esc(v)+'" title="'+esc(v)+'"':'')+'>'+sectionIcon(k)+(k==='info'?'':'<span class="nav-label">'+esc(v)+'</span>')+'</button>').join('');

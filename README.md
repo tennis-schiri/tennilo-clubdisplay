@@ -535,3 +535,6 @@ Der bisherige Platzwart-Modus heißt in der Oberfläche und Produktbeschreibung 
 
 ## 0.5.93 – Fotos bereits beim Erfassen einer neuen Schadensmeldung
 Der QR-Code erscheint ausschließlich im Formular vor dem Absenden. Fotos werden privat unter der zufälligen Entwurfs-ID vorgemerkt und durch Speicherung der Meldung mit derselben ID zugeordnet. Bestehende Meldungen sind nur noch lesbar. Das Speichern sperrt den Upload-Link sofort; Abbruch löscht Entwurfsbilder, abgelaufene Entwürfe werden beim nächsten Zugriff bereinigt. Der Zähler aktualisiert sich alle drei Sekunden. Freigabe, Fünf-Bilder-Grenze und 15-Minuten-Token bleiben unverändert. Demo-Fotos werden lokal im Entwurf ausgewählt.
+
+## 0.5.95
+Lost & Found bleibt als Startkachel verfügbar; der zusätzliche Eintrag in der unteren Navigation entfällt im Clubhaus und in der Halle. Verwaltung unverändert.
