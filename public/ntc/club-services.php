@@ -13,7 +13,7 @@ function cs_cleanup(PDO $db,int $now):void{
     $db->prepare('DELETE FROM cs_rate WHERE at<?')->execute([$now-86400]);
     $db->prepare("UPDATE cs_items SET status='archived',closed=? WHERE status IN ('pending','approved') AND created<?")->execute([$now,$now-90*86400]);
     $db->prepare('DELETE FROM cs_items WHERE closed IS NOT NULL AND closed<?')->execute([$now-30*86400]);
-    $db->prepare("DELETE FROM cs_photos WHERE (kind='defect' AND NOT EXISTS(SELECT 1 FROM defects d WHERE d.id=cs_photos.owner AND (d.doneAt IS NULL OR d.doneAt>=?))) OR (kind='lost' AND NOT EXISTS(SELECT 1 FROM cs_items i WHERE i.id=cs_photos.owner))")->execute([$now-90*86400]);
+    $db->prepare("DELETE FROM cs_photos WHERE (kind='defect' AND NOT EXISTS(SELECT 1 FROM defects d WHERE d.id=cs_photos.owner AND (d.doneAt IS NULL OR d.doneAt>=?)) AND NOT EXISTS(SELECT 1 FROM cs_tokens t WHERE t.report=cs_photos.owner)) OR (kind='lost' AND NOT EXISTS(SELECT 1 FROM cs_items i WHERE i.id=cs_photos.owner))")->execute([$now-90*86400]);
 }
 function cs_mobile_origin(array $server):bool{
     $origin=$server['HTTP_ORIGIN']??'';
@@ -48,9 +48,15 @@ function cs_detail(PDO $db,string $id,int $now):?array{
     if((int)$r['shareSketch']===1)$out['sharedSketch']=$drawing;
     $out['photoCount']=count(cs_photo_rows($db,'defect',$id,true));return $out;
 }
+function cs_report_exists(PDO $db,string $id):bool{
+    $q=$db->prepare('SELECT 1 FROM defects WHERE id=?');$q->execute([$id]);return (bool)$q->fetchColumn();
+}
 function cs_token(PDO $db,string $id,string $source,int $now):string{
     return cs_transaction($db,function()use($db,$id,$source,$now){
-        if(!cs_report($db,$id,$now,true)||count(cs_photo_rows($db,'defect',$id,true))>=5)throw new DomainException('closed');
+        // Only a new draft can receive an upload token, never an existing report.
+        if(cs_report_exists($db,$id))throw new DomainException('closed');
+        $q=$db->prepare('SELECT 1 FROM cs_tokens WHERE report=? AND expires>?');$q->execute([$id,$now]);
+        if($q->fetchColumn())throw new DomainException('closed');
         if(!cs_rate($db,$source,'token',$now,30,300))throw new DomainException('rate');
         $token=bin2hex(random_bytes(24));$db->prepare('INSERT INTO cs_tokens VALUES (?,?,?)')->execute([hash('sha256',$token),$id,$now+900]);return $token;
     });
@@ -58,7 +64,14 @@ function cs_token(PDO $db,string $id,string $source,int $now):string{
 function cs_token_report(PDO $db,string $token,int $now):?string{
     if(!preg_match('/^[a-f0-9]{48}$/D',$token))return null;
     $q=$db->prepare('SELECT report FROM cs_tokens WHERE digest=? AND expires>?');$q->execute([hash('sha256',$token),$now]);$id=$q->fetchColumn();
-    return is_string($id)&&cs_report($db,$id,$now,true)?$id:null;
+    return is_string($id)&&!cs_report_exists($db,$id)?$id:null;
+}
+function cs_cancel_draft(PDO $db,string $token,int $now):void{
+    cs_transaction($db,function()use($db,$token,$now){
+        $id=cs_token_report($db,$token,$now);if(!$id)return;
+        $db->prepare("DELETE FROM cs_photos WHERE kind='defect' AND owner=?")->execute([$id]);
+        $db->prepare('DELETE FROM cs_tokens WHERE report=?')->execute([$id]);
+    });
 }
 function cs_encode_image(string $raw):string{
     if(strlen($raw)<16||strlen($raw)>6*1024*1024||!extension_loaded('gd'))throw new InvalidArgumentException('image');
@@ -166,8 +179,8 @@ try{
         if($method==='POST'&&((int)($_SERVER['CONTENT_LENGTH']??0)>32*1024*1024||!isset($_POST['consent'])||$_POST['consent']!=='yes'))throw new InvalidArgumentException('consent');
         if(isset($_GET['upload'])){
             $token=is_string($_GET['upload'])?$_GET['upload']:'';$id=cs_token_report($db,$token,$now);
-            if(!$id)cs_page('Fotoupload','<p>Der Link ist abgelaufen oder die Meldung wurde geschlossen. Bitte am ClubDisplay einen neuen QR-Code erzeugen.</p>',410);
-            if($method==='POST'){cs_upload($db,$token,cs_files($_FILES['photos']??[],5),$source,$now);cs_page('Fotos gespeichert','<p>Danke! Die Fotos wurden zur Prüfung eingereicht und erscheinen nach Freigabe im ClubDisplay. Du kannst diese Seite schließen.</p>');}
+            if(!$id)cs_page('Fotoupload','<p>Der Link ist abgelaufen oder die Meldung wurde geschlossen. Bitte die noch nicht gespeicherte Meldung am ClubDisplay prüfen.</p>',410);
+            if($method==='POST'){cs_upload($db,$token,cs_files($_FILES['photos']??[],5),$source,$now);cs_page('Fotos gespeichert','<p>Danke! Die Fotos wurden dem Entwurf hinzugefügt. Kehre zum ClubDisplay zurück, prüfe den Fotozähler und speichere dort die neue Meldung. Erst danach können die Fotos im Platzwart-/Adminbereich freigegeben werden.</p>');}
             $left=5-count(cs_photo_rows($db,'defect',$id,true));if($left<=0)cs_page('Fotoupload','<p>Zu dieser Meldung wurden bereits fünf Bilder hinzugefügt.</p>');
             cs_page('Fotos zur Schadensmeldung','<p>Meldung #'.cs_h(substr($id,0,8)).' · Noch '.$left.' Bild(er) möglich. Keine Personen, Ausweise oder anderen personenbezogenen Details fotografieren.</p><form method="post" enctype="multipart/form-data"><label>Fotos auswählen oder aufnehmen<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required></label><small>JPEG, PNG, WebP · maximal 6 MB und 16 MP pro Bild. HEIC bitte als JPEG exportieren.</small><label><input style="width:auto" type="checkbox" name="consent" value="yes" required> Ich bin mit Speicherung und Anzeige nach Prüfung einverstanden und habe die erforderlichen Bildrechte.</label><button>Fotos hochladen</button></form>');
         }
@@ -180,6 +193,14 @@ try{
     $b=json_decode((string)file_get_contents('php://input',false,null,0,8193),true);if(!is_array($b))cs_reply(400,['ok'=>false]);
     $action=$b['action']??'';
     if($action==='token')cs_reply(200,['ok'=>true,'token'=>cs_token($db,cs_id($b['id']??null),$source,$now),'expires'=>$now+900]);
+    if($action==='draft-count'){
+        $token=is_string($b['token']??null)?$b['token']:'';$id=cs_token_report($db,$token,$now);
+        if(!$id)cs_reply(410,['ok'=>false]);
+        cs_reply(200,['ok'=>true,'count'=>count(cs_photo_rows($db,'defect',$id,true))]);
+    }
+    if($action==='draft-cancel'){
+        cs_cancel_draft($db,is_string($b['token']??null)?$b['token']:'',$now);cs_reply(200,['ok'=>true]);
+    }
     if($action==='item-submit'){if(($b['consent']??false)!==true)cs_reply(400,['ok'=>false]);cs_item_add($db,$b,[],$source,$now);cs_reply(200,['ok'=>true]);}
     $token=$b['token']??'';if(!is_string($token)||!cw_auth($db,$token,$now))cs_reply(401,['ok'=>false]);
     // Apply the same network / registered-browser gate as the caretaker endpoint.

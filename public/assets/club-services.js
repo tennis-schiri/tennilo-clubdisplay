@@ -1,7 +1,7 @@
 'use strict';
 // Separate club services. No live calls from demo or showcase.
 const csDialog=$('club-service-dialog'),csBody=$('club-service-content'),csTitle=$('club-service-title');
-let csMode='',csReport=null,csRows=[],csFilter='all',csQR='',csQRUntil=0,csGen=0,csBusy=false,csLast=0,csLoaded=0,csSelectedPhoto='',csQrAttempted=false;
+let csMode='',csReport=null,csRows=[],csFilter='all',csQR='',csQRUntil=0,csGen=0,csBusy=false,csLast=0,csLoaded=0,csSelectedPhoto='';
 const csDemoPhotoMap=new Map(),csDemoLost=[
  {id:'demo-watch',kind:'found',title:'Sportuhr',description:'Dunkles Armband – Eigentümer beschreibt das Modell.',location:'Tennishalle',handover:'Vereinsbüro',created:Math.floor(Date.now()/1000)-86400,status:'approved'},
  {id:'demo-jacket',kind:'missing',title:'Trainingsjacke',description:'Blaue Jacke',location:'Platz 5',handover:'',created:Math.floor(Date.now()/1000)-3600,status:'approved'}
@@ -19,7 +19,7 @@ function csClose(){csGen++;csBusy=false;csMode='';csReport=null;csRows=[];csQR='
 function csOpen(mode,report=null){
  if(demoBasic||nightActive||premiereActive||csDialog.open)return;
  if(mode.startsWith('admin-')&&(!cwActive()||!cwUntil||Date.now()>=cwUntil))return;
- csMode=mode;csReport=report;csRows=[];csFilter='all';csQR='';csQRUntil=0;csSelectedPhoto='';csQrAttempted=false;csGen++;csBusy=false;csLast=Date.now();csLoaded=0;
+ csMode=mode;csReport=report;csRows=[];csFilter='all';csQR='';csQRUntil=0;csSelectedPhoto='';csGen++;csBusy=false;csLast=Date.now();csLoaded=0;
  csTitle.textContent=mode==='detail'?tr('Meldungsdetails','Report details'):mode==='admin-photos'?tr('Fotos zur Schadensmeldung','Report photos'):tr('Lost & Found · Fundbüro','Lost & Found');
  $('club-service-close').textContent=tr('Schließen','Close');
  csBody.textContent=tr('Wird geladen …','Loading …');csDialog.showModal();infoInput();csRefresh();
@@ -42,14 +42,6 @@ function csDetailMarkup(){
  const sketch=defectOverviewMini(b);
  let html='<div class="cs-detail-head"><div><small>'+esc(b.id?tr('Meldung #','Report #')+b.id.slice(0,8):tr('Meldung','Report'))+'</small><h3>'+esc(defectLocationLabel(b.location))+'</h3><p>'+esc((b.categories||[]).map(defectKindLabel).join(' · ')||tr('Sonstiges','Other'))+'</p></div>'+defectWorkBadge(b)+'</div><p>'+esc(tr('Gemeldet: ','Reported: ')+cwDate(Number(b.created)*1000))+(b.doneAt?' · '+esc(tr('Erledigt: ','Completed: ')+cwDate(Number(b.doneAt)*1000)):'')+'</p><div class="cs-detail-grid"><div><h3>'+esc(tr('Beschreibung','Description'))+'</h3><p class="cs-text">'+esc(b.description||tr('Keine öffentlich freigegebene Beschreibung.','No public description.'))+'</p></div>'+(sketch?'<div class="cs-sketch">'+sketch+'</div>':'')+'</div><h3>'+esc(tr('Fotos','Photos'))+' · '+photos.length+' / 5</h3>'+csGallery(photos)+(photos.length===0?'<p>'+esc(tr('Noch keine freigegebenen Fotos.','No approved photos yet.'))+'</p>':'');
  if(count>photos.length)html+='<p>'+esc(tr((count-photos.length)+' Foto(s) warten auf Prüfung.',(count-photos.length)+' photo(s) awaiting review.'))+'</p>';
- if(state!=='done'&&count<5&&b.id){
-   if(pilot){
-     const valid=csQR&&csQRUntil>Date.now();
-     const upload=valid?csQr(csQR,tr('Fotos zu dieser Meldung hinzufügen','Add photos to this report'))+'<small>'+esc(tr('15 Minuten gültig · maximal fünf Bilder insgesamt','Valid for 15 minutes · up to five photos total'))+'</small><p><a class="cs-upload-link" href="'+esc(csQR)+'" target="_blank" rel="noopener noreferrer">'+esc(tr('Uploadseite direkt öffnen','Open upload page directly'))+'</a></p>':csButton('qr',tr('QR-Code für Fotoupload erzeugen','Create photo upload QR code'),'class="primary"');
-     html='<section class="cs-upload-panel" aria-label="'+esc(tr('Fotoupload','Photo upload'))+'"><h3>'+esc(tr('Fotos hinzufügen','Add photos'))+' · '+count+' / 5</h3><div id="cs-upload-qr">'+upload+'</div></section>'+html;
-   }
-   else html+='<p>'+esc(tr('DEMO · Fotoauswahl bleibt lokal; kein Upload an den Verein.','DEMO · Photos stay local; no club upload.'))+'</p><label>'+esc(tr('Demo-Fotos auswählen','Select demo photos'))+'<input id="cs-demo-report-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+csButton('demo-report-upload',tr('Fotos hinzufügen','Add photos'),'class="primary"');
- }
  if(state==='done')html+='<p>'+esc(tr('Erledigte Meldungen sind nur noch lesbar.','Completed reports are read-only.'))+'</p>';
  return html+csButton('refresh',tr('Aktualisieren','Refresh'));
 }
@@ -86,13 +78,6 @@ function csRender(){
  else if(csMode==='admin-photos')csBody.innerHTML='<h3>'+esc(defectLocationLabel(csReport.location))+'</h3><p>'+esc(tr('Fotos vor Veröffentlichung prüfen. Nur sachbezogene Bilder ohne Personen oder private Informationen freigeben.','Review photos before publication. Approve only relevant images without people or private information.'))+'</p>'+csAdminPhotoList(csRows)+(csRows.length?'':'<p>'+esc(tr('Noch keine Fotos.','No photos yet.'))+'</p>')+csButton('refresh',tr('Aktualisieren','Refresh'));
  else csBody.innerHTML=csLostMarkup();
 }
-async function csRequestQr(gen){
- const d=await csApi('token',{id:csReport.id});
- if(gen!==csGen)return;
- if(!/^[a-f0-9]{48}$/.test(d.token)||!Number.isFinite(Number(d.expires))||Number(d.expires)*1000<=Date.now())throw Error('token');
- csQR='https://clubdisplay.ntc93.de/club-services.php?upload='+d.token;
- csQRUntil=Number(d.expires)*1000;
-}
 async function csRefresh(){
  if(!csDialog.open||csBusy)return;
  const gen=csGen,mode=csMode;csBusy=true;csLoaded=Date.now();
@@ -102,11 +87,6 @@ async function csRefresh(){
   if(mode==='detail'){
     data=pilot&&csValidId(csReport.id)?(await csGet('detail='+csReport.id)).report:pilot?csReport:csDemoReport(csReport);
     if(gen!==csGen)return;csReport={...csReport,...data};
-    if(pilot&&csValidId(csReport.id)&&defectWorkState(csReport)!=='done'&&Number(csReport.photoCount||0)<5&&!csQrAttempted){
-      csQrAttempted=true;
-      try{await csRequestQr(gen);}catch(e){if(gen!==csGen)return;csRender();csStatus(tr('QR-Code konnte nicht geladen werden. Bitte erneut versuchen.','Unable to load QR code. Please try again.'));return;}
-      if(gen!==csGen)return;
-    }
   }else if(mode==='admin-photos'){
     data=pilot?(await csApi('admin-report-photos',{id:csReport.id},true)).photos:csPhotos('defect',csReport.id,true);
     if(gen!==csGen)return;csRows=data;
@@ -142,13 +122,7 @@ csBody.addEventListener('click',async e=>{
  if(action==='zoom'){const photos=csMode==='detail'?csReport.photos:csRows.flatMap(r=>r.photos||[]);const p=photos.find(p=>p.id===button.dataset.csPhoto);if(p)csShowPhoto(csPhotoUrl(p));return;}
  csBusy=true;button.disabled=true;
  try{
-  if(action==='qr'&&pilot&&csMode==='detail'){
-   csQrAttempted=true;await csRequestQr(gen);if(gen!==csGen)return;csRender();
-  }else if(action==='demo-report-upload'&&!pilot){
-   const files=Array.from($('cs-demo-report-files').files||[]),key='defect:'+csReport.id,old=csDemoPhotoMap.get(key)||[];
-   if(!files.length||old.length+files.length>5)throw Error('count');
-   const photos=await Promise.all(files.map(csReadDemoFile));if(gen!==csGen)return;csDemoPhotoMap.set(key,old.concat(photos));csBusy=false;await csRefresh();
-  }else if(action==='admin-preview'&&csAdmin()){
+  if(action==='admin-preview'&&csAdmin()){
    let src;if(pilot)src=(await csApi('admin-photo',{id},true)).image;else for(const photos of csDemoPhotoMap.values()){const p=photos.find(p=>p.id===id);if(p){src=p.image;break;}}
    if(gen===csGen&&typeof src==='string'&&src.startsWith('data:image/jpeg;base64,'))csShowPhoto(src);
   }else if(csAdmin()&&(action.startsWith('item-')||action.startsWith('photo-'))){
@@ -178,4 +152,71 @@ for(const event of ['pointerdown','keydown','input','wheel'])csDialog.addEventLi
 $('defect-overview-list').addEventListener('click',e=>{const row=e.target.closest('[data-cs-report-index]');if(row){const b=defectOverviewRows&&defectOverviewRows[Number(row.dataset.csReportIndex)];if(b)csOpen('detail',b);}});
 $('defect-overview-list').addEventListener('keydown',e=>{const row=e.target.closest('[data-cs-report-index]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click();}});
 cwContent.addEventListener('click',e=>{const b=e.target.closest('[data-cs-admin-report]');if(b&&cwActive()&&cwUntil){const report=[...(cwLastData?.issues||[]),...(cwLastData?.completedIssues||[])].find(r=>r.id===b.dataset.csAdminReport);if(report)csOpen('admin-photos',report);}});
-setInterval(()=>{if(!csDialog.open)return;if(csAdmin()&&(!cwActive()||Date.now()>=cwUntil)){csClose();return;}if(Date.now()-csLast>180000&&!csBusy){csClose();return;}if(csMode==='detail'&&defectDialog.open)defectLastInput=Date.now();if(csQR&&csQRUntil<=Date.now()){csQR='';csQRUntil=0;const box=$('cs-upload-qr');if(box&&!csSelectedPhoto)csRender();}if(!csBusy&&!csSelectedPhoto&&!$('cs-demo-item-form')&&!$('cs-demo-report-files')&&Date.now()-csLoaded>=30000)csRefresh();},1000);
+setInterval(()=>{if(!csDialog.open)return;if(csAdmin()&&(!cwActive()||Date.now()>=cwUntil)){csClose();return;}if(Date.now()-csLast>180000&&!csBusy){csClose();return;}if(csMode==='detail'&&defectDialog.open)defectLastInput=Date.now();if(!csBusy&&!csSelectedPhoto&&!$('cs-demo-item-form')&&!$('cs-demo-report-files')&&Date.now()-csLoaded>=30000)csRefresh();},1000);
+
+/* Photo staging belongs exclusively to the new-report form. The draft ID is the
+   eventual report ID; the server rejects upload tokens once the report exists. */
+let csDraftId='',csDraftToken='',csDraftExpiry=0,csDraftGen=0,csDraftBusy=false,csDraftPoll=false,csDraftCount=0,csDraftLast=0;
+function csDraftActive(){return defectDialog.open&&!defectDone&&csDraftId===defectId;}
+function csDraftMessage(message){$('cs-draft-status').textContent=message;}
+function csDraftShow(){
+ const box=$('cs-draft-upload');box.replaceChildren();
+ $('cs-draft-title').textContent=tr('Fotos hinzufügen (freiwillig)','Add photos (optional)');
+ $('cs-draft-count').textContent=csDraftCount+' / 5';
+ if(!pilot){
+  box.innerHTML='<label>'+esc(tr('Demo-Fotos auswählen (lokal)','Select demo photos (local)'))+'<input id="cs-draft-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+csButton('draft-local',tr('Fotos hinzufügen','Add photos'));
+  return;
+ }
+ if(csDraftToken&&csDraftExpiry>Date.now()){
+  const url='https://clubdisplay.ntc93.de/club-services.php?upload='+csDraftToken;
+  if(csDraftCount<5)box.innerHTML=csQr(url,tr('Fotos mit dem Smartphone aufnehmen','Take photos with your smartphone'))+'<a class="cs-upload-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(tr('Uploadseite direkt öffnen','Open upload page directly'))+'</a><p><small>'+esc(tr('15 Minuten gültig. Bitte erst speichern, wenn der Fotozähler vollständig ist.','Valid for 15 minutes. Save the report after the photo count is complete.'))+'</small></p>';
+  else box.textContent=tr('Fünf Bilder hinzugefügt. Du kannst die Meldung jetzt speichern.','Five photos added. You can now save the report.');
+ }else box.innerHTML=csButton('draft-token',tr('QR-Code laden','Load QR code'),'class="primary"');
+}
+async function csDraftRequest(){
+ if(!csDraftActive()||!pilot||csDraftBusy||csDraftToken)return;
+ const gen=csDraftGen,id=csDraftId;csDraftBusy=true;csDraftMessage(tr('QR-Code wird geladen …','Loading QR code …'));
+ try{
+  const d=await csApi('token',{id});
+  if(gen!==csDraftGen||!csDraftActive()){if(d.token)csApi('draft-cancel',{token:d.token}).catch(()=>{});return;}
+  if(!/^[a-f0-9]{48}$/.test(d.token)||Number(d.expires)*1000<=Date.now())throw Error('token');
+  csDraftToken=d.token;csDraftExpiry=Number(d.expires)*1000;csDraftMessage('');csDraftShow();
+ }catch{if(gen===csDraftGen){csDraftMessage(tr('QR-Code konnte nicht geladen werden. Die Meldung kann auch ohne Fotos gespeichert werden.','Unable to load QR code. You can save the report without photos.'));csDraftShow();}}
+ finally{if(gen===csDraftGen)csDraftBusy=false;}
+}
+function csDraftBegin(id){
+ csDraftGen++;csDraftId=id;csDraftToken='';csDraftExpiry=0;csDraftCount=0;csDraftLast=0;csDraftBusy=false;csDraftPoll=false;
+ csDraftMessage('');csDraftShow();if(pilot)csDraftRequest();
+}
+function csDraftEnd(saved){
+ const token=csDraftToken,id=csDraftId;csDraftGen++;csDraftId='';csDraftToken='';csDraftExpiry=0;csDraftBusy=false;csDraftPoll=false;
+ if(!saved){if(pilot&&token)csApi('draft-cancel',{token}).catch(()=>{});if(!pilot)csDemoPhotoMap.delete('defect:'+id);}
+ $('cs-draft-upload').replaceChildren();csDraftMessage('');
+}
+async function csDraftCheck(){
+ if(!pilot||!csDraftActive()||!csDraftToken||csDraftPoll||defectBusy)return;
+ const gen=csDraftGen;csDraftPoll=true;csDraftLast=Date.now();
+ try{
+  const d=await csApi('draft-count',{token:csDraftToken});if(gen!==csDraftGen||!csDraftActive())return;
+  const count=Number(d.count);if(!Number.isInteger(count)||count<0||count>5)return;
+  if(count!==csDraftCount){csDraftCount=count;csDraftShow();csDraftMessage(tr('Fotos dem Entwurf hinzugefügt.','Photos added to the draft.'));}
+ }catch{if(gen===csDraftGen&&csDraftActive())csDraftMessage(tr('Fotozähler derzeit nicht verfügbar.','Photo count currently unavailable.'));}
+ finally{if(gen===csDraftGen)csDraftPoll=false;}
+}
+$('cs-draft-upload').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-cs-action]');if(!b||!csDraftActive()||defectBusy||csDraftBusy)return;
+ if(b.dataset.csAction==='draft-token'){csDraftRequest();return;}
+ if(b.dataset.csAction!=='draft-local'||pilot)return;
+ const gen=csDraftGen,key='defect:'+csDraftId,old=csDemoPhotoMap.get(key)||[],files=Array.from($('cs-draft-files').files||[]);
+ if(!files.length||old.length+files.length>5){csDraftMessage(tr('Maximal fünf Fotos pro Meldung.','Up to five photos per report.'));return;}
+ csDraftBusy=true;b.disabled=true;
+ try{const photos=await Promise.all(files.map(csReadDemoFile));if(gen!==csDraftGen||!csDraftActive())return;csDemoPhotoMap.set(key,old.concat(photos));csDraftCount=old.length+photos.length;csDraftShow();csDraftMessage(tr('Fotos hinzugefügt.','Photos added.'));}
+ catch{if(gen===csDraftGen)csDraftMessage(tr('Foto ungültig.','Invalid photo.'));}
+ finally{if(gen===csDraftGen){csDraftBusy=false;b.disabled=false;}}
+});
+setInterval(()=>{
+ if(!csDraftActive()){if(csDraftId)csDraftEnd(defectDone);return;}
+ if(csDraftToken&&csDraftExpiry<=Date.now()){
+  csDraftToken='';csDraftExpiry=0;csDraftCount=0;csDraftShow();csDraftMessage(tr('QR-Code abgelaufen. Nicht gespeicherte Fotos müssen erneut hochgeladen werden.','QR expired. Unsaved photos need to be uploaded again.'));
+ }else if(csDraftToken&&Date.now()-csDraftLast>=3000)csDraftCheck();
+},1000);

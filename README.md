@@ -532,3 +532,6 @@ Einmalige, ausdrücklich festgelegte Aktivzeit 10:00–16:00 Uhr (Europe/Berlin)
 
 ## 0.5.91 – Platzwart-/Adminbereich
 Der bisherige Platzwart-Modus heißt in der Oberfläche und Produktbeschreibung jetzt Platzwart-/Adminbereich (EN: Caretaker / admin area). Der Bereich umfasst auch Lost & Found. PINs, Rollen, Sitzungsdauer, Schnittstellen und bestehendes separates Admin-Backend bleiben unverändert.
+
+## 0.5.93 – Fotos bereits beim Erfassen einer neuen Schadensmeldung
+Der QR-Code erscheint ausschließlich im Formular vor dem Absenden. Fotos werden privat unter der zufälligen Entwurfs-ID vorgemerkt und durch Speicherung der Meldung mit derselben ID zugeordnet. Bestehende Meldungen sind nur noch lesbar. Das Speichern sperrt den Upload-Link sofort; Abbruch löscht Entwurfsbilder, abgelaufene Entwürfe werden beim nächsten Zugriff bereinigt. Der Zähler aktualisiert sich alle drei Sekunden. Freigabe, Fünf-Bilder-Grenze und 15-Minuten-Token bleiben unverändert. Demo-Fotos werden lokal im Entwurf ausgewählt.

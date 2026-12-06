@@ -5,12 +5,15 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.clock.install({time:new Date('2026-12-05T14:00:00+01:00')});
  const id='a'.repeat(32),photoId='b'.repeat(32),itemId='c'.repeat(32),created=1796475600,token='d'.repeat(48);
  const report={id,location:'H1',categories:['net'],created,workStatus:'working',doneAt:null,damageZones:[7]};
- let calls=[],approved=false,archive=false;
+ let calls=[],approved=false,archive=false,submitted=null,draftPhotoCount=0;
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url()),json=data=>route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
   if(!['clubdisplay.ntc93.de','clubdisplay.tennilo.de'].includes(u.hostname))return route.abort();
   if(u.pathname==='/admin/'&&u.searchParams.get('partner')==='feed')return json({enabled:true,rows:[]});
-  if(u.pathname==='/defect-book.php')return json({ok:true,issues:[report]});
+  if(u.pathname==='/defect-book.php'){
+   if(route.request().method()==='POST'){submitted=route.request().postDataJSON();return json({ok:true});}
+   return json({ok:true,issues:[report,...(submitted?[{...submitted,created,workStatus:'new',doneAt:null}]:[])]});
+  }
   if(u.pathname==='/caretaker.php'){
    const b=route.request().postDataJSON();if(b.action==='login')return json({token:'e'.repeat(64),expires:Math.floor(Date.now()/1000)+300,role:'caretaker'});
    return json({ready:true,current:[],next:[],history:[],issues:[{...report,description:'Intern',reporter:'Intern',strokes:[]}],completedIssues:[]});
@@ -22,6 +25,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    if(u.searchParams.has('items'))return json({ok:true,items:approved&&!archive?[item]:[]});
    const b=route.request().postDataJSON();
    if(b.action==='token')return json({ok:true,token,expires:1796476500+86400});
+   if(b.action==='draft-count')return json({ok:true,count:draftPhotoCount});
+   if(b.action==='draft-cancel')return json({ok:true});
    assert.equal(b.token,'e'.repeat(64));
    if(b.action==='admin-items')return json({ok:true,items:[item]});
    if(b.action==='admin-report-photos')return json({ok:true,photos:[{id:photoId,status:'pending',created}]});
@@ -41,14 +46,27 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const detail=page.locator('#club-service-dialog');
  await page.locator('#defect-overview-list [data-cs-report-index]').click();
  await detail.getByText('Netz gerissen',{exact:true}).waitFor();assert.equal(await detail.getByText('Intern',{exact:true}).count(),0);
- await detail.locator('#cs-upload-qr svg').waitFor();
- assert.equal(await detail.locator('.cs-upload-link').getAttribute('href'),'https://clubdisplay.ntc93.de/club-services.php?upload='+token);
- assert.equal(calls.filter(c=>c.body?.action==='token').length,1);
+ assert.equal(await detail.locator('#cs-upload-qr, .cs-upload-link, [data-cs-action="qr"]').count(),0);
  await detail.locator('[data-cs-action="refresh"]').click();
- await detail.locator('#cs-upload-qr svg').waitFor();
+ await detail.getByText('Netz gerissen',{exact:true}).waitFor();
+ assert.equal(await detail.locator('#cs-upload-qr, .cs-upload-link').count(),0);
+ await detail.locator('#club-service-close').click();
+ await page.locator('#cs-draft-upload svg').waitFor();
+ const draftId=await page.evaluate(()=>defectId);
+ assert.notEqual(draftId,id);
+ assert.equal(calls.find(c=>c.body?.action==='token').body.id,draftId);
  assert.equal(calls.filter(c=>c.body?.action==='token').length,1);
- assert.equal(calls.find(c=>c.body?.action==='token').body.id,id);
- await detail.locator('#club-service-close').click();await page.locator('#defect-close').click();
+ assert.equal(await page.locator('#cs-draft-upload .cs-upload-link').getAttribute('href'),'https://clubdisplay.ntc93.de/club-services.php?upload='+token);
+ draftPhotoCount=2;await page.clock.fastForward(4000);
+ await page.waitForFunction(()=>document.querySelector('#cs-draft-count').textContent==='2 / 5');
+ await page.locator('#defect-location').selectOption('2');
+ await page.locator('#defect-categories input').first().check();
+ await page.locator('#defect-submit').click();
+ await page.locator('#defect-status').getByText(/Vielen Dank/).waitFor();
+ assert.equal(submitted.id,draftId);
+ assert.equal(await page.locator('#cs-draft-upload svg').count(),0);
+ assert.equal(await page.locator('#cs-draft-panel').isVisible(),false);
+ await page.locator('#defect-close').click();
  await page.locator('#nav [data-action="lost-found"]').click();
  await detail.locator('.cs-qr svg').waitFor();assert.equal(await detail.locator('.cs-item').count(),0);
  await detail.locator('#club-service-close').click();
@@ -67,5 +85,5 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const before=calls.length;
  await page.goto('https://clubdisplay.tennilo.de/?edition=plus');await page.locator('#nav [data-action="lost-found"]').click();await detail.getByText('Sportuhr',{exact:true}).waitFor();assert.equal(calls.length,before);
  await page.goto('https://clubdisplay.tennilo.de/?edition=basic');assert.equal(await page.locator('#nav [data-action="lost-found"]').count(),0);
- console.log('Club services browser: 8th tile, navigation, details, scoped QR, moderation, filters and demo isolation OK');
+ console.log('Club services browser: 8th tile, navigation, read-only details, draft QR before submission, moderation, filters and demo isolation OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

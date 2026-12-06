@@ -2399,7 +2399,7 @@ function defectOpen(){
   $('defect-share-label').textContent=tr('Meine Skizze darf öffentlich angezeigt werden (keine persönlichen Angaben einzeichnen).','My drawing may be displayed publicly (do not draw personal information).');
   $('defect-share-ack').checked=false;
   $('defect-share-description').checked=false;$('defect-share-description-label').textContent=tr('Beschreibung öffentlich anzeigen (keine persönlichen Angaben).','Show description publicly (no personal information).');
-  defectResetSketch();defectDialog.showModal();defectOverviewRefresh();defectLastInput=Date.now();infoInput();
+  defectResetSketch();defectDialog.showModal();defectOverviewRefresh();defectLastInput=Date.now();infoInput();csDraftBegin(defectId);
 }
 
 // Local touch keyboard for the report description and optional name.
@@ -2477,6 +2477,7 @@ defectDialog.addEventListener('close',()=>defectKeyboardClose(false));
 function defectClose(){
   if(defectBusy)return;
   defectKeyboardClose(false);
+  csDraftEnd(defectDone);
   defectForm.reset();defectStrokes=[];defectPointer=null;defectSketch.replaceChildren();defectStatus.textContent='';defectDialog.close();if(defectDone)go('home');else infoInput();
 }
 $('defect-close').addEventListener('click',defectClose);
@@ -2497,6 +2498,7 @@ defectSketch.addEventListener('pointermove',e=>{
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])defectSketch.addEventListener(ev,e=>{if(e.pointerId===defectPointer)defectPointer=null;});
 defectForm.addEventListener('submit',async e=>{
   e.preventDefault();if(defectBusy||defectDone)return;
+  if(csDraftBusy&&!pilot){defectStatus.textContent=tr('Bitte warten, bis die Fotos verarbeitet sind.','Please wait for photos to finish processing.');return;}
   const categories=[...$('defect-categories').querySelectorAll('input:checked')].map(x=>x.value),description=$('defect-description').value.trim(),name=$('defect-name').value.trim();
   if(!categories.length&&!description){defectStatus.textContent=tr('Bitte mindestens eine Kategorie auswählen oder den Schaden beschreiben.','Choose at least one category or describe the damage.');return;}
   if(!$('defect-duplicate-confirm').hidden&&!$('defect-duplicate-ack').checked){defectStatus.textContent=tr('Bitte zuerst prüfen, ob der Schaden bereits gemeldet wurde.','Please check whether the issue has already been reported.');$('defect-duplicate-ack').focus();return;}
@@ -2505,11 +2507,11 @@ defectForm.addEventListener('submit',async e=>{
   try{
     if(pilot){const res=await fetch('defect-book.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(12000)});if(!res.ok||!(await res.json()).ok)throw Error(res.status===429?'rate':'save');}
     else{const rows=defectDemoGet();if(!rows.some(r=>r.id===body.id)){rows.push({...body,reporter:name,created:Math.floor(Date.now()/1000),doneAt:null});defectDemoSave(rows);}}
-    defectDone=true;defectForm.reset();defectOverviewLast=0;defectOverviewRefresh();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert. Öffne sie für Details und Fotos in der Übersicht.','Thank you! Your report is saved. Open it in the overview for details and photos.');const detailButton=document.createElement('button');detailButton.type='button';detailButton.className='primary';detailButton.textContent=tr('Details und Fotos','Details and photos');detailButton.addEventListener('click',()=>csOpen('detail',{...body,created:Math.floor(Date.now()/1000),doneAt:null,workStatus:'new'}));defectStatus.append(document.createElement('br'),detailButton);
+    defectDone=true;csDraftEnd(true);defectForm.reset();defectOverviewLast=0;defectOverviewRefresh();defectStrokes=[];defectSketch.replaceChildren();defectForm.hidden=true;defectStatus.classList.add('defect-success');defectStatus.textContent=tr('Vielen Dank! Deine Meldung wurde gespeichert. Die hinzugefügten Fotos werden nach Prüfung angezeigt.','Thank you! Your report is saved. Added photos appear after review.');const detailButton=document.createElement('button');detailButton.type='button';detailButton.className='primary';detailButton.textContent=tr('Meldungsdetails','Report details');detailButton.addEventListener('click',()=>csOpen('detail',{...body,created:Math.floor(Date.now()/1000),doneAt:null,workStatus:'new'}));defectStatus.append(document.createElement('br'),detailButton);
   }catch(err){defectStatus.textContent=err.message==='rate'?tr('Zu viele Meldungen in kurzer Zeit. Bitte später erneut versuchen.','Too many reports. Try again later.'):tr('Meldung nicht gespeichert. Bitte erneut versuchen.','Report not saved. Please try again.');}
   finally{defectBusy=false;$('defect-submit').disabled=false;$('defect-close').disabled=false;defectLastInput=Date.now();}
 });
-setInterval(()=>{if(defectDialog.open&&!defectBusy){if(Date.now()-defectLastInput>180000)defectClose();else if(Date.now()-defectOverviewLast>=30000)defectOverviewRefresh();}},1000);
+setInterval(()=>{if(defectDialog.open&&!defectBusy){if(Date.now()-defectLastInput>(typeof csDraftExpiry!=='undefined'&&csDraftExpiry>Date.now()?900000:180000))defectClose();else if(Date.now()-defectOverviewLast>=30000)defectOverviewRefresh();}},1000);
 function cwIssueCard(b,done){
   const cats=(b.categories||[]).map(k=>esc(defectKindLabel(k))).join(' · ');
   const actions='<div class="cw-issue-actions">'+['seen','working'].map(state=>'<button type="button" class="cw-issue-state" data-cw-state="'+state+'" data-cw-state-id="'+esc(b.id)+'" aria-pressed="'+(defectWorkState(b)===state)+'">'+esc(defectWorkLabel(state))+'</button>').join('')+'<button type="button" class="primary cw-issue-done" data-cw-issue="'+esc(b.id)+'">'+tr('✓ Erledigt','✓ Done')+'</button></div>';
