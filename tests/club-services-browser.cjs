@@ -41,7 +41,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const detail=page.locator('#club-service-dialog');
  await page.locator('#defect-overview-list [data-cs-report-index]').click();
  await detail.getByText('Netz gerissen',{exact:true}).waitFor();assert.equal(await detail.getByText('Intern',{exact:true}).count(),0);
- await detail.locator('[data-cs-action="qr"]').click();await detail.locator('#cs-upload-qr svg').waitFor();
+ await detail.locator('#cs-upload-qr svg').waitFor();
+ assert.equal(await detail.locator('.cs-upload-link').getAttribute('href'),'https://clubdisplay.ntc93.de/club-services.php?upload='+token);
+ assert.equal(calls.filter(c=>c.body?.action==='token').length,1);
+ await detail.locator('[data-cs-action="refresh"]').click();
+ await detail.locator('#cs-upload-qr svg').waitFor();
+ assert.equal(calls.filter(c=>c.body?.action==='token').length,1);
  assert.equal(calls.find(c=>c.body?.action==='token').body.id,id);
  await detail.locator('#club-service-close').click();await page.locator('#defect-close').click();
  await page.locator('#nav [data-action="lost-found"]').click();
