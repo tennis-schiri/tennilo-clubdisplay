@@ -4,6 +4,9 @@ require __DIR__.'/../public/ntc/caretaker.php';
 require __DIR__.'/../public/ntc/club-services.php';
 function ck(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
 function rejects(callable $fn,string $message):void{try{$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new RuntimeException($message);}
+ck(cs_mobile_origin(['HTTP_ORIGIN'=>'https://clubdisplay.ntc93.de']),'native form origin');
+ck(cs_mobile_origin(['HTTP_ORIGIN'=>'null','HTTP_SEC_FETCH_SITE'=>'same-origin']),'same-origin opaque form');
+ck(!cs_mobile_origin(['HTTP_ORIGIN'=>'null','HTTP_SEC_FETCH_SITE'=>'cross-site'])&&!cs_mobile_origin(['HTTP_ORIGIN'=>'https://example.org','HTTP_SEC_FETCH_SITE'=>'same-origin'])&&!cs_mobile_origin([]),'cross-site form blocked');
 $db=cw_db(':memory:');cs_schema($db);$now=1700000000;
 $id=str_repeat('a',32);$b=['id'=>$id,'location'=>'H1','categories'=>['net'],'description'=>'Netz gerissen','name'=>'Private name','strokes'=>[[[120,220]]]];
 ck(cw_defect_add($db,$b,'source',$now)==='saved','save');

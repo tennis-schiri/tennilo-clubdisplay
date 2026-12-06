@@ -15,6 +15,10 @@ function cs_cleanup(PDO $db,int $now):void{
     $db->prepare('DELETE FROM cs_items WHERE closed IS NOT NULL AND closed<?')->execute([$now-30*86400]);
     $db->prepare("DELETE FROM cs_photos WHERE (kind='defect' AND NOT EXISTS(SELECT 1 FROM defects d WHERE d.id=cs_photos.owner AND (d.doneAt IS NULL OR d.doneAt>=?))) OR (kind='lost' AND NOT EXISTS(SELECT 1 FROM cs_items i WHERE i.id=cs_photos.owner))")->execute([$now-90*86400]);
 }
+function cs_mobile_origin(array $server):bool{
+    $origin=$server['HTTP_ORIGIN']??'';
+    return $origin==='https://clubdisplay.ntc93.de'||($origin==='null'&&($server['HTTP_SEC_FETCH_SITE']??'')==='same-origin');
+}
 function cs_id($id):string{if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('id');return $id;}
 function cs_text($v,int $max,bool $required=true):string{
     if(!is_string($v)||strlen($v)>$max*4||!preg_match('//u',$v)||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/',$v))throw new InvalidArgumentException('text');
@@ -155,8 +159,10 @@ try{
     if($method==='GET'&&isset($_GET['health']))cs_reply(200,['ok'=>true,'imageProcessing'=>extension_loaded('gd')&&function_exists('imagecreatefromstring')]);
     if($method==='GET'&&isset($_GET['items']))cs_reply(200,['ok'=>true,'items'=>cs_items($db)]);
     if($mobile){
+        // Same-origin referrers preserve native mobile form Origin; never send the token cross-site.
+        header('Referrer-Policy: same-origin');
         if(!in_array($method,['GET','POST'],true))cs_reply(405,['ok'=>false]);
-        if($method==='POST'&&($_SERVER['HTTP_ORIGIN']??'')!=='https://clubdisplay.ntc93.de')throw new InvalidArgumentException('origin');
+        if($method==='POST'&&!cs_mobile_origin($_SERVER))cs_page('Zugriff nicht erlaubt','<p>Bitte die Uploadseite direkt öffnen.</p>',403);
         if($method==='POST'&&((int)($_SERVER['CONTENT_LENGTH']??0)>32*1024*1024||!isset($_POST['consent'])||$_POST['consent']!=='yes'))throw new InvalidArgumentException('consent');
         if(isset($_GET['upload'])){
             $token=is_string($_GET['upload'])?$_GET['upload']:'';$id=cs_token_report($db,$token,$now);
