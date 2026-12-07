@@ -81,10 +81,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    await page.setViewportSize(viewport);
    await page.waitForFunction(()=>!demoResponsiveLayout()&&getComputedStyle(document.body).display==='grid');
    await page.evaluate(()=>{go('info');const key=[...greetingMatches.keys()][0];if(!key)throw Error('Missing demo greeting');slide=screens.indexOf(key);render();toggleInfoPause();});
-   const greeting=page.locator('.ntc-greeting-layout'),map=greeting.locator('.ntc-greeting-map');
-   await greeting.waitFor();
-   assert.ok((await map.boundingBox()).x>(await greeting.locator('.greeting-hero').boundingBox()).x);
-   const bounds=await page.evaluate(()=>{const screen=document.querySelector('#screen').getBoundingClientRect(),nav=document.querySelector('#nav').getBoundingClientRect(),footer=document.querySelector('footer').getBoundingClientRect(),map=document.querySelector('.ntc-greeting-map').getBoundingClientRect(),farewell=document.querySelector('.greeting-farewell').getBoundingClientRect();return {screenBottom:screen.bottom,navTop:nav.top,footerBottom:footer.bottom,mapBottom:map.bottom,farewellBottom:farewell.bottom,height:innerHeight};});
+   // Resize and asynchronous refresh may replace the greeting between locator calls.
+   // Read all geometry in one laid-out, connected DOM snapshot.
+   const snapshot=await page.waitForFunction(width=>{
+     if(innerWidth!==width||view!=='info'||!infoPaused)return false;
+     fitActiveScreen();
+     const selectors=['#screen','#nav','footer','.ntc-greeting-map','.ntc-greeting-layout .greeting-hero','.greeting-farewell'];
+     const nodes=selectors.map(s=>document.querySelector(s));
+     if(nodes.some(e=>!e||!e.isConnected))return false;
+     const [screen,nav,footer,map,hero,farewell]=nodes.map(e=>e.getBoundingClientRect());
+     if([screen,nav,footer,map,hero,farewell].some(r=>r.width<=0||r.height<=0))return false;
+     return {screenBottom:screen.bottom,navTop:nav.top,footerBottom:footer.bottom,mapBottom:map.bottom,farewellBottom:farewell.bottom,height:innerHeight,mapLeft:map.left,heroLeft:hero.left};
+   },viewport.width,{timeout:10000});
+   const bounds=await snapshot.jsonValue();await snapshot.dispose();
+   assert.ok(bounds.mapLeft>bounds.heroLeft,'Site map is to the right: '+JSON.stringify(bounds));
    assert.ok(bounds.mapBottom<=bounds.screenBottom+2&&bounds.farewellBottom<=bounds.screenBottom+2&&bounds.navTop>=bounds.screenBottom-1&&bounds.footerBottom<=bounds.height+2,JSON.stringify(bounds));
  }
  await page.setViewportSize({width:1440,height:900});
