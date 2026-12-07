@@ -49,5 +49,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav [data-action="news"]').click();
  await cards.first().waitFor();
  assert.equal(await page.locator('#screen .news-card-photo').count(),0);
- console.log('NTC news: original first images, edge-to-edge, image fallback, reader, hall and demo isolation OK');
+ // Infomodus: background and content shortcuts retain their actual destinations.
+ const showInfo=async key=>page.evaluate(key=>{go('info');if(!screens.includes(key))screens.push(key);slide=screens.indexOf(key);render();toggleInfoPause();},key);
+ await showInfo('news');await page.locator('#screen [data-action^="news-open:"]').first().click();assert.ok(await page.evaluate(()=>view==='news'&&!!openedNews));
+ await showInfo('news');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='news'&&!openedNews));
+ await showInfo('calendar');await page.locator('#screen .event-card').first().click();assert.ok(await page.evaluate(()=>view==='calendar'));
+ await showInfo('results');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='teams'&&matchFilter==='results'));
+ await showInfo('welcome');await page.locator('#screen .occupancy-roster-indoor .occupancy-roster-row').first().click();assert.ok(await page.evaluate(()=>view==='courts'));
+ await showInfo('weather');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='weather'));
+ await showInfo('product-ad');await page.locator('#screen .product-feature').first().click();assert.ok(await page.locator('#product-dialog').isVisible());await page.locator('#product-close').click();
+ await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
+ await showInfo('welcome');await page.locator('#screen .hall-court-card').first().click();assert.ok(await page.evaluate(()=>view==='courts'&&courtMode==='indoor'));
+ await page.goto('https://clubdisplay.ntc93.de/');
+ await showInfo('restaurant');await page.evaluate(()=>{window.open=(url)=>{window.infoTestUrl=url;};});
+ await page.locator('#screen .df-website-block').click();assert.equal(await page.evaluate(()=>window.infoTestUrl),'https://www.due-fratelli-neuenhagen.de/');
+ await page.goto('https://clubdisplay.tennilo.de/?edition=basic');
+ await showInfo('news');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='info'&&demoBasic));
+ console.log('NTC news and interactive info shortcuts, hall profile and BASIC isolation OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

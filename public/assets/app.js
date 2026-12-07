@@ -441,7 +441,7 @@ function partnerBoardView(active){
   const detail=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
   const genderLabel=v=>String(v||'').split(', ').filter(Boolean).map(x=>tr(x,({'Männlich':'Male','Weiblich':'Female','Divers':'Diverse','Egal':'Any'})[x]||x)).join(', ');
   const ageLabel=v=>!v?tr('Nicht angegeben','Not specified'):v==='Geschützte Vermittlung'?tr('Geschützte Vermittlung','Protected mediation'):v+tr(' Jahre',' years');
-  const cards=rows.slice(page*4,page*4+4).map(r=>'<article class="partner-board-card'+' has-request-qr'+'"><div class="partner-card-copy"><h2>'+esc(type[r.category])+'</h2><dl class="partner-card-details">'+detail(tr('Suchende','Seeking player(s)'),[ageLabel(r.own_age_label),genderLabel(r.own_gender_label)].filter(Boolean).join(' · '))+detail(tr('Gesucht','Wanted'),[ageLabel(r.wanted_age_label),genderLabel(r.wanted_gender_label)].filter(Boolean).join(' · '))+detail(tr('Spielstärke / LK','Level / rating'),skill[r.skill]+(/^(1-5|6-10|11-15|16-20|21-25)$/.test(r.lk||'')?' · LK '+r.lk.replace('-','–'):' · '+tr('LK k. A.','No LK')))+detail(tr('Wochentage','Days'),r.availability.split(',').map(v=>availability[v]).join(', '))+detail(tr('Tageszeiten','Times'),r.period.split(',').map(v=>period[v]).join(', '))+'</dl><small>'+tr('Referenz','Reference')+' · '+esc(r.ref)+'</small></div>'+('<div class="partner-request-code"><div class="partner-request-qr">'+partnerQrSvg(pilot?'https://clubdisplay.ntc93.de/spielpartner/?mode=interest&ref='+r.ref:demoQrBase+'?ref='+r.ref,tr('QR-Code zu Gesuch ','QR code for request ')+r.ref)+'</div><small>'+tr('Interesse anmelden','Register interest')+'</small></div>')+'</article>').join('');
+  const cards=rows.slice(page*4,page*4+4).map(r=>'<article class="partner-board-card'+' has-request-qr'+'"><div class="partner-card-copy"><h2>'+esc(type[r.category])+'</h2><dl class="partner-card-details">'+detail(tr('Suchende','Seeking player(s)'),[ageLabel(r.own_age_label),genderLabel(r.own_gender_label)].filter(Boolean).join(' · '))+detail(tr('Gesucht','Wanted'),[ageLabel(r.wanted_age_label),genderLabel(r.wanted_gender_label)].filter(Boolean).join(' · '))+detail(tr('Spielstärke / LK','Level / rating'),skill[r.skill]+(/^(1-5|6-10|11-15|16-20|21-25)$/.test(r.lk||'')?' · LK '+r.lk.replace('-','–'):' · '+tr('LK k. A.','No LK')))+detail(tr('Wochentage','Days'),r.availability.split(',').map(v=>availability[v]).join(', '))+detail(tr('Tageszeiten','Times'),r.period.split(',').map(v=>period[v]).join(', '))+'</dl><small>'+tr('Referenz','Reference')+' · '+esc(r.ref)+'</small></div>'+('<div class="partner-request-code" data-info-url="'+esc(pilot?'https://clubdisplay.ntc93.de/spielpartner/?mode=interest&ref='+encodeURIComponent(r.ref):'')+'"><div class="partner-request-qr">'+partnerQrSvg(pilot?'https://clubdisplay.ntc93.de/spielpartner/?mode=interest&ref='+r.ref:demoQrBase+'?ref='+r.ref,tr('QR-Code zu Gesuch ','QR code for request ')+r.ref)+'</div><small>'+tr('Interesse anmelden','Register interest')+'</small></div>')+'</article>').join('');
   const qr='<div class="partner-board-qr">'+partnerQrSvg(pilot?'https://clubdisplay.ntc93.de/spielpartner/':demoQrBase+'?board=1',tr('QR-Code zur gesamten Spielpartnerbörse','QR code for the entire partner board'))+'</div>';
   const pager=active==='partners'&&pages>1?'<div class="actions"><button data-action="partners-prev" '+(page===0?'disabled':'')+'>‹</button><span>'+(page+1)+' / '+pages+'</span><button data-action="partners-next" '+(page>=pages-1?'disabled':'')+'>›</button></div>':pages>1?'<p class="match-source">'+(page+1)+' / '+pages+'</p>':'';
   return '<div class="smart-feature partner-board"><div class="match-heading"><h1>'+tr('Wer spielt mit? – Unsere Spielpartnerbörse','Find a playing partner – Our partner board')+'</h1></div><div class="partner-board-layout"><div class="partner-board-requests panel"><div class="partner-board-grid">'+(cards||'<div class="partner-board-empty">'+tr('Aktuell sind keine Gesuche veröffentlicht.','No published requests yet.')+'</div>')+'</div>'+('<p class="partner-board-scan-note">'+tr('Einzelnen QR-Code scannen, um direkt Interesse anzumelden.','Scan an individual QR code to register interest directly.')+'</p>')+'</div><aside class="partner-board-help">'+qr+'<div class="partner-board-qr-purpose"><strong>'+tr('Gesuch erstellen','Create a request')+'</strong><strong>'+tr('Alle Gesuche sehen','View all requests')+'</strong></div><small>'+tr('Gesuche und Kontaktanfragen werden vom Verein geprüft. Kontaktdaten bleiben privat.','Requests and contact enquiries are reviewed by the club. Contact details stay private.')+'</small><small>'+tr('Für alle Vereinsmitglieder · unter 18 mit zusätzlichem Schutz, unter 16 über Erziehungsberechtigte','For all club members · extra safeguards under 18, guardian participation under 16')+'</small>'+(pilot?'':'<small>'+tr('Demo · fiktive Gesuche, keine echten Kontaktanfragen','Demo · fictional requests, no real contact requests')+'</small>')+'</aside></div>'+pager+'</div>';
@@ -715,7 +715,8 @@ function fixtureMatchCard(m){
   const courtStrip='<div class="fixture-court-strip'+(!m.isHome?' fixture-away-strip':'')+'" aria-label="'+(m.isHome?tr('Plätze','Courts'):tr('Auswärtsspiel','Away match'))+'">'+(!m.isHome?'<span class="fixture-away-label">'+tr('Auswärts','Away')+'</span>':courtNumbers.length?courtNumbers.map(n=>'<span class="fixture-court-icon" aria-label="'+esc(fixtureCourtLabel(n))+'"><svg viewBox="0 0 36 22" aria-hidden="true"><rect x="1" y="1" width="34" height="20" rx="3" fill="currentColor"/><path d="M5 4H31V18H5Z M18 4V18 M5 7H31 M5 15H31 M11 7V15 M25 7V15" fill="none" stroke="var(--court-icon-ink)" stroke-width=".8"/><rect x="10" y="3" width="16" height="16" rx="2" fill="currentColor"/><text x="18" y="15" text-anchor="middle" font-size="'+(n.length>2?'8':'13')+'" font-weight="800" fill="var(--court-icon-ink)">'+esc(n)+'</text></svg></span>').join(''):'<span class="fixture-court-unknown">'+tr('Plätze','Courts')+'<strong>–</strong></span>')+'</div>';
   const showVenue=venueLabel&&(!m.isHome||venueLabel.toLocaleLowerCase('de-DE')!=='neuenhagen');
   const meta=showVenue?'<div class="fixture-venue"><span>'+tr('Halle','Indoor venue')+'</span><strong>'+esc(venueLabel)+'</strong></div>':'';
-  return '<article class="fixture-card"><time class="fixture-date-block" datetime="'+esc(m.date)+'"><span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(dayLabel)+'</strong><span class="fixture-time">'+esc(timeLabel)+(lang==='de'?' Uhr':'')+'</span></time>'+courtStrip+'<div class="fixture-content fixture-match-content"><div class="fixture-match-main"><span class="fixture-identity">'+esc(identity.team)+'</span><div class="fixture-pair"><strong class="fixture-team '+(m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.home))+'</strong><span class="fixture-versus">–</span><strong class="fixture-team '+(!m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.away))+'</strong></div></div><div class="fixture-match-meta">'+(identity.league?'<span class="fixture-league">'+esc(identity.league)+'</span>':'')+meta+(fixturePartial(m)&&(m.status==='interrupted'||fixtureContinuation(m)||Date.now()>=Date.parse(m.date)+6*3600000)?'<div class="fixture-continuation"><span>'+tr('Nachholtermin','Continuation')+'</span><strong>'+esc(fixtureContinuation(m)||tr('Noch offen','Not yet scheduled'))+'</strong></div>':'')+'</div></div>'+fixtureStatusMarkup(m)+'</article>';
+  const infoReport=typeof pilot!=='undefined'&&(pilot||m.demoDetails)&&(m.score||fixturePartial(m))&&m.report&&/^\d{1,12}$/.test(m.report.id)?' data-info-report="'+esc(m.report.id)+'"':'';
+  return '<article class="fixture-card"'+infoReport+'><time class="fixture-date-block" datetime="'+esc(m.date)+'"><span class="fixture-weekday">'+esc(weekday)+'</span><strong class="fixture-day">'+esc(dayLabel)+'</strong><span class="fixture-time">'+esc(timeLabel)+(lang==='de'?' Uhr':'')+'</span></time>'+courtStrip+'<div class="fixture-content fixture-match-content"><div class="fixture-match-main"><span class="fixture-identity">'+esc(identity.team)+'</span><div class="fixture-pair"><strong class="fixture-team '+(m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.home))+'</strong><span class="fixture-versus">–</span><strong class="fixture-team '+(!m.isHome?'fixture-own':'')+'">'+esc(shortClub(m.away))+'</strong></div></div><div class="fixture-match-meta">'+(identity.league?'<span class="fixture-league">'+esc(identity.league)+'</span>':'')+meta+(fixturePartial(m)&&(m.status==='interrupted'||fixtureContinuation(m)||Date.now()>=Date.parse(m.date)+6*3600000)?'<div class="fixture-continuation"><span>'+tr('Nachholtermin','Continuation')+'</span><strong>'+esc(fixtureContinuation(m)||tr('Noch offen','Not yet scheduled'))+'</strong></div>':'')+'</div></div>'+fixtureStatusMarkup(m)+'</article>';
 }
 function fixtureCalendarDay(value){
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
@@ -1591,7 +1592,7 @@ case 'news':html=newsView(demoBasic);break;
 case 'restaurant':html=(pilot||ntcShowcase)?restaurantView():demoRestaurantView(demoBasic);break;
 case 'partner':html=sponsorView();break;
 }
-$('language').disabled=pilot&&view==='courts'&&interactiveCourtMode();const embeddedBooking=pilot&&active==='courts',readingNews=active==='news'&&view==='news'&&!!openedNews;document.body.classList.toggle('news-reading',readingNews);$('screen').innerHTML=embeddedBooking||readingNews?html:'<div class="fit-content">'+html+'</div>';syncBookingExpansion();if(!embeddedBooking&&!readingNews)fitActiveScreen();if(active==='weather')inspectRadarImage();clock();}
+$('language').disabled=pilot&&view==='courts'&&interactiveCourtMode();const embeddedBooking=pilot&&active==='courts',readingNews=active==='news'&&view==='news'&&!!openedNews;document.body.classList.toggle('news-reading',readingNews);$('screen').innerHTML=embeddedBooking||readingNews?html:'<div class="fit-content">'+html+'</div>';if(view==='info'&&!demoBasic)wireInfoLinks(active);syncBookingExpansion();if(!embeddedBooking&&!readingNews)fitActiveScreen();if(active==='weather')inspectRadarImage();clock();}
 
 // Compact public demo follows the matching CSS media query; never shrink text to fit a phone.
 function demoResponsiveLayout(){
@@ -2113,7 +2114,89 @@ document.addEventListener('change',e=>{if(e.target.id==='standing-season'){stand
 $('match-report-close')?.addEventListener('click',()=>$('match-report-dialog').close());
 $('match-report-dialog')?.addEventListener('close',()=>{reportRequest++;last=Date.now();});
 function go(next){if(demoBasic)next='info';if(demoResponsiveLayout()&&next!==view)window.scrollTo(0,0);hourMapSelection='';openedNews=null;if(next!=='courts'||view!=='courts')bookingExpanded=false;if(next==='weather'&&view!=='weather')weatherPage='all';if((pilot||ntcShowcase)&&next==='courts'&&view!=='courts')courtMode=hallProfile?'indoor':'widget';if(next==='calendar')eventPage=0;if(next==='teams'){matchFilter='home';matchPage=0;}view=next;court=null;message='';last=started=Date.now();if(next==='info'){slide=0;infoPaused=false;infoElapsed=0;infoPauseUntil=0;}render();}
-document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||view==='caretaker'||$('defect-dialog')?.open||$('product-dialog')?.open||$('club-service-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))go('home');return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a==='lost-found'){csOpenLost();}else if(a.startsWith('hour-route:')&&(view==='court-hour-map'||(view==='info'&&smartScreenKey(screens[slide])==='court-hour-map'))){const key=a.slice(11),selected=hourMapSelection===key;if(view==='info')go('court-hour-map');hourMapSelection=selected?'':key;render();}else if(a==='standing-refresh'){standingsLoadedAt=0;refreshStandings();}else if(a.startsWith('standing-team:')){openStandingGroup(a.slice(14));}else if(a.startsWith('standing-report:')){openStandingReport(a.slice(16));}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&(pilot||ntcShowcase||(demoEditionHost&&!demoBasic))&&(view==='teams'||hallProfile)){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a==='booking-keepalive'){infoInput();updateBookingIdle();}else if(a.startsWith('court-mode:')&&(pilot||ntcShowcase)&&view==='courts'){const next=a.split(':')[1];if((hallProfile?next==='indoor':['widget','indoor'].includes(next))&&next!==courtMode){courtMode=next;bookingExpanded=false;court=null;message='';render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){render();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();if(matchFilter==='standings')refreshStandings();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
+// Keep the passive rotation, but route a touch to the content the visitor touched.
+// Existing explicit buttons and native links take precedence over these surface shortcuts.
+function wireInfoLinks(active){
+  const screen=$('screen');
+  const mark=(selector,target,url='')=>{for(const el of screen.querySelectorAll(selector)){
+    if(el.closest('[data-action],a,button'))continue;
+    el.dataset.infoTarget=target;
+    if(url)el.dataset.infoUrl=url;
+    // Do not turn a container with its own controls into a nested interactive element.
+    if(!el.querySelector('button,a,input,select,textarea,[tabindex]')){
+      el.setAttribute('role',target==='external'?'link':'button');el.tabIndex=0;
+    }
+    el.style.cursor='pointer';
+  }};
+  if(active==='welcome'){
+    mark('.occupancy-roster-outdoor .occupancy-roster-row','courts-outdoor');
+    mark('.occupancy-roster-indoor .occupancy-roster-row,.hall-court-card','courts-indoor');
+  }
+  if(active==='weather'){
+    for(const [cls,key] of [['current','now'],['hours','hours'],['daily','days'],['radar','radar']])mark('.wx-'+cls,'weather-'+key);
+  }
+  if(active==='teams'||active==='results'||active.startsWith('weekend:')){
+    mark('.fixture-card:not(.event-card)',active==='results'?'results':'teams');
+    for(const el of screen.querySelectorAll('.fixture-card[data-info-report]')){
+      el.dataset.infoTarget='report';el.setAttribute('aria-label',tr('Spielbericht öffnen','Open match report'));
+    }
+  }
+  if(active==='calendar'||active.startsWith('weekend:')){
+    mark('.event-card','calendar');
+    if(pilot)for(const card of screen.querySelectorAll('.event-card')){
+      const url=card.querySelector('[data-event-url]')?.dataset.eventUrl;
+      if(url){card.dataset.infoTarget='external';card.dataset.infoUrl=url;card.setAttribute('role','link');}
+    }
+  }
+  if(active==='open-countdown')mark('.smart-countdown-grid article','calendar');
+  if(active==='restaurant'&&pilot)mark('.df-simple-logo,.df-website-block,.df-simple-phone,.df-offer-panel','external','https://www.due-fratelli-neuenhagen.de/');
+  if(active==='product-ad'){
+    mark('.product-feature','product');
+    mark('.product-brochure-qr','external','https://tennilo.de/');
+  }
+  if(active==='partners'||active.startsWith('partners:')){
+    mark('.partner-board-card','partners');
+    if(pilot){
+      mark('.partner-board-qr,.partner-board-qr-purpose','external','https://clubdisplay.ntc93.de/spielpartner/');
+      for(const el of screen.querySelectorAll('.partner-request-code[data-info-url]')){
+        if(el.dataset.infoUrl){el.dataset.infoTarget='external';el.setAttribute('role','link');el.tabIndex=0;el.style.cursor='pointer';}
+      }
+    }
+  }
+}
+function infoNavigate(target){
+  if(view!=='info'||demoBasic)return;
+  const active=smartScreenKey(screens[slide]),item=target.closest('[data-info-target]');
+  let dest=item?.dataset.infoTarget;
+  if(!dest){
+    if(greetingMatches.has(active))dest='teams';
+    else if(greetingEvents.has(active)||active==='open-countdown'||active.startsWith('weekend:'))dest='calendar';
+    else if(active.startsWith('partners:'))dest='partners';
+    else dest=({welcome:'courts','court-hour-map':'court-hour-map',teams:'teams',results:'results',calendar:'calendar',news:'news',weather:'weather',restaurant:'restaurant',partner:'partner',partners:'partners','product-ad':'product'})[active]||'home';
+  }
+  if(dest==='external'){
+    // All destinations are generated by the display or the existing validated event URL helper.
+    try{const u=new URL(item.dataset.infoUrl);if(u.protocol==='https:'&&!u.username&&!u.password)window.open(u.href,'_blank','noopener,noreferrer');}catch{}
+    return;
+  }
+  if(dest==='product'){productOpen();return;}
+  if(dest==='partners'){partnerPage=active.startsWith('partners:')?Number(active.split(':')[1])||0:0;go('partners');return;}
+  if(dest==='report'){
+    const id=item.dataset.infoReport;go('teams');matchFilter='results';matchPage=0;render();openMatchReport(id);return;
+  }
+  if(dest==='results'){go('teams');matchFilter='results';matchPage=0;render();return;}
+  if(dest.startsWith('weather-')){go('weather');weatherPage=dest.slice(8);render();return;}
+  if(dest==='courts-indoor'||dest==='courts-outdoor'){
+    go('courts');if(pilot||ntcShowcase){courtMode=hallProfile||dest==='courts-indoor'?'indoor':'widget';render();}return;
+  }
+  go(dest);
+}
+document.addEventListener('keydown',e=>{
+  if(view!=='info'||demoBasic||nightActive||premiereActive||!['Enter',' '].includes(e.key))return;
+  const el=e.target.closest?.('#screen [data-info-target][tabindex="0"]');
+  if(el&&e.target===el){e.preventDefault();el.click();}
+});
+document.addEventListener('click',e=>{if(nightActive||premiereActive||demoBasic||view==='caretaker'||$('defect-dialog')?.open||$('product-dialog')?.open||$('club-service-dialog')?.open)return;infoInput();const b=e.target.closest('[data-action]');if(!b){if(e.target.closest('a'))return;if(view==='info'&&e.target.closest('#screen'))infoNavigate(e.target);return;}const a=b.dataset.action;if(a==='defect-book'){defectOpen();}else if(a==='lost-found'){csOpenLost();}else if(a.startsWith('hour-route:')&&(view==='court-hour-map'||(view==='info'&&smartScreenKey(screens[slide])==='court-hour-map'))){const key=a.slice(11),selected=hourMapSelection===key;if(view==='info')go('court-hour-map');hourMapSelection=selected?'':key;render();}else if(a==='standing-refresh'){standingsLoadedAt=0;refreshStandings();}else if(a.startsWith('standing-team:')){openStandingGroup(a.slice(14));}else if(a.startsWith('standing-report:')){openStandingReport(a.slice(16));}else if(a.startsWith('match-report:')){openMatchReport(a.slice(13));}else if(a==='nuscore-demo'&&(pilot||ntcShowcase||(demoEditionHost&&!demoBasic))&&(view==='teams'||hallProfile)){openNuscoreDemo();}else if(a==='intro'||a==='feedback'){startPremiere(a);}else if(a==='info-prev'){stepInfo(-1);}else if(a==='info-next'){stepInfo(1);}else if(a==='info-toggle'){toggleInfoPause();}else if(a.startsWith('news-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);const p=(pilot?newsData:demoNews())?.posts?.[index];if(p){openedNews=p;view='news';render();}}else if(a.startsWith('matchball-open:')&&(view==='news'||(view==='info'&&smartScreenKey(screens[slide])==='news'))){const index=Number(a.split(':')[1]);if(Number.isInteger(index)&&matchballIssues[index]){openedNews={matchballId:matchballIssues[index].id};view='news';render();}}else if(a==='news-back'){openedNews=null;go('news');}else if(a==='news-up'||a==='news-down'){const reader=$('news-article-scroll');if(reader)reader.scrollBy({top:(a==='news-up'?-1:1)*reader.clientHeight*.85,behavior:'smooth'});}else if(a.startsWith('weather-page:')&&weatherActive()){const next=a.split(':')[1];if(['all','now','hours','days','radar'].includes(next)){view='weather';weatherPage=next;render();}}else if(a==='booking-expand'){toggleBookingExpansion();}else if(a==='booking-keepalive'){infoInput();updateBookingIdle();}else if(a.startsWith('court-mode:')&&(pilot||ntcShowcase)&&view==='courts'){const next=a.split(':')[1];if((hallProfile?next==='indoor':['widget','indoor'].includes(next))&&next!==courtMode){courtMode=next;bookingExpanded=false;court=null;message='';render();}}else if(a==='hall-refresh'&&pilot&&view==='courts'&&courtMode==='indoor'){render();}else if(a==='terminal-retry'&&pilot&&view==='courts'){render();}else if(a==='partners-prev'&&view==='partners'){partnerPage=Math.max(0,partnerPage-1);render();}else if(a==='partners-next'&&view==='partners'){partnerPage++;render();}else if(a==='partners'&&partnerBoardData?.enabled){partnerPage=0;go('partners');}else if(a==='event-prev'){eventPage=Math.max(0,eventPage-1);render();}else if(a==='event-next'){eventPage++;render();}else if(a.startsWith('match:')){matchFilter=a.split(':')[1];matchPage=0;render();if(matchFilter==='standings')refreshStandings();}else if(a==='match-prev'){matchPage=Math.max(0,matchPage-1);render();}else if(a==='match-next'){matchPage++;render();}else if(a.startsWith('court:')){court=Number(a.split(':')[1]);message='';render();}else if(a==='confirm'&&court!==null){message=t().success;render();}else if(a==='reset'){court=null;message='';render();}else if(['info','home','courts','court-hour-map','calendar','teams','news','weather'].includes(a))go(a);});
 for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{if(!nightActive)infoInput();});
 $('demo-rest-launch').addEventListener('click',()=>startDemoRestMode());
 $('night-screen').addEventListener('click',e=>{e.stopPropagation();leaveNightMode(true);});
