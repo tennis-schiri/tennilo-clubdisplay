@@ -83,7 +83,7 @@ function eb_label(array $b):string{
     }
     return $names?implode(' / ',array_slice(array_unique($names),0,4)):$display;
 }
-function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone $tz,array &$matchBookings=[],array &$caretakerBookings=[]): array {
+function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone $tz,array &$matchBookings=[],array &$caretakerBookings=[],array &$publicClosures=[]): array {
     $expected=$area==='indoor'?2:7;$map=[];$numbers=[];
     foreach($courts as $c){
         if(!is_array($c)||!is_int($c['id']??null)||$c['id']<1)throw new RuntimeException('court_id');
@@ -101,6 +101,15 @@ function eb_slots(array $courts,array $rows,string $area,int $start,DateTimeZone
         $a=eb_time($b['date']??'',$b['fromTime']??'',$tz);$z=eb_time($b['date']??'',$b['toTime']??'',$tz);
         if($z<=$a)throw new RuntimeException('booking_range');
         $court=$map[$b['courtId']];
+        // Full outdoor operating-day closures also apply outside booking hours.
+        // Keep this separate from occupancy and caretaker time slots.
+        if(eb_category($b)==='blocked'){
+            $ca=$a;$cz=$z;
+            if($area==='outdoor'&&($b['fromTime']??'')==='06:00'&&($b['toTime']??'')==='22:00'){
+                $ca=eb_time($b['date'],'00:00',$tz);$cz=eb_time($b['date'],'24:00',$tz);
+            }
+            $publicClosures[]=['area'=>$area,'court'=>$court,'start'=>gmdate('c',$ca),'end'=>gmdate('c',$cz),'category'=>'blocked','label'=>eb_public_reason(eb_label($b))];
+        }
         if($z>$start){
             $category=eb_category($b);$label=eb_label($b);
             // Opaque identifier; never return the vendor booking code or other raw fields.
@@ -148,7 +157,7 @@ function eb_snapshot(array $cfg,int $now,array &$diagnostics=[]): array {
     $from=$local->format('Y-m-d');$to=$local->modify('+7 days')->format('Y-m-d');
     // Local booking times are ambiguous on DST transition days. Fail closed.
     if(count($tz->getTransitions($start-86400,$start+86400))>1)throw new RuntimeException('dst_transition');
-    $slots=[];$failure=null;$results=[];$matchBookings=[];$caretakerBookings=[];
+    $slots=[];$failure=null;$results=[];$matchBookings=[];$caretakerBookings=[];$publicClosures=[];
     foreach(['indoor'=>'court/modules/3076','outdoor'=>'lite/modules/1731'] as $area=>$path){
         foreach(['courts','reservations'] as $kind){
             $endpoint=$path.'/'.$kind;
@@ -167,10 +176,10 @@ function eb_snapshot(array $cfg,int $now,array &$diagnostics=[]): array {
     }
     if($failure)throw $failure;
     foreach($results as $area=>$data){
-        try{$slots=array_merge($slots,eb_slots($data['courts'],$data['reservations'],$area,$start,$tz,$matchBookings,$caretakerBookings));$diagnostics[$area.'_mapping']='ok';}
+        try{$slots=array_merge($slots,eb_slots($data['courts'],$data['reservations'],$area,$start,$tz,$matchBookings,$caretakerBookings,$publicClosures));$diagnostics[$area.'_mapping']='ok';}
         catch(Throwable $e){$diagnostics[$area.'_mapping']='failed';throw $e;}
     }
-    return ['status'=>'ok','fetchedAt'=>$now,'slots'=>$slots,'matchBookings'=>$matchBookings,'caretakerBookings'=>$caretakerBookings];
+    return ['status'=>'ok','fetchedAt'=>$now,'slots'=>$slots,'matchBookings'=>$matchBookings,'caretakerBookings'=>$caretakerBookings,'publicClosures'=>$publicClosures];
 }
 // Public projection: strictly allowlisted court numbers, fixed reasons and closure end times.
 function eb_public_reason(string $label):string{
@@ -181,21 +190,21 @@ function eb_public_reason(string $label):string{
 }
 function eb_public_courts(array $data,int $now):array{
     $fetched=(int)($data['fetchedAt']??0);
-    if(($data['status']??'')!=='ok'||$fetched<$now-120||$fetched>$now+10||!is_array($data['slots']??null)||!is_array($data['caretakerBookings']??null))return ['version'=>1,'status'=>'unavailable','courts'=>[]];
+    if(($data['status']??'')!=='ok'||$fetched<$now-120||$fetched>$now+10||!is_array($data['slots']??null)||!is_array($data['publicClosures']??null))return ['version'=>1,'status'=>'unavailable','courts'=>[]];
     $known=[];$closed=[];
     foreach($data['slots'] as $s){
         $area=$s['area']??'';$n=$s['court']??0;
         if(!is_int($n)||!in_array($area,['outdoor','indoor'],true)||$n<1||$n>($area==='outdoor'?7:2))continue;
         $known[$area.'-'.$n]=true;
     }
-    foreach($data['caretakerBookings'] as $s){
+    foreach($data['publicClosures'] as $s){
         if(($s['category']??'')!=='blocked')continue;
         $area=$s['area']??'';$n=$s['court']??0;
         if(!is_int($n)||!isset($known[$area.'-'.$n]))continue;
         $a=strtotime($s['start']??'');$z=strtotime($s['end']??'');
         if($a===false||$z===false||$a>$now||$z<=$now)continue;
         $key=$area.'-'.$n;
-        if(!isset($closed[$key])||$closed[$key]['end']<$z)$closed[$key]=['end'=>$z,'reason'=>eb_public_reason(is_string($s['label']??null)?$s['label']:'')];
+        if(!isset($closed[$key])||$closed[$key]['end']<$z)$closed[$key]=['end'=>$z,'reason'=>in_array($s['label']??'', ['Witterung','Winterbetrieb','Platzpflege / Wartung','Sperrung in eBuSy'],true)?$s['label']:'Sperrung in eBuSy'];
     }
     $courts=[];
     foreach(['outdoor'=>7,'indoor'=>2] as $area=>$max)for($n=1;$n<=$max;$n++){
@@ -233,7 +242,7 @@ if(!$publicStatus&&!$check&&!$local){
     if(!$registered)eb_reply(403,['status'=>'restricted']);
 }
 if(empty($cfg['user'])||empty($cfg['password'])||!function_exists('curl_init'))eb_reply(503,['status'=>'unconfigured']);
-$lock=@fopen(__DIR__.'/ebusy-private/cache-v5.lock','c+');
+$lock=@fopen(__DIR__.'/ebusy-private/cache-v6.lock','c+');
 if(!$lock||!flock($lock,LOCK_EX)){eb_reply(503,['status'=>'unavailable']);}
 $now=time();$cache=json_decode((string)stream_get_contents($lock),true);
 if(!is_array($cache)||($cache['retryAt']??0)<=$now){
@@ -247,5 +256,5 @@ fclose($lock);$data=$cache['data']??['status'=>'unavailable'];
 if($publicStatus){$safe=eb_public_courts($data,time());header('Cache-Control: public, max-age=30');eb_reply($safe['status']==='ok'?200:503,$safe);}
 if($check)eb_reply(200,['status'=>$data['status'],'reason'=>$data['reason']??null,'slotCount'=>count($data['slots']??[]),'endpoints'=>$cache['diagnostics']??[],'labeledSlots'=>count(array_filter($data['slots']??[],fn($s)=>count(array_filter($s['bookings']??[],fn($b)=>($b['displayLabel']??'')!==''))>0)),'matchBookingCount'=>count($data['matchBookings']??[]),'onsiteConfigured'=>filter_var($ip,FILTER_VALIDATE_IP)!==false]);
 // The extended seven-day caretaker feed is private; the public display keeps its existing three-hour scope.
-unset($data['caretakerBookings']);
+unset($data['caretakerBookings'],$data['publicClosures']);
 eb_reply(200,$data['status']==='ok'?$data:['status'=>'unavailable']);
