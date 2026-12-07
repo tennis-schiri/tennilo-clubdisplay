@@ -2129,3 +2129,16 @@ html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .brand{column-
  html[data-club="ntc"] body.fixed-screen>header.has-advent-candles .wx-head-sun,
  html[data-club="ntc"] body.fixed-screen>header[data-birthday="true"] .wx-head-sun{display:none}
 }
+
+/* NTC news: one original article image, flush to the card edges. */
+html[data-club="ntc"] #screen .news-card-with-photo{padding:0;border:0;gap:0;overflow:hidden}
+html[data-club="ntc"] #screen .news-card-with-photo .news-card-photo{display:block;width:100%;height:clamp(95px,18vh,210px);object-fit:cover;object-position:center;flex:none;margin:0;padding:0;border:0;border-radius:0}
+html[data-club="ntc"] #screen .news-card-with-photo .news-card-photo[hidden]{display:none}
+html[data-club="ntc"] #screen .news-card-copy{display:flex;flex-direction:column;align-items:stretch;flex:1;min-width:0;padding:clamp(.65rem,1.15vw,1.15rem);gap:.45rem}
+html[data-club="ntc"] #screen .news-card-copy .news-date{font-size:clamp(.85rem,1.25vw,1.3rem)}
+html[data-club="ntc"] #screen .news-card-copy .news-card-title{font-size:clamp(1.05rem,1.65vw,1.8rem)}
+@media(max-width:700px){
+ html[data-club="ntc"] #screen .news-card-with-photo .news-card-photo{height:clamp(80px,15vh,120px)}
+ html[data-club="ntc"] #screen .news-card-copy{padding:.5rem;gap:.25rem}
+ html[data-club="ntc"] #screen .news-card-copy .news-card-title{font-size:1rem}
+}

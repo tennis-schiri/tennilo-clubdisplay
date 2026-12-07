@@ -27,3 +27,15 @@ $r=newsCms(json_encode($feed));
 expectNews(count($r)===1&&$r[0]['image']==='https://neu.ntc93.de/admin/?media=12'&&$r[0]['complete'],'CMS news image and full article');
 expectNews(str_contains($r[0]['article'],'https://neu.ntc93.de/media/gallery.jpg')&&!str_contains($r[0]['article'],'evil.example')&&!str_contains($r[0]['article'],'onerror'),'CMS gallery sanitization');
 echo "NTC CMS news tests OK\n";
+
+expectNews($r[0]['thumbnail']===$r[0]['image'],'main image takes precedence');
+$feed['posts'][0]['data']['image']='';
+$r=newsCms(json_encode($feed));
+expectNews($r[0]['thumbnail']==='https://neu.ntc93.de/media/test.jpg','first inline image');
+$feed['posts'][0]['data']['body_html']='<p>Text only</p><img src="https://evil.example/track.jpg">';
+$r=newsCms(json_encode($feed));
+expectNews($r[0]['thumbnail']==='https://neu.ntc93.de/media/gallery.jpg','first safe gallery image');
+$feed['posts'][0]['data']['gallery']='';
+$r=newsCms(json_encode($feed));
+expectNews($r[0]['thumbnail']===null,'no valid image, text card');
+echo "News thumbnail tests OK\n";

@@ -60,6 +60,8 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1
           npx playwright install --with-deps chromium
+      - name: NTC News-Kacheln mit Originalbildern prüfen
+        run: node tests/news-browser.cjs
       - name: ClubDisplay Fundbüro und Fotoupload prüfen
         run: node tests/club-services-browser.cjs
       - name: Anmeldung, Player und mobile Darstellung

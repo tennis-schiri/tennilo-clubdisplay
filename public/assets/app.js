@@ -1213,6 +1213,14 @@ function newsArticleView(p){
   const warning=!p.complete?'<p class="news-article-warning">'+tr('Der vollständige Beitrag ist momentan nicht über die Schnittstelle verfügbar. Angezeigt wird der vorhandene Inhalt.','The complete article is currently unavailable through the feed. Available content is shown.')+'</p>':'';
   return '<div class="news-reader-head"><div><time class="news-date" datetime="'+esc(p.date)+'">'+esc(newsDate(p))+'</time>'+source+'<h1>'+esc(p.title)+'</h1></div>'+button(tr('Zurück zu den Meldungen','Back to news'),'news-back','primary')+'</div><div id="news-article-scroll" class="panel news-article-scroll" tabindex="0" aria-label="'+tr('Artikelinhalt','Article content')+'">'+warning+image+(p.article||'<p>'+esc(p.excerpt)+'</p>')+'</div><div class="news-reader-foot"><span>'+(pilot?tr('Quelle: neu.ntc93.de · Originaltext','Source: neu.ntc93.de · Original text'):tr('Fiktiver Inhalt · TENNILO-Demo','Fictional content · TENNILO demo'))+'</span><div><button data-action="news-up" aria-label="'+tr('Nach oben','Scroll up')+'">↑</button><button data-action="news-down" aria-label="'+tr('Weiterlesen','Read further')+'">↓</button></div></div>';
 }
+// An unavailable remote photo must not leave a broken image or empty panel.
+document.addEventListener('error',e=>{
+  const img=e.target;
+  if(img instanceof HTMLImageElement&&img.classList.contains('news-card-photo')&&img.isConnected){
+    img.hidden=true;
+    if(typeof fitActiveScreen==='function')fitActiveScreen();
+  }
+},true);
 function newsView(){
   const passive=arguments[0]===true;
   if(view==='news'&&openedNews)return newsArticleView(openedNews);
@@ -1224,7 +1232,13 @@ function newsView(){
   if(!d||d.status==='unavailable')return title+'<div class="news-grid'+(newsletter?' has-matchball':'')+'"><div class="panel news-feed-placeholder">'+tr(d?'Vereinsmeldungen momentan nicht verfügbar.':'Vereinsmeldungen werden geladen …',d?'Club news currently unavailable.':'Loading club news …')+'</div>'+newsletter+'</div>'+source;
   if(!d.posts.length)return title+'<div class="news-grid'+(newsletter?' has-matchball':'')+'"><div class="panel news-feed-placeholder">'+tr('Keine veröffentlichten Meldungen gefunden.','No published news found.')+'</div>'+newsletter+'</div>'+source;
   const warn=d.status==='stale'?'<p class="message">'+tr('Zwischengespeicherte Meldungen – Aktualisierung fehlgeschlagen.','Cached news – refresh failed.')+'</p>':'';
-  const cards=d.posts.slice(0,3).map((p,i)=>(passive?'<article class="panel news-card">':'<button type="button" class="panel news-card" data-action="news-open:'+i+'">')+'<time class="news-date" datetime="'+esc(p.date)+'">'+esc(newsDate(p))+'</time><strong class="news-card-title">'+esc(p.title)+'</strong><span class="news-excerpt">'+esc(p.excerpt)+'</span>'+(passive?'</article>':'<span class="news-read-more">'+tr('Artikel lesen','Read article')+' →</span></button>')).join('');
+  const cards=d.posts.slice(0,3).map((p,i)=>{
+    const photo=pilot&&(p.thumbnail||p.image);
+    const cls='panel news-card'+(photo?' news-card-with-photo':'');
+    const open=passive?'<article class="'+cls+'">':'<button type="button" class="'+cls+'" data-action="news-open:'+i+'">';
+    const body='<time class="news-date" datetime="'+esc(p.date)+'">'+esc(newsDate(p))+'</time><strong class="news-card-title">'+esc(p.title)+'</strong><span class="news-excerpt">'+esc(p.excerpt)+'</span>'+(passive?'':'<span class="news-read-more">'+tr('Artikel lesen','Read article')+' →</span>');
+    return open+(photo?'<img class="news-card-photo" src="'+esc(photo)+'" alt="" decoding="async" referrerpolicy="no-referrer"><span class="news-card-copy">'+body+'</span>':body)+(passive?'</article>':'</button>');
+  }).join('');
   return title+warn+'<div class="news-grid'+(newsletter?' has-matchball':'')+'">'+cards+newsletter+'</div>'+source;
 }
 // Snapshot of the NTC homepage sponsor section, verified 2026-11-25. Refresh only on request.

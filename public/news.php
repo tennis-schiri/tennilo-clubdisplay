@@ -62,10 +62,23 @@ function newsRow($title,$excerpt,$date,$link):?array{
     if($d->getTimestamp()>time()+300)return null;
     return ['title'=>$title,'excerpt'=>$excerpt,'date'=>$d->format(DATE_ATOM),'url'=>(string)$link];
 }
+// The article's main image is the cover; otherwise take the first safe inline
+// or gallery image, in the order already provided by the club CMS.
+function newsCardImage(array $row):?string{
+    $cover=newsImageUrl($row['image']??'');
+    if($cover)return $cover;
+    if(preg_match_all('~<img src="([^"]+)"~i',(string)($row['article']??''),$matches)){
+        foreach($matches[1] as $src){
+            $url=newsImageUrl(html_entity_decode($src,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+            if($url)return $url;
+        }
+    }
+    return null;
+}
 function newsLatest(array $rows):array{
     usort($rows,static fn($a,$b)=>strtotime($b['date'])<=>strtotime($a['date']));
     $unique=[];foreach($rows as $r){if(!isset($unique[$r['url']]))$unique[$r['url']]=$r;}
-    return array_slice(array_values($unique),0,3);
+    return array_map(static function(array $row):array{$row['thumbnail']=newsCardImage($row);return $row;},array_slice(array_values($unique),0,3));
 }
 function newsRest(string $raw):array{
     $data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
