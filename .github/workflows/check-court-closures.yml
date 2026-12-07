@@ -1,0 +1,41 @@
+name: Diagnose eBuSy court closures
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-court-closures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EBUSY_USER: ${{ secrets.NTC_EBUSY_API_USERNAME }}
+      EBUSY_PASSWORD: ${{ secrets.NTC_EBUSY_API_PASSWORD }}
+    steps:
+      - name: Inspect public-status relevant fields without personal data
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,base64,datetime,collections,re
+          from zoneinfo import ZoneInfo
+          now=datetime.datetime.now(ZoneInfo('Europe/Berlin'))
+          auth=base64.b64encode((os.environ['EBUSY_USER']+':'+os.environ['EBUSY_PASSWORD']).encode()).decode()
+          base='https://ntc93v8.ebusy.de/api/'
+          def get(path):
+              req=urllib.request.Request(base+path,headers={'Authorization':'Basic '+auth,'Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              return d.get('response') if isinstance(d,dict) else d
+          for module in ['lite/modules/1731','court/modules/3076']:
+              courts=get(module+'/courts')
+              print(module,'courts',len(courts))
+              for c in courts:
+                  print('court fields',sorted(c.keys()),'flags',{k:v for k,v in c.items() if isinstance(v,bool) or (v is None and re.search('active|block|clos|avail|season|open',k,re.I))})
+              for start,end in [(now.date(),now.date()),(now.date(),now.date()+datetime.timedelta(days=7))]:
+                  rows=get(module+'/reservations?fromDate='+str(start)+'&toDate='+str(end)+'&includeCancelled=false')
+                  print('range',start,end,'rows',len(rows),'types',dict(collections.Counter(str(b.get('type')) if b.get('type') in ['BOOKING','BLOCKING'] else 'other' for b in rows)))
+                  print('reservation fields',sorted(set().union(*(b.keys() for b in rows))))
+                  for b in rows:
+                      if b.get('type')=='BLOCKING' or re.search('sperr|winter|frost|platzpflege|wartung',str(b.get('bookingTypeName',''))+' '+str(b.get('displayText','')),re.I):
+                          print('closure',{'court':next((i+1 for i,c in enumerate(courts) if c.get('id')==b.get('courtId')),None),'date':b.get('date'),'from':b.get('fromTime'),'to':b.get('toTime'),'blocking':b.get('type')=='BLOCKING','cancelled':b.get('cancelled')})
+          PY
