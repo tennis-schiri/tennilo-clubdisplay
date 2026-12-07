@@ -2,7 +2,8 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch();try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
- await page.clock.install({time:new Date('2026-12-07T18:00:00+01:00')});
+ // Tuesday within regular clubhouse opening hours; Monday is a scheduled rest day.
+ await page.clock.install({time:new Date('2026-12-08T18:00:00+01:00')});
  const origin='https://neu.ntc93.de',cover=origin+'/media/cover.jpg',inline=origin+'/media/inline.jpg';
  const posts=[{title:'Mit Hauptbild',image:cover,thumbnail:cover},{title:'Mit Artikelbild',image:null,thumbnail:inline},{title:'Ohne Bild',image:null,thumbnail:null}].map((p,i)=>({...p,date:'2026-12-0'+(6-i)+'T12:00:00+01:00',excerpt:'Kurzer Beispieltext zum Vereinsleben.',article:'<p>Vollständiger Beispielartikel.</p>',complete:true}));
  await page.route('**/*',async route=>{
