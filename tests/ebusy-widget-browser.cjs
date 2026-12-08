@@ -336,9 +336,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
  await page.locator('#nav [data-action="home"]').click();
  assert.match(await page.locator('.home-welcome').textContent(),/Tennishalle/);
- assert.equal(await page.locator('.home-tiles [data-action="nuscore-demo"]').count(),1);
+ const homeActions=()=>page.locator('.home-tiles [data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action));
+ // Both home screens use the same common tiles; the hall entry remains read-only.
+ await page.evaluate(()=>{partnerBoardData={enabled:true,rows:[]};communityCodes=[{kind:'youth',png:'test'}];render();});
+ const hallHomeActions=await homeActions();
+ assert.deepEqual(hallHomeActions,['courts','calendar','teams','weather','news','partners','defect-book','lost-found']);
+ assert.equal(await page.locator('.community-start').count(),1);
+ assert.match(await page.locator('.home-tiles [data-action="courts"]').textContent(),/Hallenbelegung/);
+ assert.doesNotMatch(await page.locator('.home-tiles [data-action="courts"]').textContent(),/buchen/);
+ await page.locator('.home-tiles [data-action="weather"]').click();assert.ok(await page.evaluate(()=>view==='weather'));
  await page.goto('https://clubdisplay.ntc93.de/');
  assert.equal(await page.locator('#fullscreen').isHidden(),true);
+ await page.locator('#nav [data-action="home"]').click();
+ await page.evaluate(()=>{partnerBoardData={enabled:true,rows:[]};communityCodes=[{kind:'youth',png:'test'}];render();});
+ assert.deepEqual(await homeActions(),hallHomeActions);
+ assert.equal(await page.locator('.community-start').count(),1);
  assert.equal(await page.locator('.hall-court-grid').count(),0);
  assert.equal(await page.locator('#nav [data-action="court-hour-map"]').count(),1);
  console.log('Official widget and hall expansion; caretaker desktop pagination, mobile scrolling, completion and timeout; isolated hall profile OK');

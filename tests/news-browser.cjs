@@ -50,12 +50,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await cards.first().waitFor();
  assert.equal(await page.locator('#screen .news-card-photo').count(),0);
  // Infomodus: background and content shortcuts retain their actual destinations.
+ await page.setViewportSize({width:1440,height:900});
  const showInfo=async key=>page.evaluate(key=>{go('info');if(!screens.includes(key))screens.push(key);slide=screens.indexOf(key);render();toggleInfoPause();},key);
  await showInfo('news');await page.locator('#screen [data-action^="news-open:"]').first().click();assert.ok(await page.evaluate(()=>view==='news'&&!!openedNews));
  await showInfo('news');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='news'&&!openedNews));
  await showInfo('calendar');await page.locator('#screen .event-card').first().click();assert.ok(await page.evaluate(()=>view==='calendar'));
  await showInfo('results');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='teams'&&matchFilter==='results'));
- await showInfo('welcome');await page.locator('#screen .occupancy-roster-indoor .occupancy-roster-row').first().click();assert.ok(await page.evaluate(()=>view==='courts'));
+ await showInfo('welcome');await page.locator('#screen .occupancy-roster-indoor .occupancy-roster-row .occupancy-court-ident').first().click();assert.ok(await page.evaluate(()=>view==='courts'));
  await showInfo('weather');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='weather'));
  await showInfo('product-ad');await page.locator('#screen .product-feature').first().click();assert.ok(await page.locator('#product-dialog').isVisible());await page.locator('#product-close').click();
  await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
