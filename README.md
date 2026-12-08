@@ -553,3 +553,12 @@ Nach PIN-Freigabe im NTC-Platzwart-/Adminbereich steht in der Übersicht „Soft
 
 ## 0.6.04 – NTC-News mit Beitragsbildern
 Die drei aktuellen NTC-News zeigen jeweils genau ein randloses Originalbild oben in der Kachel (Hauptbild, sonst erstes zulässiges Artikel-/Galeriebild). Ohne Bild oder bei Ladefehler bleibt der Text lesbar. Betrifft Clubhaus und Halle, Info- und Touch-Ansicht. Vollständige Artikel, Matchball und öffentliche TENNILO-Demo unverändert. Serverfilter für zugelassene NTC-Bildquellen bleiben bestehen.
+
+
+## 0.6.05 – NTC-HallenDisplay und gemeinsame Vorführung (8. Dezember 2026)
+
+- Einheitliche Startkacheln, Hallenbelegungsplan mit Smartphone-QR-Code und schreibgeschützter Anzeige.
+- 60 Sekunden Inaktivität bis Infomodus in regulären Ansichten; Update-Prüfung mit angeglichenem Zeitlimit.
+- Beide NTC-Profile verwenden F11 bzw. Browser-Kiosk statt Website-Vollbild.
+- Versteckte Demo auf beiden Displays mit getrennten Clubhaus- und Hallenansichten, isolierten Beispieldaten, Demo-QR und nuScore-Simulation.
+- Automatisierte Tests an beide Profile und neue Demo-Verzweigung angepasst. Footer-Version für diese zusammengefasste Veröffentlichung auf v0.6.05 erhöht.

@@ -164,7 +164,7 @@ console.log('Shared START and navigation icon markup OK');
 const expandClasses=new Set(),expandAttrs={},expandLabel={textContent:''},expandButton={setAttribute(k,v){expandAttrs[k]=v},querySelector(){return expandLabel}};
 let expandTime=100000;
 const idleClasses=new Set(),idleButton={hidden:true,textContent:'',classList:{toggle(k,v){v?idleClasses.add(k):idleClasses.delete(k)}}};
-const expandCtx=vm.createContext({pilot:true,hallProfile:false,view:'courts',lang:'de',idle:60000,last:expandTime,Date:class extends Date{static now(){return expandTime;}},infoInput(){expandCtx.last=expandTime;},tr:(de,en)=>de,esc:s=>String(s),button:()=>'<button>Zurück</button>',$:id=>id==='booking-expand'?expandButton:id==='booking-idle'?idleButton:null,document:{body:{classList:{toggle(k,v){v?expandClasses.add(k):expandClasses.delete(k)}}}}});
+const expandCtx=vm.createContext({pilot:true,ntcShowcase:false,hallProfile:false,view:'courts',lang:'de',idle:60000,last:expandTime,Date:class extends Date{static now(){return expandTime;}},infoInput(){expandCtx.last=expandTime;},tr:(de,en)=>de,esc:s=>String(s),button:()=>'<button>Zurück</button>',$:id=>id==='booking-expand'?expandButton:id==='booking-idle'?idleButton:null,document:{body:{classList:{toggle(k,v){v?expandClasses.add(k):expandClasses.delete(k)}}}}});
 vm.runInContext(source.slice(source.indexOf("let courtMode="),source.indexOf("function courtList()")),expandCtx);
 const expandRun=s=>vm.runInContext(s,expandCtx);
 assert.match(expandRun("ebusyView()"),/data-action="booking-expand".*Volle Höhe/);
@@ -233,8 +233,8 @@ const enButton=vm.runInContext('languageButtonContent("de")',dateCtx);
 const deButton=vm.runInContext('languageButtonContent("en")',dateCtx);
 assert.match(enButton,/#012169/);assert.match(enButton,/<span>EN<\/span>/);
 assert.match(deButton,/#FFCE00/);assert.match(deButton,/<span>DE<\/span>/);
-assert.match(fs.readFileSync('public/assets/app.css','utf8'),/html\[data-club="ntc"\]:not\(\[data-screen-profile="halle"\]\) body>header #fullscreen\{display:none!important\}/);
-console.log('Language flags and clubhouse-only fullscreen suppression OK');
+assert.match(fs.readFileSync('public/assets/app.css','utf8'),/html\[data-club="ntc"\] body>header #fullscreen\{display:none!important\}/);
+console.log('Language flags and both NTC profiles use browser fullscreen OK');
 
 // Orientation benches belong exclusively to the defect drawing, not the site map.
 const sketchCtx=vm.createContext({tr:(de,en)=>de,esc:s=>String(s)});
