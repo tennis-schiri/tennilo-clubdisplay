@@ -24,6 +24,7 @@ function cd_partner_mail_schema(PDO $db):void{
     CREATE TABLE IF NOT EXISTS partner_post_gender (ref TEXT PRIMARY KEY REFERENCES partner_posts(ref) ON DELETE CASCADE, own_gender TEXT NOT NULL, wanted_gender TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS partner_post_preferences (ref TEXT PRIMARY KEY REFERENCES partner_posts(ref) ON DELETE CASCADE, own_ages TEXT NOT NULL, wanted_ages TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS partner_post_meta (ref TEXT PRIMARY KEY REFERENCES partner_posts(ref) ON DELETE CASCADE, email TEXT NOT NULL, lk TEXT NOT NULL DEFAULT '', manage_hash TEXT NOT NULL DEFAULT '', reminded INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS partner_reminder_tokens (ref TEXT PRIMARY KEY REFERENCES partner_posts(ref) ON DELETE CASCADE, hash TEXT UNIQUE NOT NULL);
     CREATE TABLE IF NOT EXISTS partner_interest_meta (id INTEGER PRIMARY KEY REFERENCES partner_interest(id) ON DELETE CASCADE, email TEXT NOT NULL, lk TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS partner_verify (hash TEXT PRIMARY KEY, club TEXT NOT NULL REFERENCES clubs(slug) ON DELETE CASCADE, email TEXT NOT NULL, client TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS partner_verify_exp ON partner_verify(expires);
@@ -117,6 +118,7 @@ function cd_partner_post_decision_notice(PDO $db,string $club,string $ref,bool $
     $email=cd_partner_meta_email($db,$ref);if($email==='')return;
     if(!$publish){cd_partner_notice($db,$club,$email,'Gesuch abgelehnt','Dein Spielpartnergesuch wurde nicht veröffentlicht. Bei Fragen wende dich bitte an deinen Verein.',$ref);return;}
     $token=bin2hex(random_bytes(32));$q=$db->prepare('UPDATE partner_post_meta SET manage_hash=?,reminded=0 WHERE ref=?');$q->execute([hash('sha256',$token),$ref]);
+    $q=$db->prepare('DELETE FROM partner_reminder_tokens WHERE ref=?');$q->execute([$ref]);
     $url=cd_partner_url($club,'manage',$token);
     cd_partner_notice($db,$club,$email,'Gesuch freigegeben','Dein Gesuch ist jetzt für 14 Tage anonym auf der Spielpartnerbörse sichtbar.',$ref,[['label'=>'Verlängerung beantragen','url'=>$url.'&decision=renew'],['label'=>'Gesuch zurückziehen','url'=>$url.'&decision=withdraw','secondary'=>true]],'Die Links sind persönlich. Eine Verlängerung wird erneut durch den Verein geprüft. Bitte nicht weiterleiten.');
 }
@@ -255,7 +257,7 @@ function cd_partner_manage(PDO $db,string $club,string $token,string $decision,i
     if(!preg_match('/^[a-f0-9]{64}$/D',$token)||!in_array($decision,['renew','withdraw'],true)||!cd_partner_enabled($db,$club))return false;
     $db->exec('BEGIN IMMEDIATE');
     try{
-        $q=$db->prepare("SELECT p.ref,m.email FROM partner_posts p JOIN partner_post_meta m ON m.ref=p.ref WHERE p.club=? AND p.expires>? AND m.manage_hash=? AND (p.state='published' OR ?='withdraw')");$q->execute([$club,$now,hash('sha256',$token),$decision]);$r=$q->fetch();
+        $q=$db->prepare("SELECT p.ref,m.email FROM partner_posts p JOIN partner_post_meta m ON m.ref=p.ref WHERE p.club=? AND p.expires>? AND (m.manage_hash=? OR EXISTS(SELECT 1 FROM partner_reminder_tokens t WHERE t.ref=p.ref AND t.hash=?)) AND (p.state='published' OR ?='withdraw')");$q->execute([$club,$now,hash('sha256',$token),hash('sha256',$token),$decision]);$r=$q->fetch();
         if(!$r){$db->exec('COMMIT');return false;}
         $ref=$r['ref'];
         if($decision==='withdraw'){
@@ -278,7 +280,7 @@ function cd_partner_action_page(PDO $db,string $club,string $action):never{
     $title=$action==='verify'?'E-Mail bestätigen':($decision==='renew'?'Gesuch verlängern':'Gesuch zurückziehen');$message='';$valid=preg_match('/^[a-f0-9]{64}$/D',$token)&&($action==='verify'||in_array($decision,['renew','withdraw'],true))&&cd_partner_enabled($db,$club);
     if($method==='GET'&&$valid){
         if($action==='verify'){$q=$db->prepare('SELECT 1 FROM partner_verify WHERE hash=? AND club=? AND expires>?');$q->execute([hash('sha256',$token),$club,time()]);}
-        else{$q=$db->prepare("SELECT 1 FROM partner_posts p JOIN partner_post_meta m ON m.ref=p.ref WHERE p.club=? AND p.expires>? AND m.manage_hash=? AND (p.state='published' OR ?='withdraw')");$q->execute([$club,time(),hash('sha256',$token),$decision]);}
+        else{$q=$db->prepare("SELECT 1 FROM partner_posts p JOIN partner_post_meta m ON m.ref=p.ref WHERE p.club=? AND p.expires>? AND (m.manage_hash=? OR EXISTS(SELECT 1 FROM partner_reminder_tokens t WHERE t.ref=p.ref AND t.hash=?)) AND (p.state='published' OR ?='withdraw')");$q->execute([$club,time(),hash('sha256',$token),hash('sha256',$token),$decision]);}
         $valid=(bool)$q->fetchColumn();if(!$valid)http_response_code(410);
     }
     if($method==='POST'){
@@ -432,8 +434,18 @@ function cd_partner_cleanup(PDO $db,?int $now=null):void{
     foreach($q->fetchAll() as $r){
         if((int)$r['expires']<=$now){$delete=$db->prepare('DELETE FROM partner_posts WHERE ref=? AND expires<=?');$delete->execute([$r['ref'],$now]);if($delete->rowCount())cd_partner_notice($db,$r['club'],$r['email'],$r['state']==='published'?'Gesuch abgelaufen':'Gesuch nicht veröffentlicht','Dein Gesuch ist abgelaufen und wurde entfernt. Du kannst jederzeit ein neues Gesuch erstellen.',$r['ref']);}
         elseif($r['state']==='published'&&!(int)$r['reminded']){
-            $u=$db->prepare('UPDATE partner_post_meta SET reminded=1 WHERE ref=? AND reminded=0');$u->execute([$r['ref']]);
-            if($u->rowCount())cd_partner_notice($db,$r['club'],$r['email'],'Gesuch läuft bald ab','Dein Gesuch endet innerhalb der nächsten zwei Tage. Verwende zur Verlängerung oder Rücknahme die persönlichen Links aus deiner Freigabe-E-Mail.',$r['ref']);
+            // Queue the reminder and its own hashed token atomically; the approval link remains valid.
+            $db->exec('SAVEPOINT partner_reminder');
+            try{
+                $u=$db->prepare("UPDATE partner_post_meta SET reminded=1 WHERE ref=? AND reminded=0 AND EXISTS(SELECT 1 FROM partner_posts p WHERE p.ref=partner_post_meta.ref AND p.state='published' AND p.expires>? AND p.expires<=?)");$u->execute([$r['ref'],$now,$now+172800]);
+                if($u->rowCount()&&$r['email']!==''){
+                    $token=bin2hex(random_bytes(32));
+                    $q=$db->prepare('INSERT OR REPLACE INTO partner_reminder_tokens(ref,hash) VALUES (?,?)');$q->execute([$r['ref'],hash('sha256',$token)]);
+                    $url=cd_partner_url($r['club'],'manage',$token);
+                    cd_partner_notice($db,$r['club'],$r['email'],'Gesuch läuft bald ab','Dein Gesuch endet innerhalb der nächsten zwei Tage. Möchtest du weitersuchen oder dein Gesuch zurückziehen?',$r['ref'],[['label'=>'Verlängerung beantragen','url'=>$url.'&decision=renew'],['label'=>'Gesuch zurückziehen','url'=>$url.'&decision=withdraw','secondary'=>true]],'Die Links sind persönlich. Eine Verlängerung wird erneut durch den Verein geprüft. Bitte nicht weiterleiten.');
+                }
+                $db->exec('RELEASE SAVEPOINT partner_reminder');
+            }catch(Throwable $e){$db->exec('ROLLBACK TO SAVEPOINT partner_reminder');$db->exec('RELEASE SAVEPOINT partner_reminder');throw $e;}
         }
     }
     foreach(['partner_invites','partner_interest','partner_posts'] as $table){$q=$db->prepare('DELETE FROM '.$table.' WHERE expires<=?');$q->execute([$now]);}
