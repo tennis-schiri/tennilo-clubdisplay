@@ -320,7 +320,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  // Separate NTC hall profile, same protected feeds, no outdoor booking widget.
  await page.setViewportSize({width:1024,height:600});
  await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
- assert.equal(await page.locator('#fullscreen').isVisible(),true);
+ assert.equal(await page.locator('#fullscreen').isHidden(),true);
  await page.locator('.hall-court-grid').waitFor();
  assert.equal(await page.locator('.hall-court-card').count(),2);
  assert.deepEqual(await page.locator('.hall-court-heading h2').allTextContents(),['Hallenplatz 1','Hallenplatz 2']);
