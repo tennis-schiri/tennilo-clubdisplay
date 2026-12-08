@@ -341,6 +341,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await hallQr.locator('a,button,input').count(),0);
  assert.equal(await page.locator('iframe.hall-frame').getAttribute('sandbox'),'allow-scripts allow-same-origin');
  assert.ok(await hallQr.locator('svg').evaluate(e=>e.getBoundingClientRect().width>=80));
+ await page.clock.fastForward(59000);assert.equal(await page.evaluate(()=>view),'courts');
+ await page.clock.fastForward(2000);assert.equal(await page.evaluate(()=>view),'info');
+ assert.equal(await page.locator('iframe.hall-frame').count(),0);
  await page.locator('#nav [data-action="home"]').click();
  assert.match(await page.locator('.home-welcome').textContent(),/Tennishalle/);
  const homeActions=()=>page.locator('.home-tiles [data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action));

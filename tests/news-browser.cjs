@@ -65,6 +65,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await showInfo('restaurant');await page.evaluate(()=>{window.open=(url)=>{window.infoTestUrl=url;};});
  await page.locator('#screen .df-website-block').click();assert.equal(await page.evaluate(()=>window.infoTestUrl),'https://www.due-fratelli-neuenhagen.de/');
  await page.goto('https://clubdisplay.tennilo.de/?edition=basic');
- await showInfo('news');await page.locator('#screen h1').click();assert.ok(await page.evaluate(()=>view==='info'&&demoBasic));
+ await showInfo('news');await page.locator('#screen').click();assert.ok(await page.evaluate(()=>view==='info'&&demoBasic));
+ // Real inactivity with background refreshes, including the read-only hall schedule.
+ await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
+ for(const target of ['home','teams','calendar','news','courts']){
+   await page.locator('#nav [data-action="'+target+'"]').click();
+   await page.clock.fastForward(59000);
+   assert.equal(await page.evaluate(()=>view),target,'Retain '+target+' before inactivity deadline');
+   await page.clock.fastForward(2000);
+   assert.equal(await page.evaluate(()=>view),'info','Return from '+target+' after one minute');
+ }
+ // A real interaction restarts the deadline.
+ await page.locator('#nav [data-action="home"]').click();
+ await page.clock.fastForward(45000);
+ await page.locator('#nav [data-action="home"]').click();
+ await page.clock.fastForward(20000);
+ assert.equal(await page.evaluate(()=>view),'home');
+ await page.clock.fastForward(41000);
+ assert.equal(await page.evaluate(()=>view),'info');
  console.log('NTC news and interactive info shortcuts, hall profile and BASIC isolation OK');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

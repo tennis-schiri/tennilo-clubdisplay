@@ -99,7 +99,7 @@ if (typeof module !== 'undefined' && module.exports) {
         caretaker:document.getElementById('caretaker-view')?.hidden===false,
         booking:booking||(typeof nightPreserveBooking!=='undefined'&&nightPreserveBooking),
         paused:currentView==='info'&&typeof infoPaused!=='undefined'&&infoPaused,
-        idle:Date.now()-lastInteraction>=(hallReadOnly?300000:60000),
+        idle:Date.now()-lastInteraction>=60000,
         readOnly
       });
     };

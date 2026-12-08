@@ -2321,11 +2321,33 @@ $('premiere-stop').addEventListener('click',stopPremiere);
 for(const type of ['pointerdown','keydown','touchmove'])$('premiere-overlay').addEventListener(type,()=>{if(premiereActive)premiereLastInput=Date.now();});
 $('premiere-pause').addEventListener('click',()=>{if(!premiereActive)return;const now=Date.now();if(premierePaused){premiereDeadline=now+premiereRemaining;premierePaused=false;}else{premiereRemaining=Math.max(0,premiereDeadline-now);premierePaused=true;}premiereRender();});
 document.addEventListener('keydown',e=>{if(!premiereActive)return;if(e.key==='Escape'){e.preventDefault();stopPremiere();}else if(e.key==='ArrowRight'){e.preventDefault();premiereStep(1);}else if(e.key==='ArrowLeft'){e.preventDefault();premiereStep(-1);}});
-let lastSmartSecond=-1;
-setInterval(()=>{const now=Date.now();if(showcaseOuterActive)return;if(premiereTick(now))return;if(syncNightMode(now))return;clock();const second=Math.floor(now/1000);if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}if(adminDialog.open||$('product-dialog')?.open||$('club-service-dialog')?.open||view==='caretaker'||$('defect-dialog')?.open||$('personal-demo-dialog')?.open||nuscoreDemoActive()||matchReportActive())return;if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}else{if(view==='court-hour-map')refreshOccupancyHour(now);if(bookingCanExpand()&&bookingExpanded){
-  updateBookingIdle(now);
+// Inactivity is independent of data refresh and rendering of rotating content.
+function infoReturnBlocked(){
+  return showcaseOuterActive||premiereActive||nightActive||view==='caretaker'||!!document.querySelector('dialog[open]');
+}
+function checkInfoReturn(now=Date.now()){
+  if(view==='info'||infoReturnBlocked())return;
+  // Preserve a real booking session, unless its expanded view already has
+  // the existing explicit countdown. Indoor schedules are read-only.
+  if(pilot&&view==='courts'&&interactiveCourtMode()&&!bookingExpanded)return;
   if(now-last>=idle)go('info');
-}else if(!(pilot&&view==='courts'&&interactiveCourtMode())&&now-last>=(pilot&&view==='courts'&&courtMode==='indoor'?300000:idle))go('info');$('progress').style.setProperty('--progress','0%');}},250);
+}
+setInterval(()=>checkInfoReturn(),250);
+let lastSmartSecond=-1;
+setInterval(()=>{
+  const now=Date.now();
+  if(showcaseOuterActive||premiereTick(now)||syncNightMode(now))return;
+  clock();
+  const second=Math.floor(now/1000);
+  if(second!==lastSmartSecond){lastSmartSecond=second;syncMatchGreetings(now);if(second%60===0){syncHeaderDecor(now);syncPremiereLaunch(now);}}
+  if(infoReturnBlocked())return;
+  if(view==='info'){tickInfo(now);refreshOccupancyHour(now);}
+  else{
+    if(view==='court-hour-map')refreshOccupancyHour(now);
+    if(bookingCanExpand()&&bookingExpanded)updateBookingIdle(now);
+    $('progress').style.setProperty('--progress','0%');
+  }
+},250);
 window.addEventListener('resize',scheduleScreenFit);
 window.addEventListener('resize',fitNtcBrandTitle);
 if(ntcHost&&typeof ResizeObserver==='function'){const brandTitleObserver=new ResizeObserver(()=>fitNtcBrandTitle());brandTitleObserver.observe(document.querySelector('body>header .brand'),{box:'content-box'});}
