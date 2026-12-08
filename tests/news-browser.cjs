@@ -63,7 +63,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await showInfo('welcome');await page.locator('#screen .hall-court-card').first().click();assert.ok(await page.evaluate(()=>view==='courts'&&courtMode==='indoor'));
  await page.goto('https://clubdisplay.ntc93.de/');
  await showInfo('restaurant');await page.evaluate(()=>{window.open=(url)=>{window.infoTestUrl=url;};});
- await page.locator('#screen .df-website-block').click();assert.equal(await page.evaluate(()=>window.infoTestUrl),'https://www.due-fratelli-neuenhagen.de/');
+ await page.locator('#screen .df-website-block').click();assert.equal(await page.evaluate(()=>window.infoTestUrl),undefined,'Restaurant must not open an external window');
+ assert.equal(page.url(),'https://clubdisplay.ntc93.de/');
+ // Native external links are blocked even when inserted dynamically.
+ await page.evaluate(()=>{const a=document.createElement('a');a.id='kiosk-test-link';a.href='https://example.invalid/';a.target='_blank';a.textContent='External test';document.body.append(a);});
+ assert.equal(await page.locator('#kiosk-test-link').evaluate(a=>a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))),false);
+ assert.equal(page.context().pages().length,1);assert.equal(page.url(),'https://clubdisplay.ntc93.de/');
  await page.goto('https://clubdisplay.tennilo.de/?edition=basic');
  await showInfo('news');await page.locator('#screen').click();assert.ok(await page.evaluate(()=>view==='info'&&demoBasic));
  // Real inactivity with background refreshes, including the read-only hall schedule.
