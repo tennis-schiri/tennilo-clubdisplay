@@ -334,6 +334,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.locator('#nav [data-action="courts"]').click();
  await page.locator('iframe.hall-frame').waitFor();
  assert.equal(await page.locator('[data-action="court-mode:widget"]').count(),0);
+ const hallQr=page.locator('.hall-booking-qr');
+ await hallQr.waitFor();
+ assert.equal(await hallQr.getAttribute('data-booking-url'),'https://ntc93v8.ebusy.de/court-module/3076');
+ assert.equal(await hallQr.locator('svg path').getAttribute('d'),await page.evaluate(()=>{const root=document.createElement('div');root.innerHTML=partnerQrSvg('https://ntc93v8.ebusy.de/court-module/3076','test');return root.querySelector('path').getAttribute('d');}));
+ assert.equal(await hallQr.locator('a,button,input').count(),0);
+ assert.equal(await page.locator('iframe.hall-frame').getAttribute('sandbox'),'allow-scripts allow-same-origin');
+ assert.ok(await hallQr.locator('svg').evaluate(e=>e.getBoundingClientRect().width>=80));
  await page.locator('#nav [data-action="home"]').click();
  assert.match(await page.locator('.home-welcome').textContent(),/Tennishalle/);
  const homeActions=()=>page.locator('.home-tiles [data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action));
