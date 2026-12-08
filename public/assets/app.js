@@ -7,6 +7,21 @@ function cdFetchTimeout(ms){
   return controller.signal;
 }
 const $ = id => document.getElementById(id);
+
+// Kiosk navigation: external destinations are QR-only; never leave the display.
+function cdBlockExternalLink(event){
+  const anchor=event.target.closest?.('a[href],area[href]');
+  if(!anchor)return;
+  try{
+    const url=new URL(anchor.getAttribute('href'),location.href);
+    if(url.origin===location.origin && /^https?:$/.test(url.protocol) && (!anchor.target||anchor.target==='_self') && url.pathname===location.pathname && url.search===location.search && url.hash)return;
+  }catch{}
+  event.preventDefault();event.stopImmediatePropagation();
+}
+document.addEventListener('click',cdBlockExternalLink,true);
+document.addEventListener('auxclick',cdBlockExternalLink,true);
+document.addEventListener('contextmenu',event=>{if(event.target.closest?.('a[href],area[href]'))event.preventDefault();},true);
+
 const ntcHost=location.hostname==='clubdisplay.ntc93.de';
 // The demonstration is a separate document, never a switch of the live application's permissions.
 const ntcShowcase=ntcHost&&window.parent!==window&&new URLSearchParams(location.search).get('ntc-showcase')==='1';
@@ -957,7 +972,7 @@ function ebusyView(){
     const hours=occupancyHours();occupancyData=demoOccupancy(hours);
     return head+'<div class="hall-readonly showcase-hall-readonly"><div class="showcase-warning">'+tr('Hallenbelegung · Beispieldaten','Indoor schedule · sample data')+'</div><div class="hall-frame-wrap">'+hallCourtCards(hours)+'</div><div class="hall-toolbar"><span>'+tr('Nur Ansicht · Demo','View only · demo')+'</span>'+hallBookingQr()+'<button data-action="hall-refresh">'+tr('Belegungsplan aktualisieren','Refresh schedule')+'</button></div></div>';
   }
-  if(courtMode==='widget')return head+'<iframe class="booking-frame booking-widget-frame" title="'+tr('Offizielles eBuSy-Buchungs-Widget','Official eBuSy booking widget')+'" src="booking-widget.php?lang='+lang+'" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  if(courtMode==='widget')return head+'<iframe class="booking-frame booking-widget-frame" title="'+tr('Offizielles eBuSy-Buchungs-Widget','Official eBuSy booking widget')+'" src="booking-widget.php?lang='+lang+'" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
   if(courtMode==='indoor')return head+'<div class="hall-readonly"><div class="hall-frame-wrap"><iframe class="booking-frame hall-frame" title="'+tr('Hallenbelegungsplan von eBuSy (nur Ansicht)','eBuSy indoor court schedule (view only)')+'" src="https://cd-ebusy.ntc93.de/embed/court-module/3076" sandbox="allow-scripts allow-same-origin" scrolling="yes" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="hall-toolbar"><span>'+tr('Hallenbelegung · Nur Ansicht','Indoor court occupancy · View only')+'</span>'+hallBookingQr()+'<button data-action="hall-refresh">'+tr('Belegungsplan aktualisieren','Refresh schedule')+'</button></div></div>';
   return head;
 }
@@ -1154,7 +1169,7 @@ function weatherView(){
   const pngOk=x=>typeof x?.image==='string'&&x.image.length>0&&/^[A-Za-z0-9+/=]+$/.test(x.image);
   const radarOk=pngOk(r),mapOk=pngOk(b);
   const map=mapOk?'<div class="wx-radar-map"><img class="wx-radar-base" alt="'+tr('Amtliche Karte Berlin-Brandenburg','Official Berlin-Brandenburg map')+'" src="data:image/png;base64,'+b.image+'">'+(radarOk?'<img id="wx-radar-overlay" class="wx-radar-overlay" alt="'+tr('DWD-Niederschlagsradar','DWD precipitation radar')+'" src="data:image/png;base64,'+r.image+'">':'')+'<span class="wx-radar-marker"><i></i>Neuenhagen</span></div>':'<div class="wx-radar-empty">'+tr(b?'Grundkarte derzeit nicht verfügbar.':'Karte wird geladen …',b?'Base map currently unavailable.':'Loading map …')+'</div>';
-  const credits=mapOk?'<small class="wx-attribution">© GeoBasis-DE / '+(pilot?'BKG (www.bkg.bund.de)':'<a href="https://www.bkg.bund.de" target="_blank" rel="noopener noreferrer">BKG</a>')+' ('+esc(b.sourceYear||'')+') · '+(pilot?'CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':'<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>')+' · '+tr('Radarüberlagerung und Ortsmarkierung ergänzt','Radar overlay and location marker added')+'</small>':'';
+  const credits=mapOk?'<small class="wx-attribution">© GeoBasis-DE / '+(pilot?'BKG (www.bkg.bund.de)':'BKG (www.bkg.bund.de)')+' ('+esc(b.sourceYear||'')+') · '+(pilot?'CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':'CC BY 4.0 (creativecommons.org/licenses/by/4.0/)')+' · '+tr('Radarüberlagerung und Ortsmarkierung ergänzt','Radar overlay and location marker added')+'</small>':'';
   const note=radarOk?tr('Farbige Flächen zeigen Radarechos.','Colored areas indicate radar echoes.'):tr(r?'Radardaten momentan nicht verfügbar.':'Radar wird geladen …',r?'Radar data currently unavailable.':'Loading radar …');
   const radar='<section class="panel wx-radar"><h2>'+tr('Niederschlagsradar','Precipitation radar')+'</h2>'+map+'<p id="wx-radar-note" class="wx-radar-note">'+note+'</p>'+(radarOk?'<small>'+tr('Radarbild','Radar image')+' · '+wxTime(r.time)+(r.status==='stale'?' · '+tr('älterer Stand','cached'):'')+' · '+tr('Quelle: Deutscher Wetterdienst','Source: German Weather Service')+'</small>':'')+credits+'</section>';
   return head+warn+'<div class="wx-layout"><div class="wx-left">'+current+hourly+daily+'</div>'+radar+'</div>'+source;
@@ -1571,7 +1586,7 @@ function syncLanguageButton(){
   button.setAttribute('aria-label',label);
   button.title=label;
 }
-function render(){if(nightActive||premiereActive||view==='caretaker')return;syncPremiereLaunch();syncDemoEdition();const cw=$('caretaker-launch');if(cw){cw.hidden=demoBasic;cw.title=tr('Platzwart-/Adminbereich','Caretaker / admin area');cw.setAttribute('aria-label',cw.title);}const l=t();document.documentElement.lang=lang;$('club').textContent=hallProfile?tr('NTC 93 · Tennishalle','NTC 93 · Indoor hall'):personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';document.body.classList.toggle('ntc-live',pilot);$('demo').hidden=pilot;$('demo').textContent=ntcShowcase?'VORFÜHRUNG · BEISPIELDATEN':pilot?'':(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=ntcShowcase?'Demo: keine echten Buchungen, Sperren oder Meldungen.':hallProfile?tr('Hallenprofil · Live-Daten über eBuSy und nuLiga','Indoor profile · Live data from eBuSy and nuLiga'):pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');$('footer-product').title=tr('TENNILO ClubDisplay kennenlernen','Discover TENNILO ClubDisplay');$('footer-product').setAttribute('aria-label',$('footer-product').title);const productLink=$('product-link');if(productLink){productLink.hidden=location.hostname!=='clubdisplay.tennilo.de';productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
+function render(){if(nightActive||premiereActive||view==='caretaker')return;syncPremiereLaunch();syncDemoEdition();const cw=$('caretaker-launch');if(cw){cw.hidden=demoBasic;cw.title=tr('Platzwart-/Adminbereich','Caretaker / admin area');cw.setAttribute('aria-label',cw.title);}const l=t();document.documentElement.lang=lang;$('club').textContent=hallProfile?tr('NTC 93 · Tennishalle','NTC 93 · Indoor hall'):personalBrand?personalBrand.name:l.club;$('mode').textContent=view==='info'?l.info:'';$('mode').hidden=view!=='info';$('mode-dot').hidden=view!=='info';document.body.classList.toggle('ntc-live',pilot);$('demo').hidden=pilot;$('demo').textContent=ntcShowcase?'VORFÜHRUNG · BEISPIELDATEN':pilot?'':(demoEditionHost?(demoBasic?'BASIC':'PLUS')+' · '+tr('BEISPIELDATEN','SAMPLE DATA'):tr('TENNILO · BEISPIELDATEN','TENNILO · SAMPLE DATA'));$('notice').textContent=ntcShowcase?'Demo: keine echten Buchungen, Sperren oder Meldungen.':hallProfile?tr('Hallenprofil · Live-Daten über eBuSy und nuLiga','Indoor profile · Live data from eBuSy and nuLiga'):pilot?tr('Vereinsmeldungen von ntc93.com · Buchung über eBuSy.','Club news from ntc93.com · Booking via eBuSy.'):tr('Buchungen, Mannschaften, News und Sponsoren sind fiktiv.','Bookings, teams, news and sponsors are fictional.');$('credit-label').textContent=tr('Design & Entwicklung','Design & development');$('footer-product').title=tr('TENNILO ClubDisplay kennenlernen','Discover TENNILO ClubDisplay');$('footer-product').setAttribute('aria-label',$('footer-product').title);const productLink=$('product-link');if(productLink){productLink.hidden=true;productLink.textContent=tr('Zur Produktseite ↗','Product page ↗');productLink.href=lang==='de'?'https://tennilo.de/clubdisplay/':'https://tennilo.de/en/clubdisplay/';}syncLanguageButton();syncFullscreen();renderWeatherHeader();infoControls();
 renderNav();
 const active=view==='info'?smartScreenKey(screens[slide]):view;document.body.classList.toggle('match-screen',active==='teams'||active==='results');document.body.classList.toggle('weather-screen',active==='weather');document.body.classList.toggle('court-screen',active==='courts');document.body.classList.toggle('event-screen',active==='calendar');document.body.classList.toggle('weekend-screen',active.startsWith('weekend:'));document.body.classList.toggle('sponsor-screen',active==='partner');document.body.classList.toggle('occupancy-screen',active==='welcome');document.body.classList.toggle('hour-map-screen',active==='court-hour-map');document.body.classList.toggle('greeting-screen',greetingMatches.has(active)||greetingEvents.has(active)||active.startsWith('holiday:'));document.body.classList.toggle('restaurant-screen',active==='restaurant');document.body.classList.toggle('product-ad-screen',active==='product-ad');let html='';
 if(greetingMatches.has(active))html=matchGreetingView(active);else if(greetingEvents.has(active))html=eventGreetingView(active);else if(active.startsWith('holiday:'))html=smartHolidayView(active);else if(active.startsWith('weekend:'))html=smartWeekendView(active);else if(active==='open-countdown')html=smartCountdownView();else if(active==='partners'||active.startsWith('partners:'))html=partnerBoardView(active);else switch(active){
@@ -1803,7 +1818,7 @@ function premiereRender(){
     const sample={date:winter?'2026-12-06T14:00:00+01:00':'2027-06-06T10:00:00+02:00',home:'Neuenhagener Tennisclub 93',away:tr('TC Beispielverein','Sample tennis club'),league:'H30 VL',isHome:true,score:null};
     const assigned=winter?['H1','H2']:['2','3','4'];
     $('premiere-content').innerHTML='<article class="premiere-page premiere-wayfinding"><div class="premiere-wayfinding-heading"><span>'+esc(tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'))+'</span><h1>'+esc(title)+'</h1><p>'+esc(tr('DEMONSTRATION · Fiktives Heimspiel und Beispiel-Platzzuordnung','DEMONSTRATION · Fictional home match and sample court assignment'))+'</p></div>'+matchGreetingMarkup(sample,assigned)+'</article>';
-  }else $('premiere-content').innerHTML='<article class="premiere-page premiere-'+kind+'">'+art+'<div class="premiere-copy"><p class="premiere-kicker">'+(premiereMode==='full'?tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'):premiereMode==='intro'?tr('NTC CLUBDISPLAY · KURZANLEITUNG','NTC CLUBDISPLAY · QUICK GUIDE'):tr('NTC CLUBDISPLAY · FEEDBACK','NTC CLUBDISPLAY · FEEDBACK'))+'</p><h1>'+esc(title)+'</h1><h2>'+esc(sub)+'</h2><p>'+esc(copy)+'</p>'+(kind==='feedback'?'<a href="'+feedbackUrl+'" target="_blank" rel="noopener noreferrer">clubdisplay.ntc93.de/feedback.php</a>':'')+'</div></article>';
+  }else $('premiere-content').innerHTML='<article class="premiere-page premiere-'+kind+'">'+art+'<div class="premiere-copy"><p class="premiere-kicker">'+(premiereMode==='full'?tr('NTC CLUBDISPLAY · VEREINSPREMIERE','NTC CLUBDISPLAY · CLUB PREMIERE'):premiereMode==='intro'?tr('NTC CLUBDISPLAY · KURZANLEITUNG','NTC CLUBDISPLAY · QUICK GUIDE'):tr('NTC CLUBDISPLAY · FEEDBACK','NTC CLUBDISPLAY · FEEDBACK'))+'</p><h1>'+esc(title)+'</h1><h2>'+esc(sub)+'</h2><p>'+esc(copy)+'</p>'+(kind==='feedback'?'<span>clubdisplay.ntc93.de/feedback.php</span>':'')+'</div></article>';
   $('premiere-position').textContent=(premiereIndex+1)+' / '+pages.length;
   $('premiere-prev').disabled=premiereIndex===0;
   $('premiere-pause').textContent=premierePaused?tr('Fortsetzen','Resume'):tr('Pause','Pause');
@@ -2131,6 +2146,7 @@ function wireInfoLinks(active){
     if(el.closest('[data-action],a,button'))continue;
     el.dataset.infoTarget=target;
     if(url)el.dataset.infoUrl=url;
+    if(target==='external'){el.style.cursor='default';return;}
     // Do not turn a container with its own controls into a nested interactive element.
     if(!el.querySelector('button,a,input,select,textarea,[tabindex]')){
       el.setAttribute('role',target==='external'?'link':'button');el.tabIndex=0;
@@ -2154,7 +2170,7 @@ function wireInfoLinks(active){
     mark('.event-card','calendar');
     if(pilot)for(const card of screen.querySelectorAll('.event-card')){
       const url=card.querySelector('[data-event-url]')?.dataset.eventUrl;
-      if(url){card.dataset.infoTarget='external';card.dataset.infoUrl=url;card.setAttribute('role','link');}
+      // Event QR codes remain scannable; touching the card opens the calendar.
     }
   }
   if(active==='open-countdown')mark('.smart-countdown-grid article','calendar');
@@ -2168,7 +2184,7 @@ function wireInfoLinks(active){
     if(pilot){
       mark('.partner-board-qr,.partner-board-qr-purpose','external','https://clubdisplay.ntc93.de/spielpartner/');
       for(const el of screen.querySelectorAll('.partner-request-code[data-info-url]')){
-        if(el.dataset.infoUrl){el.dataset.infoTarget='external';el.setAttribute('role','link');el.tabIndex=0;el.style.cursor='pointer';}
+        if(el.dataset.infoUrl){el.dataset.infoTarget='external';el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='default';}
       }
     }
   }
@@ -2185,7 +2201,7 @@ function infoNavigate(target){
   }
   if(dest==='external'){
     // All destinations are generated by the display or the existing validated event URL helper.
-    try{const u=new URL(item.dataset.infoUrl);if(u.protocol==='https:'&&!u.username&&!u.password)window.open(u.href,'_blank','noopener,noreferrer');}catch{}
+    // External information remains available via QR codes, not browser navigation.
     return;
   }
   if(dest==='product'){productOpen();return;}
@@ -2887,7 +2903,7 @@ function cwNavigate(page){
   cwBookingOpen=page==='block';
   if(cwBookingOpen){
     cwContent.innerHTML='<div class="cw-page-head cw-terminal-head"><h1>'+tr('Außenplatz sperren','Close outdoor court')+'</h1><span class="cw-terminal-note">'+tr('eBuSy-Berechtigung erforderlich.','eBuSy permission required.')+'</span><button type="button" id="cw-expand" aria-pressed="false">'+tr('Volle Höhe','Full height')+'</button></div>';
-    if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=tr('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='booking-widget.php?lang='+lang;frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin allow-popups');frame.referrerPolicy='strict-origin-when-cross-origin';cwContent.append(frame);}
+    if(pilot){const frame=document.createElement('iframe');frame.className='cw-booking-frame';frame.title=tr('eBuSy Außenplatzbuchung','eBuSy outdoor booking');frame.src='booking-widget.php?lang='+lang;frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin');frame.referrerPolicy='strict-origin-when-cross-origin';cwContent.append(frame);}
     else if(ntcShowcase)cwContent.insertAdjacentHTML('beforeend','<div class="cw-terminal-demo panel"><p>Demo: Platzsperre simulieren – keine echte Sperrung.</p><label>Platz <select id="showcase-block-court">'+[1,2,3,4,5,6,7].map(n=>'<option>'+n+'</option>').join('')+'</select></label><button type="button" id="showcase-block-save">Sperre simulieren</button><p id="showcase-block-message" role="status"></p></div>');
     else cwContent.insertAdjacentHTML('beforeend','<div class="cw-terminal-demo panel">'+tr('Demo: Hier öffnet sich die eBuSy-Onlinebuchung. Es wird keine echte Sperre angelegt.','Demo: eBuSy online booking opens here. No real closure is created.')+'</div>');
     cwSetBookingExpanded(true);cwNav();
