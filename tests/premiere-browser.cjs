@@ -88,6 +88,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.ok(await page.frameLocator('#showcase-frame').locator('#showcase-shortcut').isHidden());
  await page.locator('#showcase-stop').click();
  assert.ok(await page.locator('#showcase-launch').isHidden());
+ // The hall installation has the same concealed demo shortcut as the clubhouse.
+ await page.goto('https://clubdisplay.ntc93.de/?screen=halle');
+ assert.ok(await page.locator('#showcase-launch').isHidden());
+ assert.ok(await page.locator('#premiere-launch').isHidden());
+ assert.ok(await page.locator('#showcase-shortcut').isVisible());
+ await page.locator('#showcase-shortcut').click();
+ assert.ok(await page.locator('#showcase-dialog').isVisible());
+ await page.frameLocator('#showcase-frame').locator('#demo').waitFor();
+ assert.match(await page.frameLocator('#showcase-frame').locator('#demo').textContent(),/VORFÜHRUNG/);
+ assert.ok(await page.frameLocator('#showcase-frame').locator('#showcase-shortcut').isHidden());
+ await page.locator('#showcase-stop').click();
+ assert.ok(await page.locator('#showcase-dialog').isHidden());
+ assert.equal(await page.locator('#showcase-frame').count(),0);
+ assert.ok(await page.evaluate(()=>hallProfile&&view==='info'));
  await page.goto('https://clubdisplay.ntc93.de/?demo-vorschau=1');assert.ok(await page.locator('#showcase-launch').isVisible());assert.ok(await page.locator('#premiere-launch').isHidden());
  await page.goto('https://clubdisplay.tennilo.de/?premiere=1');assert.ok(await page.locator('#premiere-launch').isHidden());assert.ok(await page.locator('#showcase-shortcut').isHidden());
  console.log('NTC premiere: manual launch, autoplay, pause, feedback QR, intro, exit and demo isolation');

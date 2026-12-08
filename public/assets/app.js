@@ -3048,7 +3048,7 @@ function syncShowcaseLaunch(now=Date.now()){
   b.hidden=hallProfile||!showcaseAvailable(now);
   b.textContent=tr('Demo starten','Start demo');
   const shortcut=$('showcase-shortcut');
-  if(shortcut){shortcut.hidden=!pilot||hallProfile;shortcut.setAttribute('aria-label',tr('NTC-Demo öffnen','Open NTC demo'));}
+  if(shortcut){shortcut.hidden=!pilot;shortcut.setAttribute('aria-label',tr('NTC-Demo öffnen','Open NTC demo'));}
 }
 function showcaseWeather(){
   const n=Math.floor(Date.now()/1000),date=new Date();
