@@ -134,7 +134,7 @@ function fetchEvents(): array {
     $out=array_values($out);usort($out,fn($a,$b)=>strcmp($a['start'],$b['start']));
     return ['events'=>$out,'method'=>$method,'from'=>$from,'to'=>$to,'fetchedAt'=>time(),'cacheVersion'=>EVENTS_CACHE_VERSION];
 }
-function getEvents(): array {
+function getEvents(bool $manual=false): array {
     $dir=sys_get_temp_dir().'/tennilo-events-'.hash('sha256',__DIR__);
     if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
     $lock=fopen($dir.'/lock','c');if(!$lock)throw new RuntimeException('Cache unavailable');
@@ -142,8 +142,10 @@ function getEvents(): array {
         if(!flock($lock,LOCK_EX))throw new RuntimeException('Cache unavailable');
         $file=$dir.'/events.json';$retry=$dir.'/retry-v'.EVENTS_CACHE_VERSION;$now=time();
         $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
-        if(is_array($cached)&&eventCacheFresh($cached,$now))return $cached+['status'=>'ok'];
-        if(!is_file($retry)||$now-(int)file_get_contents($retry)>=300){
+        $lastTry=(int)@file_get_contents($retry);
+        $interval=$manual&&is_array($cached)&&($cached['cacheVersion']??0)===EVENTS_CACHE_VERSION&&($cached['fetchedAt']??0)>=$lastTry?60:EVENTS_TTL;
+        if(is_array($cached)&&($cached['cacheVersion']??0)===EVENTS_CACHE_VERSION&&$now-($cached['fetchedAt']??0)<$interval)return $cached+['status'=>'ok'];
+        if(!$lastTry||$now-$lastTry>=$interval){
             file_put_contents($retry,(string)$now,LOCK_EX);
             try{
                 $data=fetchEvents();
