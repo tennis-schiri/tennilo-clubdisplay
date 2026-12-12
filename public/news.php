@@ -147,16 +147,16 @@ function newsCms(string $raw):array{
 function newsLoad():array{
     return ['status'=>'ok','fetchedAt'=>time(),'source'=>'ntc-cms','posts'=>newsCms(newsRequest(NEWS_CMS_FEED))];
 }
-function newsCache():array{
+function newsCache(bool $manual=false):array{
     $base=sys_get_temp_dir().'/clubdisplay-news-v3-'.hash('sha256',__DIR__);
     $read=static function()use($base){$d=json_decode((string)@file_get_contents($base.'.json'),true);return is_array($d)&&isset($d['posts'],$d['fetchedAt'])?$d:null;};
     $old=$read();$now=time();
-    if($old&&$now-$old['fetchedAt']<300)return $old;
+    if($old&&$now-$old['fetchedAt']<($manual?120:300))return $old;
     $lock=@fopen($base.'.lock','c');
     if($lock&&flock($lock,LOCK_EX)){
         $old=$read();
         try{
-            if($old&&$now-$old['fetchedAt']<300)return $old;
+            if($old&&$now-$old['fetchedAt']<($manual?120:300))return $old;
             if($now-(int)@file_get_contents($base.'.retry')>=120){
                 @file_put_contents($base.'.retry',(string)$now);
                 $result=newsLoad();
