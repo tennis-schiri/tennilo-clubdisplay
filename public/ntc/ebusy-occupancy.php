@@ -214,6 +214,9 @@ function eb_public_courts(array $data,int $now):array{
     return ['version'=>1,'status'=>'ok','fetched_at'=>gmdate('Y-m-d\TH:i:s\Z',$fetched),'courts'=>$courts];
 }
 // Shared cache for the public display and authenticated caretaker refresh.
+function eb_cache_due(mixed $cache,int $now,bool $manual=false):bool{
+    return !is_array($cache)||($cache['retryAt']??0)<=$now||($manual&&($cache['data']['status']??'')==='ok'&&($cache['data']['fetchedAt']??0)<=$now-15);
+}
 function eb_cached_snapshot(array $cfg,bool $manual=false):array{
     if(empty($cfg['user'])||empty($cfg['password'])||!function_exists('curl_init'))return ['data'=>['status'=>'unavailable','reason'=>'unconfigured']];
     $lock=@fopen(__DIR__.'/ebusy-private/cache-v6.lock','c+');
@@ -223,7 +226,7 @@ function eb_cached_snapshot(array $cfg,bool $manual=false):array{
         $now=time();$cache=json_decode((string)stream_get_contents($lock),true);
         // Manual refresh bypasses only successful cache entries, at most once per 15 seconds.
         // Never bypass an upstream failure or Retry-After.
-        if(!is_array($cache)||($cache['retryAt']??0)<=$now||($manual&&($cache['data']['status']??'')==='ok'&&($cache['data']['fetchedAt']??0)<=$now-15)){
+        if(eb_cache_due($cache,$now,$manual)){
             $diagnostics=[];
             try{$cache=['retryAt'=>$now+60,'data'=>eb_snapshot($cfg,$now,$diagnostics)];}
             catch(Throwable $e){$code=$e instanceof RuntimeException?$e->getMessage():'unexpected_response';if(!preg_match('/^(http_\d{3}|api_error|unexpected_response|court_id|court_mapping|no_courts|invalid_booking|booking_mapping|invalid_time|booking_range|dst_transition)$/D',$code))$code='unexpected_response';$cache=['retryAt'=>$now+max(60,(int)$e->getCode()),'data'=>['status'=>'unavailable','reason'=>$code]];}
