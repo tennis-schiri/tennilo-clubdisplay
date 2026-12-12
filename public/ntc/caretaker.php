@@ -181,9 +181,14 @@ try{
         if(!is_string($body['id']??null)||!cw_defect_done($db,$body['id'],$auth['role'],$now))cw_reply(409,['error'=>'defect']);
         cw_reply(200,['ok'=>true,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true)]);
     }
-    if(!in_array($action,['list','mark'],true))cw_reply(400);
-    $cache=[];$f=@fopen(__DIR__.'/ebusy-private/cache-v5.lock','r');
-    if($f){if(flock($f,LOCK_SH|LOCK_NB)){$cache=json_decode((string)stream_get_contents($f),true)?:[];flock($f,LOCK_UN);}fclose($f);}
+    if(!in_array($action,['list','mark','refresh-ebusy'],true))cw_reply(400);
+    if($action==='refresh-ebusy'){
+        define('EB_OCCUPANCY_LIBRARY_ONLY',true);require_once __DIR__.'/ebusy-occupancy.php';
+        $cache=eb_cached_snapshot($cfg,true);
+    }else{
+        $cache=[];$f=@fopen(__DIR__.'/ebusy-private/cache-v6.lock','r');
+        if($f){if(flock($f,LOCK_SH|LOCK_NB)){$cache=json_decode((string)stream_get_contents($f),true)?:[];flock($f,LOCK_UN);}fclose($f);}
+    }
     $now=time();if(!cw_auth($db,$token,$now))cw_reply(401);
     $snapshot=$cache['data']??[];
     $ready=($snapshot['status']??'')==='ok'&&($snapshot['fetchedAt']??0)>=$now-180&&is_array($snapshot['caretakerBookings']??null);
@@ -194,5 +199,5 @@ try{
     }
     $history=cw_history($db);$marks=array_column($history,'absent','id');
     $current=[];$next=[];foreach($rows as $b){$b['absent']=!empty($marks[$b['id']]);$key=$b['area'].':'.$b['court'];if(strtotime($b['start'])<=$now)$current[]=$b;elseif(!isset($next[$key]))$next[$key]=$b;}
-    cw_reply(200,['ready'=>$ready,'current'=>$current,'next'=>array_values($next),'history'=>$history,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true),'expires'=>(int)$auth['expires']]);
+    cw_reply(200,['ready'=>$ready,'fetchedAt'=>$ready?(int)$snapshot['fetchedAt']:null,'current'=>$current,'next'=>array_values($next),'history'=>$history,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true),'expires'=>(int)$auth['expires']]);
 }catch(Throwable $e){cw_reply(503,['error'=>'unavailable']);}
