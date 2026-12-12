@@ -331,7 +331,7 @@ function stampFixtureResults(array $data,?array $previous,int $now): array {
     unset($match);
     return $data;
 }
-function getMeetings(): array {
+function getMeetings(bool $manual=false): array {
     // Cache outside web root, separate per deployed domain/directory.
     $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
     if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
@@ -342,12 +342,13 @@ function getMeetings(): array {
         $file=$dir.'/meetings-v6.json';
         $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
         $now=time();
-        if(is_array($cached['data']??null)&&$now-($cached['checkedAt']??0)<NULIGA_TTL)return $cached['data'];
-        $retry=$dir.'/retry-v6';
-        if(!is_file($retry)||$now-(int)file_get_contents($retry)>=NULIGA_RETRY){
+        $retry=$dir.'/retry-v6';$lastTry=(int)@file_get_contents($retry);
+        $interval=$manual&&is_array($cached['data']??null)&&($cached['checkedAt']??0)>=$lastTry?60:NULIGA_TTL;
+        if(is_array($cached['data']??null)&&$now-($cached['checkedAt']??0)<$interval)return $cached['data'];
+        if(!$lastTry||$now-$lastTry>=$interval){
             file_put_contents($retry,(string)$now,LOCK_EX);
             try{
-                $data=matchcenterFixtures(getMatchcenterFeed());
+                $data=matchcenterFixtures(getMatchcenterFeed($manual));
                 if($now-$data['fetchedAt']>7*86400)throw new RuntimeException('NTC snapshot too old');
             }catch(Throwable $e){
                 error_log('ClubDisplay central matchcenter unavailable: '.$e->getMessage());
@@ -445,12 +446,12 @@ function matchcenterReport(array $feed,string $id,array $fixture): ?array {
     }
     return null;
 }
-function getMatchcenterFeed(): array {
+function getMatchcenterFeed(bool $manual=false): array {
     $dir=sys_get_temp_dir().'/tennilo-cd-'.hash('sha256',__DIR__);
     if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cache unavailable');
     $file=$dir.'/ntc-matchcenter-v1.json';
     $cached=is_file($file)?json_decode((string)file_get_contents($file),true):null;
-    if(is_array($cached)&&time()-($cached['fetchedAt']??0)<300)return $cached['feed'];
+    if(is_array($cached)&&time()-($cached['fetchedAt']??0)<($manual?60:300))return $cached['feed'];
     $feed=json_decode(fetchSource(NTC_MATCHCENTER_URL),true,512,JSON_THROW_ON_ERROR);
     if(!is_array($feed)||!is_array($feed['matches']??null))throw new RuntimeException('Invalid NTC matchcenter feed');
     $temp=tempnam($dir,'ntc-feed-');
@@ -518,8 +519,8 @@ function standingsSnapshot(array $feed): array {
     if(!$teams)throw new RuntimeException('No team standings');
     return ['teams'=>array_values($teams),'updated'=>$feed['updated']??null];
 }
-function getStandingsSnapshot(): array {
-    $snapshot=standingsCache('ntc-teams-v3',300,static function(){
+function getStandingsSnapshot(bool $manual=false): array {
+    $snapshot=standingsCache('ntc-teams-v3',($manual?60:300),static function(){
         $data=json_decode(fetchSource(NTC_TEAMS_URL),true,512,JSON_THROW_ON_ERROR);
         if(!is_array($data))throw new RuntimeException('Invalid teams feed');
         return standingsSnapshot($data);
