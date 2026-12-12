@@ -181,6 +181,24 @@ try{
         if(!is_string($body['id']??null)||!cw_defect_done($db,$body['id'],$auth['role'],$now))cw_reply(409,['error'=>'defect']);
         cw_reply(200,['ok'=>true,'issues'=>cw_defects($db),'completedIssues'=>cw_defects($db,true)]);
     }
+    if($action==='refresh-nuliga'||$action==='refresh-website'){
+        // These actions are only reachable after device and PIN-session authorization.
+        if($action==='refresh-nuliga'){
+            define('CLUBDISPLAY_NULIGA_TEST',true);require_once __DIR__.'/nuliga.php';
+            $league=getMeetings(true);
+            try{$standings=getStandingsSnapshot(true);}catch(Throwable $e){$standings=['status'=>'unavailable','teams'=>[]];}
+            $standings['teams']=array_map(static function($t){unset($t['table'],$t['url'],$t['centralGroup']);return $t;},$standings['teams']??[]);
+            $result=['league'=>$league,'standings'=>$standings];
+        }else{
+            define('CLUBDISPLAY_NEWS_TEST',true);require_once __DIR__.'/news.php';
+            define('CLUBDISPLAY_EVENTS_TEST',true);require_once __DIR__.'/events.php';
+            $news=newsCache(true);
+            try{$events=getEvents(true);}catch(Throwable $e){$events=['status'=>'unavailable','events'=>[],'fetchedAt'=>null];}
+            $result=['news'=>$news,'events'=>$events];
+        }
+        if(!cw_auth($db,$token,time()))cw_reply(401);
+        cw_reply(200,$result);
+    }
     if(!in_array($action,['list','mark','refresh-ebusy'],true))cw_reply(400);
     if($action==='refresh-ebusy'){
         define('EB_OCCUPANCY_LIBRARY_ONLY',true);require_once __DIR__.'/ebusy-occupancy.php';
