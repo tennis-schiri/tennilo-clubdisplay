@@ -2739,7 +2739,7 @@ function cwSetPin(value){
   cwPin.textContent='●'.repeat(cwPinDigits.length);
   cwPin.setAttribute('aria-label',tr('PIN-Ziffern eingegeben: ','PIN digits entered: ')+cwPinDigits.length);
 }
-let cwUpdateBusy=false,cwUpdateMessage='',cwEbusyBusy=false,cwEbusyMessage='';
+let cwUpdateBusy=false,cwUpdateMessage='',cwEbusyBusy=false,cwEbusyMessage='',cwSourceMessage='';
 let cwToken='',cwUntil=0,cwGeneration=0,cwBusy=false,cwLastPoll=0,cwBookingOpen=false,cwDemoMarks={},cwLoginAt=0,cwPage='start',cwPageIndex=0,cwArchive=false;
 function cwActive(){return view==='caretaker'&&!cwPanel.hidden;}
 const cwHeaderInert=new Map();
@@ -2753,7 +2753,7 @@ function cwLockHeader(lock){
 }
 const cwText=(de,en)=>tr(de,en);
 function cwCall(action,extra={},token=cwToken){
-  return fetch('caretaker.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(action==='refresh-ebusy'?55000:10000)}).then(async r=>({code:r.status,data:await r.json()}));
+  return fetch('caretaker.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),credentials:'same-origin',cache:'no-store',signal:cdFetchTimeout(action.startsWith('refresh-')?90000:10000)}).then(async r=>({code:r.status,data:await r.json()}));
 }
 function cwDemoData(now=Date.now()){
   const hours=occupancyHours(now),data=demoOccupancy(hours,now),all=new Map();
@@ -2875,7 +2875,7 @@ function cwRender(data){
       ['history','news',tr('Abwesenheitsprotokoll','Absence log'),(data.history||[]).length,tr('Gespeicherte Markierungen','Saved marks')],
       ['lost','lost-found',tr('Lost & Found','Lost & Found'),null,tr('Fund- und Suchmeldungen freigeben, archivieren oder löschen','Approve, archive or delete found and missing items')]
     ];
-    cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart-/Adminbereich · Übersicht','Caretaker / admin area · Overview')+'</h1>'+(pilot?'<div class="cw-refresh-actions" style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end"><button type="button" id="cw-ebusy-refresh"'+(cwEbusyBusy||cwUpdateBusy?' disabled':'')+'>'+esc(tr('eBuSy aktualisieren','Refresh eBuSy'))+'</button><button type="button" id="cw-update"'+(cwUpdateBusy||cwEbusyBusy?' disabled':'')+'>'+esc(tr('Software aktualisieren','Update software'))+'</button></div>':'')+'</div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+(pilot?'<span id="cw-update-status" role="status">'+(cwUpdateMessage?' · '+esc(cwUpdateMessage):'')+'</span><span id="cw-ebusy-status" role="status">'+(cwEbusyMessage?' · '+esc(cwEbusyMessage):'')+'</span>':'')+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
+    cwContent.innerHTML='<div class="home-welcome cw-page-head"><h1>'+tr('Platzwart-/Adminbereich · Übersicht','Caretaker / admin area · Overview')+'</h1>'+(pilot?'<div class="cw-refresh-actions" style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end"><button type="button" id="cw-ebusy-refresh"'+(cwEbusyBusy||cwUpdateBusy?' disabled':'')+'>'+esc(tr('eBuSy aktualisieren','Refresh eBuSy'))+'</button><button type="button" id="cw-nuliga-refresh"'+(cwEbusyBusy||cwUpdateBusy?' disabled':'')+'>'+esc(tr('nuLiga aktualisieren','Refresh nuLiga'))+'</button><button type="button" id="cw-website-refresh"'+(cwEbusyBusy||cwUpdateBusy?' disabled':'')+'>'+esc(tr('Website aktualisieren','Refresh website'))+'</button><button type="button" id="cw-update"'+(cwUpdateBusy||cwEbusyBusy?' disabled':'')+'>'+esc(tr('Software aktualisieren','Update software'))+'</button></div>':'')+'</div><div class="cw-home-info">'+(!pilot?tr('DEMO · Beispieldaten','DEMO · Sample data'):data.ready?tr('Live-Belegung · eBuSy','Live bookings · eBuSy'):tr('Belegungsdaten derzeit nicht verfügbar','Booking data currently unavailable'))+(pilot?'<span id="cw-update-status" role="status">'+(cwUpdateMessage?' · '+esc(cwUpdateMessage):'')+'</span><span id="cw-ebusy-status" role="status">'+(cwEbusyMessage?' · '+esc(cwEbusyMessage):'')+'</span><span id="cw-source-status" role="status">'+(cwSourceMessage?' · '+esc(cwSourceMessage):'')+'</span>':'')+'</div><div class="home-tiles cw-home-tiles">'+tiles.map(([key,icon,label,count,description])=>'<button type="button" class="tile home-tile" data-cw-page="'+key+'"><span class="home-tile-top"><span class="home-tile-label">'+sectionIcon(icon)+'<strong>'+esc(label)+'</strong></span>'+(count===null?'':'<span class="cw-tile-count">'+count+'</span>')+'<svg class="home-tile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="home-tile-description">'+esc(description)+'</span></button>').join('')+'</div>';
   }else if(cwPage==='current')cwContent.innerHTML=cwCurrentOverview(data);
   else if(cwPage==='next')cwContent.innerHTML=cwNextOverview(data);
   else if(cwPage==='issues'){
@@ -2944,7 +2944,33 @@ async function cwManualEbusy(){
   }catch{if(gen===cwGeneration&&cwActive())cwEbusyMessage=tr('Aktualisierung fehlgeschlagen.','Refresh failed.');}
   finally{if(gen===cwGeneration&&cwActive()){cwBusy=false;cwEbusyBusy=false;cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});}}
 }
-cwContent.addEventListener('click',e=>{if(e.target.closest('#cw-ebusy-refresh')){cwManualEbusy();return;}if(e.target.closest('#cw-update')){cwManualUpdate();return;}if(ntcShowcase&&e.target.closest('#showcase-block-save')){$('showcase-block-message').textContent='Simulation: Platz '+$('showcase-block-court').value+' wurde im Beispiel gesperrt.';return;}if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
+async function cwManualSource(source){
+  if(!['nuliga','website'].includes(source)||!pilot||!cwActive()||cwPage!=='start'||!cwToken||cwUntil<=Date.now()||cwBusy||cwUpdateBusy||cwEbusyBusy)return;
+  const gen=cwGeneration,label=source==='nuliga'?'nuLiga':'Website';cwEbusyBusy=true;cwBusy=true;
+  cwSourceMessage=label+tr(' wird aktualisiert …',' refreshing …');
+  cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});
+  try{
+    const r=await cwCall('refresh-'+source);if(gen!==cwGeneration||!cwActive())return;
+    if(r.code===401){cwClose();return;}if(r.code!==200)throw Error('refresh');
+    const feeds=source==='nuliga'?[['league','matches',tr('Spiele','Fixtures')],['standings','teams',tr('Tabellen','Standings')]]:[['news','posts','News'],['events','events',tr('Termine','Events')]];
+    const status=[];
+    for(const [key,field,name] of feeds){
+      const d=r.data[key],valid=Array.isArray(d?.[field])&&['ok','stale'].includes(d.status);
+      if(valid){
+        if(key==='league')leagueData=d;
+        if(key==='standings'){standingsData=d;standingsLoadedAt=Date.now();}
+        if(key==='news')newsData=d;
+        if(key==='events')eventData=d;
+      }
+      const stamp=key==='standings'?Date.parse(d?.updated||''):Number(d?.fetchedAt)*1000;
+      const date=Number.isFinite(stamp)&&stamp>0?new Date(stamp).toLocaleString(lang==='de'?'de-DE':'en-GB',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'}):'';
+      status.push(name+': '+(!valid?tr('nicht verfügbar','unavailable'):d.status==='stale'?tr('älterer Datenstand','stale data')+(date?' · '+date:''):date||tr('abgerufen','retrieved')));
+    }
+    syncMatchGreetings();cwSourceMessage=label+' · '+status.join(' · ');
+  }catch{if(gen===cwGeneration&&cwActive())cwSourceMessage=label+tr(': Aktualisierung fehlgeschlagen.',': refresh failed.');}
+  finally{if(gen===cwGeneration&&cwActive()){cwBusy=false;cwEbusyBusy=false;cwRender(cwLastData||{ready:false,current:[],next:[],history:[],issues:[],completedIssues:[]});}}
+}
+cwContent.addEventListener('click',e=>{if(e.target.closest('#cw-nuliga-refresh')){cwManualSource('nuliga');return;}if(e.target.closest('#cw-website-refresh')){cwManualSource('website');return;}if(e.target.closest('#cw-ebusy-refresh')){cwManualEbusy();return;}if(e.target.closest('#cw-update')){cwManualUpdate();return;}if(ntcShowcase&&e.target.closest('#showcase-block-save')){$('showcase-block-message').textContent='Simulation: Platz '+$('showcase-block-court').value+' wurde im Beispiel gesperrt.';return;}if(e.target.closest('#cw-expand')&&cwActive()&&cwBookingOpen)cwSetBookingExpanded(!document.body.classList.contains('cw-booking-expanded'));});
 $('caretaker-nav').addEventListener('click',e=>{const b=e.target.closest('[data-cw-page]');if(b)cwNavigate(b.dataset.cwPage);});
 window.addEventListener('resize',()=>{if(cwActive())cwFitPage();});
 if(document.fonts)document.fonts.ready.then(()=>{if(cwActive())cwFitPage();});
@@ -2964,7 +2990,7 @@ async function cwRefresh(){
 function cwClose(){
   if($('club-service-dialog')?.open&&typeof csClose==='function')csClose();
   const token=cwToken,wasOpen=cwActive();
-  cwGeneration++;cwUpdateBusy=false;cwUpdateMessage='';cwEbusyBusy=false;cwEbusyMessage='';cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwSetBookingExpanded(false);cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
+  cwGeneration++;cwUpdateBusy=false;cwUpdateMessage='';cwEbusyBusy=false;cwEbusyMessage='';cwSourceMessage='';cwToken='';cwUntil=0;cwBusy=false;cwBookingOpen=false;cwSetBookingExpanded(false);cwRows.clear();cwLastData=null;cwPage='start';cwPageIndex=0;cwArchive=false;$('caretaker-nav').hidden=true;$('caretaker-nav').replaceChildren();
   cwContent.replaceChildren();cwSetPin('');cwStatus.textContent='';cwForm.hidden=false;$('caretaker-submit').disabled=false;
   if(wasOpen){cwPanel.hidden=true;document.body.classList.remove('caretaker-active');cwLockHeader(false);}
   if(pilot&&token)cwCall('logout',{},token).catch(()=>{});
