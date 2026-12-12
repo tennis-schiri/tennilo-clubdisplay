@@ -49,3 +49,8 @@ foreach([$late,eb_time('08.12.2026','05:00',$tz)] as $at){
  if($c[0]['status']!=='closed'||$c[0]['reason']!=='Winterbetrieb'||$c[1]['status']!=='clear')throw new RuntimeException('overnight full-day closure regression');
 }
 echo "Overnight full-day closure tests OK\n";
+
+$cached=['retryAt'=>1060,'data'=>['status'=>'ok','fetchedAt'=>1000]];
+$failed=['retryAt'=>1300,'data'=>['status'=>'unavailable','reason'=>'http_429']];
+if(eb_cache_due($cached,1014,true)||!eb_cache_due($cached,1015,true)||eb_cache_due($cached,1059)||!eb_cache_due($cached,1060)||eb_cache_due($failed,1299,true)||!eb_cache_due($failed,1300,true)||!eb_cache_due(null,1000,true))throw new RuntimeException('manual cache refresh policy');
+echo "Manual eBuSy refresh and Retry-After policy OK\n";
