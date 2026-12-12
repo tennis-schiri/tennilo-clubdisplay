@@ -213,6 +213,28 @@ function eb_public_courts(array $data,int $now):array{
     }
     return ['version'=>1,'status'=>'ok','fetched_at'=>gmdate('Y-m-d\TH:i:s\Z',$fetched),'courts'=>$courts];
 }
+// Shared cache for the public display and authenticated caretaker refresh.
+function eb_cached_snapshot(array $cfg,bool $manual=false):array{
+    if(empty($cfg['user'])||empty($cfg['password'])||!function_exists('curl_init'))return ['data'=>['status'=>'unavailable','reason'=>'unconfigured']];
+    $lock=@fopen(__DIR__.'/ebusy-private/cache-v6.lock','c+');
+    if(!$lock)return ['data'=>['status'=>'unavailable']];
+    try{
+        if(!flock($lock,LOCK_EX))return ['data'=>['status'=>'unavailable']];
+        $now=time();$cache=json_decode((string)stream_get_contents($lock),true);
+        // Manual refresh bypasses only successful cache entries, at most once per 15 seconds.
+        // Never bypass an upstream failure or Retry-After.
+        if(!is_array($cache)||($cache['retryAt']??0)<=$now||($manual&&($cache['data']['status']??'')==='ok'&&($cache['data']['fetchedAt']??0)<=$now-15)){
+            $diagnostics=[];
+            try{$cache=['retryAt'=>$now+60,'data'=>eb_snapshot($cfg,$now,$diagnostics)];}
+            catch(Throwable $e){$code=$e instanceof RuntimeException?$e->getMessage():'unexpected_response';if(!preg_match('/^(http_\d{3}|api_error|unexpected_response|court_id|court_mapping|no_courts|invalid_booking|booking_mapping|invalid_time|booking_range|dst_transition)$/D',$code))$code='unexpected_response';$cache=['retryAt'=>$now+max(60,(int)$e->getCode()),'data'=>['status'=>'unavailable','reason'=>$code]];}
+            $cache['diagnostics']=$diagnostics;
+            rewind($lock);if(!ftruncate($lock,0)||fwrite($lock,json_encode($cache))===false||!fflush($lock))return ['data'=>['status'=>'unavailable']];
+        }
+        return $cache;
+    }finally{fclose($lock);}
+}
+
+if(defined('EB_OCCUPANCY_LIBRARY_ONLY'))return;
 // Authorization is checked on every private request before reading the occupancy cache.
 define('CD_DEVICE_LIBRARY_ONLY',true);
 require_once __DIR__.'/devices.php';
@@ -242,17 +264,7 @@ if(!$publicStatus&&!$check&&!$local){
     if(!$registered)eb_reply(403,['status'=>'restricted']);
 }
 if(empty($cfg['user'])||empty($cfg['password'])||!function_exists('curl_init'))eb_reply(503,['status'=>'unconfigured']);
-$lock=@fopen(__DIR__.'/ebusy-private/cache-v6.lock','c+');
-if(!$lock||!flock($lock,LOCK_EX)){eb_reply(503,['status'=>'unavailable']);}
-$now=time();$cache=json_decode((string)stream_get_contents($lock),true);
-if(!is_array($cache)||($cache['retryAt']??0)<=$now){
-    $diagnostics=[];
-    try{$cache=['retryAt'=>$now+60,'data'=>eb_snapshot($cfg,$now,$diagnostics)];}
-    catch(Throwable $e){$code=$e instanceof RuntimeException?$e->getMessage():'unexpected_response';if(!preg_match('/^(http_\d{3}|api_error|unexpected_response|court_id|court_mapping|no_courts|invalid_booking|booking_mapping|invalid_time|booking_range|dst_transition)$/D',$code))$code='unexpected_response';$cache=['retryAt'=>$now+max(60,(int)$e->getCode()),'data'=>['status'=>'unavailable','reason'=>$code]];}
-    $cache['diagnostics']=$diagnostics;
-    rewind($lock);if(!ftruncate($lock,0)||fwrite($lock,json_encode($cache))===false||!fflush($lock)){fclose($lock);eb_reply(503,['status'=>'unavailable']);}
-}
-fclose($lock);$data=$cache['data']??['status'=>'unavailable'];
+$cache=eb_cached_snapshot($cfg);$data=$cache['data']??['status'=>'unavailable'];
 if($publicStatus){$safe=eb_public_courts($data,time());header('Cache-Control: public, max-age=30');eb_reply($safe['status']==='ok'?200:503,$safe);}
 if($check)eb_reply(200,['status'=>$data['status'],'reason'=>$data['reason']??null,'slotCount'=>count($data['slots']??[]),'endpoints'=>$cache['diagnostics']??[],'labeledSlots'=>count(array_filter($data['slots']??[],fn($s)=>count(array_filter($s['bookings']??[],fn($b)=>($b['displayLabel']??'')!==''))>0)),'matchBookingCount'=>count($data['matchBookings']??[]),'onsiteConfigured'=>filter_var($ip,FILTER_VALIDATE_IP)!==false]);
 // The extended seven-day caretaker feed is private; the public display keeps its existing three-hour scope.
