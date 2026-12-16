@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <radialGradient id="felt" cx=".28" cy=".2" r=".8">
+      <stop stop-color="#fff5a2"/><stop offset=".48" stop-color="#ffdc50"/><stop offset=".82" stop-color="#d49b1c"/><stop offset="1" stop-color="#9a6118"/>
+    </radialGradient>
+    <linearGradient id="seam" x2="0.8" y2="1">
+      <stop stop-color="#fffbe0"/><stop offset="1" stop-color="#dfbc6e"/>
+    </linearGradient>
+    <clipPath id="edge"><circle cx="300" cy="300" r="278"/></clipPath>
+    <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3" seed="29" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .11 0 0 0"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#edge)">
+    <circle cx="300" cy="300" r="278" fill="url(#felt)"/>
+    <rect x="22" y="22" width="556" height="556" filter="url(#grain)" opacity=".8"/>
+    <g fill="none" transform="rotate(28 300 300)">
+      <path d="M248-8c-174 117-174 499 0 616M400-8c183 126 183 490 0 616" stroke="#9e7328" opacity=".35" stroke-width="21"/>
+      <path d="M246-8c-174 117-174 499 0 616M398-8c183 126 183 490 0 616" stroke="url(#seam)" stroke-width="12"/>
+    </g>
+    <circle cx="300" cy="300" r="277" fill="none" stroke="#8c521f" stroke-opacity=".22" stroke-width="3"/>
+  </g>
+</svg>

@@ -1,21 +1,38 @@
 diff --git a/public/assets/app.css b/public/assets/app.css
-index a314d39..595ca53 100644
+index a314d39..3b4610f 100644
 --- a/public/assets/app.css
 +++ b/public/assets/app.css
-@@ -2151,3 +2151,11 @@ html[data-club="ntc"] #screen .news-card-copy .news-card-title{font-size:clamp(1
+@@ -2151,3 +2151,28 @@ html[data-club="ntc"] #screen .news-card-copy .news-card-title{font-size:clamp(1
  
  /* Demo uses the real hall layout with local example occupancy instead of a live eBuSy frame. */
  .showcase-hall-readonly .hall-frame-wrap>.hall-court-grid{width:100%}.showcase-hall-readonly .hall-frame-wrap{overflow:auto}
 +
-+/* Fill the ClubDisplay content area without covering its header or navigation. */
++/* Responsive NK4 design for the content slot, not a scaled-down 16:9 poster. */
 +html body.fixed-screen.nk4-promo-screen>main>.eyebrow,
 +html body.fixed-screen.nk4-promo-screen>main>.info-progress-row{display:none!important}
 +html body.fixed-screen.nk4-promo-screen>main{grid-template-rows:minmax(0,1fr);padding:0;gap:0;display:grid}
-+html body.fixed-screen.nk4-promo-screen #screen{padding:0;margin:0;border:0;border-radius:0;min-height:0}
-+html body.fixed-screen.nk4-promo-screen .nk4-promo{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:linear-gradient(90deg,#fff1db 55%,#a73625 55%);padding:0;cursor:pointer}
-+html body.fixed-screen.nk4-promo-screen .nk4-promo img{display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none}
++html body.fixed-screen.nk4-promo-screen #screen{padding:0;margin:0;border:0;border-radius:0;min-height:0;container-type:size}
++html body.fixed-screen.nk4-promo-screen .nk4-promo{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:#fff0d9;color:#2e1715;text-align:left;overflow:hidden;cursor:pointer}
++.nk4-promo .nk4-copy{z-index:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(7px,2.1cqh,24px);min-width:0;padding:clamp(15px,4cqh,48px) 2vw clamp(15px,4cqh,48px) 5vw}
++.nk4-promo .nk4-eyebrow{display:flex;align-items:center;gap:.55em;font-weight:800;letter-spacing:.11em;font-size:clamp(11px,3cqh,30px);color:#773329;white-space:nowrap}
++.nk4-promo .nk4-eyebrow::before{content:'';display:block;width:1.55em;height:.19em;background:#b23727;border-radius:1em}
++.nk4-promo .nk4-title{font-family:Impact,'Arial Black',system-ui,sans-serif;font-size:clamp(36px,min(7.7cqw,15cqh),160px);font-weight:950;letter-spacing:-.05em;line-height:.90;display:block;white-space:nowrap}
++.nk4-promo .nk4-title strong{display:block;color:#a52a1c}
++.nk4-promo .nk4-event,.nk4-promo .nk4-entries{display:grid;line-height:1.12;gap:.24em;white-space:nowrap}
++.nk4-promo .nk4-event{border-top:1px solid #c8927b;width:100%;padding-top:clamp(5px,2.4cqh,22px);font-size:clamp(16px,min(2.2cqw,4.7cqh),47px)}
++.nk4-promo .nk4-event strong{font-size:1.30em;letter-spacing:-.04em}
++.nk4-promo .nk4-event span,.nk4-promo .nk4-entries span{color:#62382e}
++.nk4-promo .nk4-guest{display:block;padding:.42em .68em;background:#8b2a1e;color:#fff4df;border-radius:.37em;font-size:clamp(13px,min(2.28cqw,4.9cqh),47px);font-weight:800;line-height:1.1}
++.nk4-promo .nk4-entries{font-size:clamp(11px,min(1.48cqw,3.35cqh),27px);color:#973021}
++.nk4-promo .nk4-visual{position:relative;min-width:0;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:clamp(5px,1.1cqh,16px);padding:clamp(12px,3cqh,34px) 4vw;background:repeating-linear-gradient(71deg,transparent 0 13%,#ffd1a832 13% 13.2%,transparent 13.2% 25%),repeating-linear-gradient(0deg,transparent 0 27%,#ffd1a844 27% 27.3%,transparent 27.3% 39%),radial-gradient(ellipse at 63% 23%,#d05a3b,#8a271e 85%)}
++.nk4-promo .nk4-ball{display:block;width:min(100%,68cqh);height:100%;min-height:0;max-height:62cqh;object-fit:contain;filter:drop-shadow(.6rem 1rem 1rem #63170a88);transform:rotate(-13deg);margin:0}
++.nk4-promo .nk4-signup{display:flex;align-items:center;justify-content:space-between;gap:1em;width:100%;border:1px solid #dc8a70;border-radius:.75rem;padding:clamp(6px,1.75cqh,19px);background:#762217;color:#fff5df;font-size:clamp(12px,min(1.7cqw,3.7cqh),34px);line-height:1.1}
++.nk4-promo .nk4-signup>span{display:grid;gap:.23em}
++.nk4-promo .nk4-signup strong{color:#ffe19a}.nk4-promo .nk4-signup small{font-size:.77em}
++.nk4-promo .nk4-signup img{display:block;width:clamp(64px,min(10.2cqw,22cqh),206px);height:auto;max-height:none;flex:none;margin:0}
++@container(max-width:740px){.nk4-promo .nk4-copy{padding-left:3vw}.nk4-promo .nk4-visual{padding-inline:2vw}.nk4-promo .nk4-eyebrow{white-space:normal}.nk4-promo .nk4-event,.nk4-promo .nk4-entries{white-space:normal}.nk4-promo .nk4-signup{flex-direction:column;align-items:flex-start}}
 diff --git a/public/assets/app.js b/public/assets/app.js
-index 2aefa9d..fc9ef3e 100644
+index 2aefa9d..e1ff992 100644
 --- a/public/assets/app.js
 +++ b/public/assets/app.js
 @@ -325,6 +325,10 @@ function productMatchActive(data,now=Date.now()){
@@ -45,7 +62,7 @@ index 2aefa9d..fc9ef3e 100644
 +const active=view==='info'?smartScreenKey(screens[slide]):view;document.body.classList.toggle('match-screen',active==='teams'||active==='results');document.body.classList.toggle('weather-screen',active==='weather');document.body.classList.toggle('court-screen',active==='courts');document.body.classList.toggle('event-screen',active==='calendar');document.body.classList.toggle('weekend-screen',active.startsWith('weekend:'));document.body.classList.toggle('sponsor-screen',active==='partner');document.body.classList.toggle('occupancy-screen',active==='welcome');document.body.classList.toggle('hour-map-screen',active==='court-hour-map');document.body.classList.toggle('greeting-screen',greetingMatches.has(active)||greetingEvents.has(active)||active.startsWith('holiday:'));document.body.classList.toggle('restaurant-screen',active==='restaurant');document.body.classList.toggle('product-ad-screen',active==='product-ad');const nk4Ad=active==='nk4-promo'&&view==='info';document.body.classList.toggle('nk4-promo-screen',nk4Ad);let html='';
  if(greetingMatches.has(active))html=matchGreetingView(active);else if(greetingEvents.has(active))html=eventGreetingView(active);else if(active.startsWith('holiday:'))html=smartHolidayView(active);else if(active.startsWith('weekend:'))html=smartWeekendView(active);else if(active==='open-countdown')html=smartCountdownView();else if(active==='partners'||active.startsWith('partners:'))html=partnerBoardView(active);else switch(active){
  case 'product-ad':html=productPageMarkup(0);break;
-+case 'nk4-promo':html='<button type="button" class="nk4-promo" data-action="home" aria-label="NK4 Tour Special am 29. Dezember: Zum Touch-Menü"><img src="ntc/nk4-2026.webp" width="1920" height="1080" alt="NK4 Tour Special am 29. Dezember 2026, 12 bis 18 Uhr, NTC-Tennishalle. Für Jugend und Erwachsene. Meet und Greet mit Nicolas Kiefer. Anmeldung über nk4tour.com bis 28. Dezember, 9 Uhr."></button>';break;
++case 'nk4-promo':html='<button type="button" class="nk4-promo" data-action="home"><span class="nk4-copy"><span class="nk4-eyebrow">NEUENHAGENER TC 93 e.V.</span><span class="nk4-title">NK4 TOUR <strong>SPECIAL</strong></span><span class="nk4-event"><strong>29. DEZEMBER 2026</strong><span>12–18 UHR · NTC-TENNISHALLE</span></span><span class="nk4-guest">Meet &amp; Greet mit Nicolas Kiefer</span><span class="nk4-entries"><strong>FÜR JUGEND &amp; ERWACHSENE</strong><span>Meldeschluss: 28.12. · 9 Uhr</span></span></span><span class="nk4-visual"><img class="nk4-ball" src="ntc/nk4-2026-ball.svg" alt="" width="600" height="600"><span class="nk4-signup"><span><strong>ANMELDUNG</strong><span>QR-Code scannen</span><small>nk4tour.com</small></span><img src="ntc/nk4-2026-qr.svg" alt="QR-Code zur offiziellen NK4-Turnierseite" width="41" height="41"></span></span></button>';break;
  case 'welcome':html=occupancyView();break;
  case 'court-hour-map':html=courtHourMapView();break;
  case 'home':{
@@ -59,7 +76,7 @@ index 2aefa9d..fc9ef3e 100644
  // Compact public demo follows the matching CSS media query; never shrink text to fit a phone.
  function demoResponsiveLayout(){
 diff --git a/scripts/deploy.sh b/scripts/deploy.sh
-index 684f69e..8fa699f 100755
+index 684f69e..408b89b 100755
 --- a/scripts/deploy.sh
 +++ b/scripts/deploy.sh
 @@ -29,7 +29,7 @@ php -l public/weather.php
@@ -67,7 +84,7 @@ index 684f69e..8fa699f 100755
  php tests/weather-test.php
  files=(assets/clubdisplay.png assets/favicon.png assets/ntc93-logo.png assets/tennilo-footer-logo.png assets/app.css assets/app.js assets/club-services.js assets/auto-update.js index.html)
 -if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then files+=(assets/b1-logo.webp assets/ntc93-logo-2026.png); fi
-+if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then files=(ntc/nk4-2026.webp "${files[@]}" assets/b1-logo.webp assets/ntc93-logo-2026.png); fi
++if [[ "$DOMAIN" == "clubdisplay.ntc93.de" ]]; then files=(ntc/nk4-2026-ball.svg ntc/nk4-2026-qr.svg "${files[@]}" assets/b1-logo.webp assets/ntc93-logo-2026.png); fi
  test -s public/nuliga.php
  test -s public/events.php
  for f in "${files[@]}"; do test -s "public/$f"; done

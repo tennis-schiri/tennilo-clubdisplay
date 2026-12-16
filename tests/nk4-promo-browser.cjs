@@ -18,8 +18,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
     await page.goto('https://clubdisplay.ntc93.de/');
     assert.equal(await checkInRotation(),1);
     await page.evaluate(()=>{go('info');slide=screens.indexOf('nk4-promo');render();});
-    await page.waitForFunction(()=>document.querySelector('.nk4-promo img')?.naturalWidth===1920);
-    for(const [width,height] of [[1920,1080],[1366,768]]){
+    await page.waitForFunction(()=>document.querySelector('.nk4-signup img')?.naturalWidth===41);
+    for(const [width,height] of [[1920,1080],[1366,768],[1024,600]]){
       await page.setViewportSize({width,height});
       const header=page.locator('body>header'),nav=page.locator('body>nav#nav');
       assert.equal(await header.isVisible(),true);
@@ -28,7 +28,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
       assert.equal(ad.x,0); assert.equal(ad.width,width);
       assert.ok(Math.abs(ad.y-(h.y+h.height))<=1,JSON.stringify({h,n,ad}));
       assert.ok(Math.abs(ad.y+ad.height-n.y)<=1,JSON.stringify({h,n,ad}));
-      assert.equal(await page.locator('.nk4-promo img').evaluate(i=>getComputedStyle(i).objectFit),'contain');
+      const bounds=await page.locator('.nk4-promo').evaluate(el=>{
+        const pick=s=>el.querySelector(s).getBoundingClientRect().toJSON();
+        const copy=el.querySelector('.nk4-copy');
+        return {copy:pick('.nk4-copy'),title:pick('.nk4-title'),entries:pick('.nk4-entries'),visual:pick('.nk4-visual'),qr:pick('.nk4-signup img'),client:copy.clientWidth,scroll:copy.scrollWidth};
+      });
+      assert.ok(bounds.entries.bottom<=n.y&&bounds.title.top>=ad.y&&bounds.scroll<=bounds.client+1,JSON.stringify({width,height,bounds}));
+      assert.ok(bounds.qr.width>=64&&bounds.qr.bottom<=n.y&&bounds.qr.right<=width,JSON.stringify({width,height,bounds}));
+      if(process.env.NK4_PREVIEW)await page.screenshot({path:process.env.NK4_PREVIEW+'/'+width+'.png'});
     }
     await page.locator('.nk4-promo').click();
     assert.equal(await page.evaluate(()=>view),'home');
