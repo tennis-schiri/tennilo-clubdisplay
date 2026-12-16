@@ -19,9 +19,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
     assert.equal(await checkInRotation(),1);
     await page.evaluate(()=>{go('info');slide=screens.indexOf('nk4-promo');render();});
     await page.waitForFunction(()=>document.querySelector('.nk4-promo img')?.naturalWidth===1920);
-    const box=await page.locator('.nk4-promo').boundingBox();
-    assert.deepEqual(box,{x:0,y:0,width:1920,height:1080});
-    assert.equal(await page.locator('body>header').isVisible(),false);
+    for(const [width,height] of [[1920,1080],[1366,768]]){
+      await page.setViewportSize({width,height});
+      const header=page.locator('body>header'),nav=page.locator('body>nav#nav');
+      assert.equal(await header.isVisible(),true);
+      assert.equal(await nav.isVisible(),true);
+      const [h,n,ad]=await Promise.all([header.boundingBox(),nav.boundingBox(),page.locator('.nk4-promo').boundingBox()]);
+      assert.equal(ad.x,0); assert.equal(ad.width,width);
+      assert.ok(Math.abs(ad.y-(h.y+h.height))<=1,JSON.stringify({h,n,ad}));
+      assert.ok(Math.abs(ad.y+ad.height-n.y)<=1,JSON.stringify({h,n,ad}));
+      assert.equal(await page.locator('.nk4-promo img').evaluate(i=>getComputedStyle(i).objectFit),'contain');
+    }
     await page.locator('.nk4-promo').click();
     assert.equal(await page.evaluate(()=>view),'home');
     assert.equal(await page.locator('body>header').isVisible(),true);
@@ -39,6 +47,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
     assert.equal(await checkInRotation(),0);
     await page.goto('https://clubdisplay.tennilo.de/');
     assert.equal(await checkInRotation(),0);
-    console.log('NK4: one live NTC clubhouse fullscreen panel; image, touch, cutoff, hall and demo verified.');
+    console.log('NK4: one NTC clubhouse panel between visible header and navigation; image, touch, cutoff, hall and demo verified.');
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
