@@ -13,6 +13,7 @@ on:
       - 'public/admin/player.js'
       - '.github/workflows/deploy-ntc.yml'
       - 'scripts/deploy.sh'
+      - 'deploy/ntc-nk4-2026.patch'
 permissions:
   contents: read
 concurrency:
@@ -27,6 +28,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Befristete NK4-Vollbildanzeige nur für NTC
+        run: |
+          if (( $(date -u +%s) < $(date -u -d '2026-12-28 08:00:00 UTC' +%s) )); then
+            git apply --check deploy/ntc-nk4-2026.patch
+            git apply deploy/ntc-nk4-2026.patch
+          fi
       - name: Upload mit Ziel- und HTTPS-Prüfung
         env:
           FTP_HOST: ${{ secrets.NTC_FTP_HOST }}
